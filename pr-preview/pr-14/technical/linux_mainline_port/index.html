@@ -1280,6 +1280,7 @@ Mendel Linux 5.3 (Eagle) の rootfs と U-Boot はそのまま使い、カーネ
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>kernel/deploy.sh
 </code></pre></div>
 <p><code>/boot/Image-&lt;ver&gt;</code>、<code>/boot/imx8mq-phanbell-&lt;ver&gt;.dtb</code>、<code>/lib/modules/&lt;ver&gt;/</code> に配置します。
+ボードの sudo のパスワードは端末から入力します（環境変数 <code>CORAL_SUDO_PASSWORD</code> でも指定できます）。<code>/boot</code> は空きが少ないため、古いカーネルイメージを消してから新しいものを書き込みます。
 <code>/boot/Image</code> のシンボリックリンク（Mendel カーネル）と Mendel の DTB はそのまま残します。</p>
 <h3 id="3-73">3. 既定のカーネルを 7.3 にする<a class="headerlink" href="#3-73" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>kernel/install-bootscr.sh

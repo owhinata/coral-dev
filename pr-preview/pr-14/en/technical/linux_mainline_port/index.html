@@ -1280,6 +1280,7 @@ The Mendel Linux 5.3 (Eagle) rootfs and U-Boot are kept as they are; only the ke
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>kernel/deploy.sh
 </code></pre></div>
 <p>Files are installed as <code>/boot/Image-&lt;ver&gt;</code>, <code>/boot/imx8mq-phanbell-&lt;ver&gt;.dtb</code> and <code>/lib/modules/&lt;ver&gt;/</code>.
+The board's sudo password is read from the terminal (or from the <code>CORAL_SUDO_PASSWORD</code> environment variable). <code>/boot</code> has little free space, so the old kernel image is removed before the new one is written.
 The <code>/boot/Image</code> symlink (Mendel kernel) and the Mendel DTBs are left in place.</p>
 <h3 id="3-make-73-the-default-kernel">3. Make 7.3 the default kernel<a class="headerlink" href="#3-make-73-the-default-kernel" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>kernel/install-bootscr.sh
