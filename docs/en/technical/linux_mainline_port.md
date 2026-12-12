@@ -57,6 +57,7 @@ kernel/deploy.sh
 ```
 
 Files are installed as `/boot/Image-<ver>`, `/boot/imx8mq-phanbell-<ver>.dtb` and `/lib/modules/<ver>/`.
+The board's sudo password is read from the terminal (or from the `CORAL_SUDO_PASSWORD` environment variable). `/boot` has little free space, so the old kernel image is removed before the new one is written.
 The `/boot/Image` symlink (Mendel kernel) and the Mendel DTBs are left in place.
 
 ### 3. Make 7.3 the default kernel

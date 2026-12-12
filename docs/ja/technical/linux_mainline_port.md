@@ -57,6 +57,7 @@ kernel/deploy.sh
 ```
 
 `/boot/Image-<ver>`、`/boot/imx8mq-phanbell-<ver>.dtb`、`/lib/modules/<ver>/` に配置します。
+ボードの sudo のパスワードは端末から入力します（環境変数 `CORAL_SUDO_PASSWORD` でも指定できます）。`/boot` は空きが少ないため、古いカーネルイメージを消してから新しいものを書き込みます。
 `/boot/Image` のシンボリックリンク（Mendel カーネル）と Mendel の DTB はそのまま残します。
 
 ### 3. 既定のカーネルを 7.3 にする
