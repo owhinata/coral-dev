@@ -34,7 +34,10 @@ python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
 
     - `write-sd.sh` でその rootfs を試験用 SD に書き込み、SD から起動。Wi-Fi 接続、`mdt devices`、`/dev/apex_0` の一般ユーザー利用、Edge TPU の分類・検出（Scarlet Macaw 0.78516、2 回目 2.95 ms）を確認。
 
-    `install-emmc.sh` と `restore-home.sh` は再実行していません。
+    - SD から起動した状態で `install-emmc.sh` を実行して eMMC の rootfs を書き直し、eMMC から起動して推論を確認。
+    - `restore-home.sh` で元の `/home` 用 SD を統合・マウントし、再起動後に `/home` のマウント、`mdt devices`、分類・検出・imprinting（Top-1 98%）を確認。
+
+    元の Mendel 環境の上での `prepare-rootfs.sh` の実行と、`backup-emmc.sh` は再実行していません。`prepare-rootfs.sh` の apt 一覧への `git` `vim` `less` `patch` の追加は、この確認のあとに入れた変更です。
 
 ## 前提
 
@@ -138,4 +141,4 @@ sudo reboot
 
 再起動後に `findmnt /home` と元のデータ、SSH、推論を確認します。元の `fstab` は `/etc/fstab.before-home-sd` に保存されます。
 
-今回の実機作業では同等の手順を検証しましたが、ここに残した再実行用スクリプトは整理後に最初からの移行を再実行していません。
+再実行用スクリプトで確認した範囲は、冒頭の「移行時の構成との違い」を参照してください。

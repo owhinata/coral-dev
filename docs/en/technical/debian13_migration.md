@@ -34,7 +34,10 @@ python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
 
     - `write-sd.sh` wrote that rootfs to the trial SD card and the board booted from it. Wi-Fi, `mdt devices`, access to `/dev/apex_0` as a normal user, and Edge TPU classification and detection (Scarlet Macaw 0.78516, 2nd inference 2.95 ms) were verified.
 
-    `install-emmc.sh` and `restore-home.sh` were not rerun.
+    - With the board booted from that SD card, `install-emmc.sh` rewrote the eMMC rootfs; the board then booted from the eMMC and ran inference.
+    - `restore-home.sh` merged and mounted the original `/home` SD card; after a reboot, the `/home` mount, `mdt devices`, and classification, detection, and imprinting (Top-1 98%) were verified.
+
+    `prepare-rootfs.sh` on the original Mendel environment and `backup-emmc.sh` were not rerun. Adding `git`, `vim`, `less`, and `patch` to the apt list of `prepare-rootfs.sh` was done after these checks.
 
 ## Prerequisites
 
@@ -138,4 +141,4 @@ sudo reboot
 
 After reboot, verify `findmnt /home`, the original files, SSH, and inference. The previous `fstab` is saved as `/etc/fstab.before-home-sd`.
 
-Equivalent steps were tested on the board during this migration. The cleaned-up reusable scripts have not been rerun end to end from a fresh Mendel installation.
+For what was checked with the reusable scripts, see "Difference from the setup at migration time" at the top.
