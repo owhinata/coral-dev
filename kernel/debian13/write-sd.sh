@@ -13,7 +13,7 @@ die() { echo "write-sd.sh: $*" >&2; exit 1; }
 for cmd in sgdisk mkfs.ext2 mkfs.ext4 mkimage partprobe blkid python3; do
   command -v "$cmd" >/dev/null || die "missing command: $cmd"
 done
-[[ -b $dev && $(lsblk -nd -o TYPE "$dev") == disk && $(lsblk -nd -o RM "$dev") == 1 ]] ||
+[[ -b $dev && $(lsblk -ndr -o TYPE "$dev") == disk && $(lsblk -ndr -o RM "$dev") == 1 ]] ||
   die "$dev is not a whole removable disk (pass the disk, e.g. /dev/sdX, not a partition)"
 [[ $(stat -c %s "$recovery") == 4194304 ]] || die "$recovery is not the 4 MiB recovery.img"
 [[ $(blockdev --getsize64 "$dev") -ge 8000000000 ]] || die "$dev is smaller than 8 GB (or has no medium)"
