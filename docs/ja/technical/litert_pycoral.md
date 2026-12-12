@@ -47,12 +47,13 @@ edgetpu/build.sh all
 
 | ファイル | 内容 |
 |---|---|
-| `pycoral-2.0.3+litert2.4.2-cp313-cp313-linux_aarch64.whl` | PyCoral。`libedgetpu.so.1`（std）を同梱 |
+| `pycoral-2.0.3+litert2.4.2.std-cp313-cp313-linux_aarch64.whl` | PyCoral。`libedgetpu.so.1`（std）を同梱 |
+| `pycoral-2.0.3+litert2.4.2.max-cp313-cp313-linux_aarch64.whl` | PyCoral。`libedgetpu.so.1`（max）を同梱 |
 | `libedgetpu1-std_16.0litert2.4.2-1_arm64.deb` | libedgetpu（USB 接続時に動作周波数を抑える版） |
 | `libedgetpu1-max_16.0litert2.4.2-1_arm64.deb` | libedgetpu（USB 接続時も最大周波数の版） |
 | `libedgetpu-dev_16.0litert2.4.2-1_arm64.deb` | `edgetpu.h` / `edgetpu_c.h` |
 
-std と max の違いは USB Accelerator の動作周波数だけです。Dev Board の Edge TPU は PCIe 接続のため、どちらでも動作は変わりません。
+std と max の違いは USB Accelerator の動作周波数だけです。Dev Board の Edge TPU は PCIe 接続のため、どちらでも動作は変わりません。wheel は同梱する `libedgetpu.so.1` だけが違い、バージョン文字列の末尾（`.std` / `.max`）で区別できます。
 
 ## ボードへのインストール
 
@@ -60,9 +61,9 @@ std と max の違いは USB Accelerator の動作周波数だけです。Dev Bo
 edgetpu/install-board.sh
 ```
 
-[install-board.sh](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/install-board.sh) は `.deb` と wheel をボードに転送し、次を行います。sudo のパスワードは端末から入力します（環境変数 `CORAL_SUDO_PASSWORD` でも指定できます）。
+[install-board.sh](https://github.com/owhinata/coral-dev/blob/03e24389b14508e944487e8b1e14cd19757d7fc4/edgetpu/install-board.sh) は `.deb` と wheel をボードに転送し、次を行います。sudo のパスワードは端末から入力します（環境変数 `CORAL_SUDO_PASSWORD` でも指定できます）。
 
-1. `libedgetpu1-std` と `libedgetpu-dev` を `dpkg -i` でシステムにインストール
+1. `libedgetpu1-std`（`--variant max` なら `libedgetpu1-max`）と `libedgetpu-dev` を `dpkg -i` でシステムにインストール
 2. `~/.venvs/litert` を作成（`ensurepip` が無い場合、pip は `get-pip.py` で導入）
 3. Pillow、`opencv-python-headless`、PyCoral の wheel を pip でインストール（`ai-edge-litert` は wheel の依存として入ります）
 4. import と Edge TPU の検出を確認
@@ -77,6 +78,32 @@ ai-edge-litert 2.4.1 pycoral 2.0.3
 edgetpu runtime: BuildLabel(COMPILER=14.2.0,DATE=Dec 12 2026,TIME=03:49:53), RuntimeVersion(14)
 edgetpu devices: [{'type': 'pci', 'path': '/dev/apex_0'}]
 ```
+
+## std 版と max 版の切り替え
+
+既定は std 版です。Coral USB Accelerator を最大周波数で動かしたいときは max 版に切り替えます。
+
+```bash
+edgetpu/install-board.sh --variant max --accept-max-warning   # max 版にする
+edgetpu/install-board.sh                                      # std 版に戻す
+```
+
+スクリプトは `.deb` と wheel を同じ版に揃えて入れ替えます。`libedgetpu1-std` と `libedgetpu1-max` は同時にインストールできないため、反対側の版と `libedgetpu-dev` をいったん削除してから入れ直します。PyCoral は wheel に同梱したライブラリを使うので、`.deb` だけを入れ替えても PyCoral の速度は変わりません。
+
+!!! warning "max 版は USB Accelerator が高温になります"
+
+    `libedgetpu1-max` パッケージは、次の警告への同意を求めます。USB Accelerator は負荷と動作周波数によって高温になり、長時間動作させたあとに金属部分に触れると不快感ややけどの恐れがあります。最大周波数では周囲温度 25 °C 以下で使用してください（std 版は 35 °C 以下）。
+
+    `--variant max` だけを指定すると、スクリプトはこの警告を表示して何も変更せずに終了します。`--accept-max-warning` を付けると、警告を読んだものとして扱い、パッケージの確認にも同じ回答を渡します。
+
+Coral Dev Board の USB-A ポートに挿した USB Accelerator で、推論 100 回の中央値を測った結果です。出力はどの組み合わせでも同じでした。
+
+| モデル | 内蔵 Edge TPU (PCIe) | USB、std 版 | USB、max 版 |
+|---|---|---|---|
+| MobileNet V2（鳥の分類） | 2.90 ms | 4.47 ms | 2.95 ms |
+| SSD MobileNet V2（物体検出） | 11.75 ms | 17.37 ms | 13.98 ms |
+
+Debian の rootfs を作る `kernel/debian13/prepare-rootfs.sh` も、4 番目の引数で版を選べます（[Debian 13 への移行](debian13_migration.md) を参照）。
 
 ## 使い方
 
@@ -131,7 +158,7 @@ interpreter = Interpreter(model_path="model_edgetpu.tflite",
 
     分割モデルは 1 セグメントに 1 台の Edge TPU を割り当てる前提のもので、PyCoral のサンプル `model_pipelining_classify_image.py` もセグメント数より Edge TPU が少ないとエラーにします。Edge TPU が 1 台の Coral Dev Board 単体では、分割モデルのパイプライン実行はできません。分割していないモデルを 1 セグメントとして `PipelinedModelRunner` に流す場合は、全フレームで正しい結果になります。
 
-    Coral USB Accelerator を USB-A ポートに挿して 2 台にすると動きます。1 つ目のセグメントを `pci:0`、2 つ目を `usb:0` に割り当てた `PipelinedModelRunner` で、20 フレームすべてが正しい結果になりました（28.8 ms/フレーム）。USB Accelerator 単体では、鳥の分類モデルの 2 回目以降の推論が 4.5〜4.7 ms でした（内蔵 Edge TPU は 2.8 ms、wheel 同梱の libedgetpu は `std` 版）。Mainline カーネルで USB-A ポートを使うには、`&usb_dwc3_1` に `snps,dis_u3_susphy_quirk` を入れた DTB が必要です。
+    Coral USB Accelerator を USB-A ポートに挿して 2 台にすると動きます。1 つ目のセグメントを `pci:0`、2 つ目を `usb:0` に割り当てた `PipelinedModelRunner` で、20 フレームすべてが正しい結果になりました（28.8 ms/フレーム）。USB Accelerator 単体では、鳥の分類モデルの 2 回目以降の推論が 4.5〜4.7 ms でした（内蔵 Edge TPU は 2.8 ms、wheel 同梱の libedgetpu は `std` 版。`max` 版での値は「std 版と max 版の切り替え」を参照）。Mainline カーネルで USB-A ポートを使うには、`&usb_dwc3_1` に `snps,dis_u3_susphy_quirk` を入れた DTB が必要です。
 
     別件として、feranick 版の libcoral そのままでは、Edge TPU delegate を付けていないインタープリタ（CPU 用モデル）を `PipelinedModelRunner` に渡すと、コンストラクタ内でセグメンテーションフォルトになります。XNNPACK の有無は関係ありません。
 

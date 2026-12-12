@@ -64,7 +64,7 @@ CORAL_DEPLOY_DIR=/home/mendel/debian13-build scripts/deploy.sh \
   build/debian13-arm64-base.tar:base.tar \
   kernel/debian13/prepare-rootfs.sh:prepare-rootfs.sh
 for f in edgetpu/out/dist/libedgetpu1-std_*_arm64.deb edgetpu/out/dist/libedgetpu-dev_*_arm64.deb \
-         edgetpu/out/dist/pycoral-*-cp313-cp313-linux_aarch64.whl; do
+         edgetpu/out/dist/pycoral-*.std-cp313-cp313-linux_aarch64.whl; do
   CORAL_DEPLOY_DIR=/home/mendel/debian13-build/edgetpu-dist scripts/deploy.sh "$f:$(basename "$f")"
 done
 ```
@@ -76,6 +76,8 @@ sudo bash /home/mendel/debian13-build/prepare-rootfs.sh \
   /home/mendel/debian13-build/base.tar /home/mendel/debian13-build/rootfs \
   /home/mendel/debian13-build/edgetpu-dist
 ```
+
+For the max variant of libedgetpu, replace `std` with `max` in the transfer above and append `max --accept-max-warning` to the `prepare-rootfs.sh` command. max makes a USB Accelerator run hot, so read the [warning](litert_pycoral.md#switching-between-std-and-max) first. The default is std.
 
 The result includes the existing account password hash, SSH public keys, NetworkManager profiles, board Wi-Fi firmware, kernel modules, and mdt services, plus the installed libedgetpu `.deb` packages and the PyCoral venv. The rootfs and archive contain private configuration.
 

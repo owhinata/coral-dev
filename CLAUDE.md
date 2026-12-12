@@ -124,6 +124,7 @@ Coral Dev Board は Edge TPU を搭載。ボードは Debian 13 + Python 3.13 �
 - libedgetpu と PyCoral は feranick 版を LiteRT のソースに対して `edgetpu/` でクロスビルドしたもの。固定バージョンは `edgetpu/versions.env`
 - ビルド: `edgetpu/build.sh all`、ボードへのインストール: `edgetpu/install-board.sh`（sudo パスワードが必要。`--venv-only` なら不要）
 - パッケージ: `libedgetpu1-std` + `libedgetpu-dev`（`.deb` でシステムにインストール。std / max の違いは USB 接続時のみ）
+- max 版への切り替え: `edgetpu/install-board.sh --variant max --accept-max-warning`（`.deb` と wheel を同じ版に入れ替える。USB Accelerator が高温になる警告への同意が必要。引数なしで std に戻る）
 - ヘッダー: `/usr/include/edgetpu.h`
 - ライブラリ: `/usr/lib/aarch64-linux-gnu/libedgetpu.so.1`
 - Python: `~/.venvs/litert`（`ai-edge-litert` + PyCoral）。システムの `python3` には入っていないので、ボード上では `~/.venvs/litert/bin/python` を使う
