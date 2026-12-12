@@ -1275,8 +1275,8 @@
 <li>セグメントの間にトークンの異なる別モデルを 1 回実行してキャッシュの記録を消させると、全フレームで正しい結果になります（その場合は毎回パラメータを転送するので、セグメントあたり約 21 ms / 14 ms が約 35 ms / 32 ms になります）。</li>
 </ul>
 <p>分割モデルは 1 セグメントに 1 台の Edge TPU を割り当てる前提のもので、PyCoral のサンプル <code>model_pipelining_classify_image.py</code> もセグメント数より Edge TPU が少ないとエラーにします。Edge TPU が 1 台の Coral Dev Board 単体では、分割モデルのパイプライン実行はできません。分割していないモデルを 1 セグメントとして <code>PipelinedModelRunner</code> に流す場合は、全フレームで正しい結果になります。</p>
-<p>別件として、Edge TPU delegate を付けていないインタープリタ（CPU 用モデル）を <code>PipelinedModelRunner</code> に渡すと、コンストラクタ内でセグメンテーションフォルトになります。XNNPACK の有無は関係ありません。</p>
-<p>libcoral の <code>SegmentRunner</code> のコンストラクタが、インタープリタから Edge TPU のコンテキストを取り出し、<a href="https://github.com/feranick/libcoral/blob/4e721ac1e0c983b8b8eaffb68093869452c6ecc6/coral/pipeline/internal/segment_runner.h#L80-L86">null かどうかを確かめずに参照している</a>ためです。Edge TPU delegate のないインタープリタではこのコンテキストが null になります。google-coral 版の libcoral も同じコードです。この 1 か所に null チェックを入れた試験ビルドでは、CPU 用モデルが全フレーム正しい結果を返し、Edge TPU 用モデルの結果も変わりませんでした。配布している wheel にはこの修正は入れていないので、<code>PipelinedModelRunner</code> には Edge TPU 用のインタープリタだけを渡してください。</p>
+<p>別件として、feranick 版の libcoral そのままでは、Edge TPU delegate を付けていないインタープリタ（CPU 用モデル）を <code>PipelinedModelRunner</code> に渡すと、コンストラクタ内でセグメンテーションフォルトになります。XNNPACK の有無は関係ありません。</p>
+<p>libcoral の <code>SegmentRunner</code> のコンストラクタが、インタープリタから Edge TPU のコンテキストを取り出し、<a href="https://github.com/feranick/libcoral/blob/4e721ac1e0c983b8b8eaffb68093869452c6ecc6/coral/pipeline/internal/segment_runner.h#L80-L86">null かどうかを確かめずに参照している</a>ためです。Edge TPU delegate のないインタープリタではこのコンテキストが null になります。google-coral 版の libcoral も同じコードです。<a href="https://github.com/owhinata/coral-dev/blob/bb040638fcae17a26025d274faa2c7fd4761fc67/edgetpu/patches/libcoral.patch">libcoral.patch</a> でこの 1 か所に null チェックを入れてあり、ここでビルドする wheel では CPU 用モデルも全フレーム正しい結果を返します。Edge TPU 用モデルの結果は変わりません。</p>
 </div>
 <h2 id="_7">仕組み<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
 <h3 id="include">include パスの読み替え<a class="headerlink" href="#include" title="Permanent link">&para;</a></h3>
@@ -1287,7 +1287,7 @@
 <h3 id="libedgetpu">libedgetpu の同梱<a class="headerlink" href="#libedgetpu" title="Permanent link">&para;</a></h3>
 <p>wheel は <code>pycoral/pybind/libedgetpu.so.1</code> を同梱し、<code>_pywrap_coral</code> が <code>RUNPATH=$ORIGIN</code> で読み込みます。PyCoral 側は<a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/pycoral.patch#L25-L32">同梱ライブラリを優先する</a>ようパッチを当てています。これにより venv は、システムにインストールされた libedgetpu のバージョンに左右されません。<code>--venv-only</code> なら root 権限なしでも使えます。</p>
 <h3 id="feranick">feranick 版への変更<a class="headerlink" href="#feranick" title="Permanent link">&para;</a></h3>
-<p>パッチは 2 本だけです。</p>
+<p>パッチは 3 本だけです。</p>
 <table>
 <thead>
 <tr>
@@ -1303,6 +1303,10 @@
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/libedgetpu.patch">libedgetpu.patch</a></td>
 <td>Debian パッケージのバージョンと依存（<code>libgcc1</code> → <code>libgcc-s1</code>）</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/bb040638fcae17a26025d274faa2c7fd4761fc67/edgetpu/patches/libcoral.patch">libcoral.patch</a></td>
+<td><code>PipelinedModelRunner</code> が Edge TPU delegate のないインタープリタでクラッシュしないよう null チェックを追加</td>
 </tr>
 </tbody>
 </table>

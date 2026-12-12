@@ -1275,8 +1275,8 @@
 <li>Running a model with a different token once between the segments, which makes the driver drop its bookkeeping, gives correct results for every frame (parameters are then uploaded every time, so about 21 ms / 14 ms per segment becomes about 35 ms / 32 ms).</li>
 </ul>
 <p>Segmented models are meant to run with one Edge TPU per segment, and the PyCoral example <code>model_pipelining_classify_image.py</code> raises an error when there are fewer Edge TPUs than segments. A Coral Dev Board on its own, with one Edge TPU, cannot run a segmented model as a pipeline. A model that is not segmented, passed to <code>PipelinedModelRunner</code> as a single segment, returns correct results for every frame.</p>
-<p>Separately, passing an interpreter without the Edge TPU delegate (a CPU model) to <code>PipelinedModelRunner</code> ends in a segmentation fault inside the constructor. XNNPACK being on or off makes no difference.</p>
-<p>The constructor of <code>SegmentRunner</code> in libcoral takes the Edge TPU context from the interpreter and <a href="https://github.com/feranick/libcoral/blob/4e721ac1e0c983b8b8eaffb68093869452c6ecc6/coral/pipeline/internal/segment_runner.h#L80-L86">dereferences it without checking for null</a>. That context is null for an interpreter without the Edge TPU delegate. The google-coral version of libcoral has the same code. A test build with a null check at that one place returned correct results for every frame of a CPU model and unchanged results for an Edge TPU model. The wheel built here does not contain that change, so pass only Edge TPU interpreters to <code>PipelinedModelRunner</code>.</p>
+<p>Separately, with the feranick version of libcoral as is, passing an interpreter without the Edge TPU delegate (a CPU model) to <code>PipelinedModelRunner</code> ends in a segmentation fault inside the constructor. XNNPACK being on or off makes no difference.</p>
+<p>The constructor of <code>SegmentRunner</code> in libcoral takes the Edge TPU context from the interpreter and <a href="https://github.com/feranick/libcoral/blob/4e721ac1e0c983b8b8eaffb68093869452c6ecc6/coral/pipeline/internal/segment_runner.h#L80-L86">dereferences it without checking for null</a>. That context is null for an interpreter without the Edge TPU delegate. The google-coral version of libcoral has the same code. <a href="https://github.com/owhinata/coral-dev/blob/bb040638fcae17a26025d274faa2c7fd4761fc67/edgetpu/patches/libcoral.patch">libcoral.patch</a> adds a null check at that one place, and with the wheel built here a CPU model returns correct results for every frame. Results for an Edge TPU model are unchanged.</p>
 </div>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <h3 id="include-path-mapping">Include path mapping<a class="headerlink" href="#include-path-mapping" title="Permanent link">&para;</a></h3>
@@ -1287,7 +1287,7 @@
 <h3 id="bundled-libedgetpu">Bundled libedgetpu<a class="headerlink" href="#bundled-libedgetpu" title="Permanent link">&para;</a></h3>
 <p>The wheel bundles <code>pycoral/pybind/libedgetpu.so.1</code>, which <code>_pywrap_coral</code> loads through <code>RUNPATH=$ORIGIN</code>. PyCoral is patched to <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/pycoral.patch#L25-L32">prefer the bundled library</a>. The venv therefore does not depend on which libedgetpu version is installed system-wide, and with <code>--venv-only</code> it works without root access.</p>
 <h3 id="changes-to-the-feranick-forks">Changes to the feranick forks<a class="headerlink" href="#changes-to-the-feranick-forks" title="Permanent link">&para;</a></h3>
-<p>There are only two patches.</p>
+<p>There are only three patches.</p>
 <table>
 <thead>
 <tr>
@@ -1303,6 +1303,10 @@
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/libedgetpu.patch">libedgetpu.patch</a></td>
 <td>Debian package version and dependency (<code>libgcc1</code> → <code>libgcc-s1</code>)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/bb040638fcae17a26025d274faa2c7fd4761fc67/edgetpu/patches/libcoral.patch">libcoral.patch</a></td>
+<td>Null check so that <code>PipelinedModelRunner</code> does not crash on an interpreter without the Edge TPU delegate</td>
 </tr>
 </tbody>
 </table>
