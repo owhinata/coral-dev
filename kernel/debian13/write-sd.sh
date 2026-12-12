@@ -9,10 +9,14 @@ recovery=$(realpath "$3")
 root_tar=$(realpath "$4")
 image=$(realpath "$5")
 dtb=$(realpath "$6")
-for cmd in sgdisk mkfs.ext2 mkfs.ext4 mkimage partprobe blkid python3; do command -v "$cmd" >/dev/null; done
-[[ -b $dev && $(lsblk -nd -o TYPE "$dev") == disk && $(lsblk -nd -o RM "$dev") == 1 ]]
-[[ $(stat -c %s "$recovery") == 4194304 ]]
-[[ $(blockdev --getsize64 "$dev") -ge 8000000000 ]]
+die() { echo "write-sd.sh: $*" >&2; exit 1; }
+for cmd in sgdisk mkfs.ext2 mkfs.ext4 mkimage partprobe blkid python3; do
+  command -v "$cmd" >/dev/null || die "missing command: $cmd"
+done
+[[ -b $dev && $(lsblk -nd -o TYPE "$dev") == disk && $(lsblk -nd -o RM "$dev") == 1 ]] ||
+  die "$dev is not a whole removable disk (pass the disk, e.g. /dev/sdX, not a partition)"
+[[ $(stat -c %s "$recovery") == 4194304 ]] || die "$recovery is not the 4 MiB recovery.img"
+[[ $(blockdev --getsize64 "$dev") -ge 8000000000 ]] || die "$dev is smaller than 8 GB (or has no medium)"
 if lsblk -nr -o MOUNTPOINTS "$dev" | grep -q '[^[:space:]]'; then
   echo "Unmount every partition of $dev first" >&2; exit 1
 fi
