@@ -1062,9 +1062,14 @@
 <ul>
 <li><code>prepare-rootfs.sh</code> を移行済みの Debian ボード上で通し実行し、成功（Mendel 判定用の <code>/lib/firmware/bdwlan30.bin</code> の存在チェックだけ外して実行）。移行前の eMMC バックアップ（Mendel）には、このファイルを含めスクリプトが参照するファイルがすべて存在します。</li>
 <li>生成した rootfs に chroot し、その中の <code>~/.venvs/litert</code> で Edge TPU の分類・検出が動作（Scarlet Macaw 0.78516、2 回目 2.84 ms）。</li>
-<li>rootfs を PC にエクスポートし、<code>write-sd.sh</code> のアーカイブ検査を通過。</li>
+<li>
+<p>rootfs を PC にエクスポートし、<code>write-sd.sh</code> のアーカイブ検査を通過。</p>
+</li>
+<li>
+<p><code>write-sd.sh</code> でその rootfs を試験用 SD に書き込み、SD から起動。Wi-Fi 接続、<code>mdt devices</code>、<code>/dev/apex_0</code> の一般ユーザー利用、Edge TPU の分類・検出（Scarlet Macaw 0.78516、2 回目 2.95 ms）を確認。</p>
+</li>
 </ul>
-<p>その rootfs を使った SD 書き込み、SD からの起動、<code>install-emmc.sh</code>、<code>restore-home.sh</code> は再実行していません。</p>
+<p><code>install-emmc.sh</code> と <code>restore-home.sh</code> は再実行していません。</p>
 </div>
 <h2 id="_2">前提<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <ul>
