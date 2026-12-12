@@ -26,7 +26,7 @@ python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
 ```
 
 !!! note "移行時の構成との違い"
-    今回の移行を実施した時点では、Mendel からコピーした Python 3.7 と古い PyCoral / libedgetpu を `~/.venvs/pycoral` で使っていました。その後ボードを上記の構成に入れ替え、スクリプトも合わせて変更しています。変更後の `prepare-rootfs.sh` は通しでは再実行していません。
+    今回の移行を実施した時点では、Mendel からコピーした Python 3.7 と古い PyCoral / libedgetpu を `~/.venvs/pycoral` で使っていました。その後ボードを上記の構成に入れ替え、スクリプトも合わせて変更しています。変更後の `prepare-rootfs.sh` は、移行済みの Debian ボード上で通し実行し、`.deb` の導入と `~/.venvs/litert` の作成、import の確認まで成功することを確かめました（Mendel 判定用の `/lib/firmware/bdwlan30.bin` の存在チェックだけ外して実行）。元の Mendel 環境での実行と、その rootfs を使った SD 書き込み以降の手順は再実行していません。
 
 ## 前提
 

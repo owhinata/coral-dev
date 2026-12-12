@@ -26,7 +26,7 @@ python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
 ```
 
 !!! note "Difference from the setup at migration time"
-    When this migration was performed, the board used Python 3.7 and the old PyCoral / libedgetpu copied from Mendel in `~/.venvs/pycoral`. The board was later switched to the setup above and the scripts were changed to match. The changed `prepare-rootfs.sh` has not been rerun end to end.
+    When this migration was performed, the board used Python 3.7 and the old PyCoral / libedgetpu copied from Mendel in `~/.venvs/pycoral`. The board was later switched to the setup above and the scripts were changed to match. The changed `prepare-rootfs.sh` was run end to end on the migrated Debian board and completed, including the `.deb` installation, creation of `~/.venvs/litert`, and the import check (with only the existence check for `/lib/firmware/bdwlan30.bin`, which identifies Mendel, removed). It was not rerun on the original Mendel environment, and the steps from writing the SD card onwards were not rerun with that rootfs.
 
 ## Prerequisites
 
