@@ -131,9 +131,9 @@ interpreter = Interpreter(model_path="model_edgetpu.tflite",
 
     分割モデルは 1 セグメントに 1 台の Edge TPU を割り当てる前提のもので、PyCoral のサンプル `model_pipelining_classify_image.py` もセグメント数より Edge TPU が少ないとエラーにします。Edge TPU が 1 台の Coral Dev Board 単体では、分割モデルのパイプライン実行はできません。分割していないモデルを 1 セグメントとして `PipelinedModelRunner` に流す場合は、全フレームで正しい結果になります。
 
-    別件として、Edge TPU delegate を付けていないインタープリタ（CPU 用モデル）を `PipelinedModelRunner` に渡すと、コンストラクタ内でセグメンテーションフォルトになります。XNNPACK の有無は関係ありません。
+    別件として、feranick 版の libcoral そのままでは、Edge TPU delegate を付けていないインタープリタ（CPU 用モデル）を `PipelinedModelRunner` に渡すと、コンストラクタ内でセグメンテーションフォルトになります。XNNPACK の有無は関係ありません。
 
-    libcoral の `SegmentRunner` のコンストラクタが、インタープリタから Edge TPU のコンテキストを取り出し、[null かどうかを確かめずに参照している](https://github.com/feranick/libcoral/blob/4e721ac1e0c983b8b8eaffb68093869452c6ecc6/coral/pipeline/internal/segment_runner.h#L80-L86)ためです。Edge TPU delegate のないインタープリタではこのコンテキストが null になります。google-coral 版の libcoral も同じコードです。この 1 か所に null チェックを入れた試験ビルドでは、CPU 用モデルが全フレーム正しい結果を返し、Edge TPU 用モデルの結果も変わりませんでした。配布している wheel にはこの修正は入れていないので、`PipelinedModelRunner` には Edge TPU 用のインタープリタだけを渡してください。
+    libcoral の `SegmentRunner` のコンストラクタが、インタープリタから Edge TPU のコンテキストを取り出し、[null かどうかを確かめずに参照している](https://github.com/feranick/libcoral/blob/4e721ac1e0c983b8b8eaffb68093869452c6ecc6/coral/pipeline/internal/segment_runner.h#L80-L86)ためです。Edge TPU delegate のないインタープリタではこのコンテキストが null になります。google-coral 版の libcoral も同じコードです。[libcoral.patch](https://github.com/owhinata/coral-dev/blob/bb040638fcae17a26025d274faa2c7fd4761fc67/edgetpu/patches/libcoral.patch) でこの 1 か所に null チェックを入れてあり、ここでビルドする wheel では CPU 用モデルも全フレーム正しい結果を返します。Edge TPU 用モデルの結果は変わりません。
 
 ## 仕組み
 
@@ -153,12 +153,13 @@ wheel は `pycoral/pybind/libedgetpu.so.1` を同梱し、`_pywrap_coral` が `R
 
 ### feranick 版への変更
 
-パッチは 2 本だけです。
+パッチは 3 本だけです。
 
 | パッチ | 内容 |
 |---|---|
 | [pycoral.patch](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/pycoral.patch) | `tflite_runtime` より先に `ai_edge_litert` を import、同梱 libedgetpu を優先、依存を `ai-edge-litert` に変更 |
 | [libedgetpu.patch](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/libedgetpu.patch) | Debian パッケージのバージョンと依存（`libgcc1` → `libgcc-s1`） |
+| [libcoral.patch](https://github.com/owhinata/coral-dev/blob/bb040638fcae17a26025d274faa2c7fd4761fc67/edgetpu/patches/libcoral.patch) | `PipelinedModelRunner` が Edge TPU delegate のないインタープリタでクラッシュしないよう null チェックを追加 |
 
 feranick 版は Bazel で TensorFlow リポジトリを取り込みますが、ここでは LiteRT の CMake ビルドに載せた [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt) を使います。libedgetpu のソース一覧は feranick 版の `makefile_build/Makefile` と同じです。
 

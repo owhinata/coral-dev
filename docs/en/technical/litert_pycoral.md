@@ -131,9 +131,9 @@ The same `classify_image.py` in the Python 3.7 environment, before it was replac
 
     Segmented models are meant to run with one Edge TPU per segment, and the PyCoral example `model_pipelining_classify_image.py` raises an error when there are fewer Edge TPUs than segments. A Coral Dev Board on its own, with one Edge TPU, cannot run a segmented model as a pipeline. A model that is not segmented, passed to `PipelinedModelRunner` as a single segment, returns correct results for every frame.
 
-    Separately, passing an interpreter without the Edge TPU delegate (a CPU model) to `PipelinedModelRunner` ends in a segmentation fault inside the constructor. XNNPACK being on or off makes no difference.
+    Separately, with the feranick version of libcoral as is, passing an interpreter without the Edge TPU delegate (a CPU model) to `PipelinedModelRunner` ends in a segmentation fault inside the constructor. XNNPACK being on or off makes no difference.
 
-    The constructor of `SegmentRunner` in libcoral takes the Edge TPU context from the interpreter and [dereferences it without checking for null](https://github.com/feranick/libcoral/blob/4e721ac1e0c983b8b8eaffb68093869452c6ecc6/coral/pipeline/internal/segment_runner.h#L80-L86). That context is null for an interpreter without the Edge TPU delegate. The google-coral version of libcoral has the same code. A test build with a null check at that one place returned correct results for every frame of a CPU model and unchanged results for an Edge TPU model. The wheel built here does not contain that change, so pass only Edge TPU interpreters to `PipelinedModelRunner`.
+    The constructor of `SegmentRunner` in libcoral takes the Edge TPU context from the interpreter and [dereferences it without checking for null](https://github.com/feranick/libcoral/blob/4e721ac1e0c983b8b8eaffb68093869452c6ecc6/coral/pipeline/internal/segment_runner.h#L80-L86). That context is null for an interpreter without the Edge TPU delegate. The google-coral version of libcoral has the same code. [libcoral.patch](https://github.com/owhinata/coral-dev/blob/bb040638fcae17a26025d274faa2c7fd4761fc67/edgetpu/patches/libcoral.patch) adds a null check at that one place, and with the wheel built here a CPU model returns correct results for every frame. Results for an Edge TPU model are unchanged.
 
 ## How it works
 
@@ -153,12 +153,13 @@ The wheel bundles `pycoral/pybind/libedgetpu.so.1`, which `_pywrap_coral` loads 
 
 ### Changes to the feranick forks
 
-There are only two patches.
+There are only three patches.
 
 | Patch | Change |
 |---|---|
 | [pycoral.patch](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/pycoral.patch) | Import `ai_edge_litert` before `tflite_runtime`, prefer the bundled libedgetpu, depend on `ai-edge-litert` |
 | [libedgetpu.patch](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/libedgetpu.patch) | Debian package version and dependency (`libgcc1` → `libgcc-s1`) |
+| [libcoral.patch](https://github.com/owhinata/coral-dev/blob/bb040638fcae17a26025d274faa2c7fd4761fc67/edgetpu/patches/libcoral.patch) | Null check so that `PipelinedModelRunner` does not crash on an interpreter without the Edge TPU delegate |
 
 The feranick forks pull in the TensorFlow repository through Bazel. This setup instead uses a [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt) on top of LiteRT's CMake build. The libedgetpu source list matches `makefile_build/Makefile` in the feranick fork.
 
