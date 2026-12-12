@@ -1068,8 +1068,12 @@
 <li>
 <p><code>write-sd.sh</code> でその rootfs を試験用 SD に書き込み、SD から起動。Wi-Fi 接続、<code>mdt devices</code>、<code>/dev/apex_0</code> の一般ユーザー利用、Edge TPU の分類・検出（Scarlet Macaw 0.78516、2 回目 2.95 ms）を確認。</p>
 </li>
+<li>
+<p>SD から起動した状態で <code>install-emmc.sh</code> を実行して eMMC の rootfs を書き直し、eMMC から起動して推論を確認。</p>
+</li>
+<li><code>restore-home.sh</code> で元の <code>/home</code> 用 SD を統合・マウントし、再起動後に <code>/home</code> のマウント、<code>mdt devices</code>、分類・検出・imprinting（Top-1 98%）を確認。</li>
 </ul>
-<p><code>install-emmc.sh</code> と <code>restore-home.sh</code> は再実行していません。</p>
+<p>元の Mendel 環境の上での <code>prepare-rootfs.sh</code> の実行と、<code>backup-emmc.sh</code> は再実行していません。<code>prepare-rootfs.sh</code> の apt 一覧への <code>git</code> <code>vim</code> <code>less</code> <code>patch</code> の追加は、この確認のあとに入れた変更です。</p>
 </div>
 <h2 id="_2">前提<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1136,7 +1140,7 @@
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>sudo<span class="w"> </span>reboot
 </code></pre></div>
 <p>再起動後に <code>findmnt /home</code> と元のデータ、SSH、推論を確認します。元の <code>fstab</code> は <code>/etc/fstab.before-home-sd</code> に保存されます。</p>
-<p>今回の実機作業では同等の手順を検証しましたが、ここに残した再実行用スクリプトは整理後に最初からの移行を再実行していません。</p>
+<p>再実行用スクリプトで確認した範囲は、冒頭の「移行時の構成との違い」を参照してください。</p>
 
 
 
