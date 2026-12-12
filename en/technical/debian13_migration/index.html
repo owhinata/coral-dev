@@ -1100,7 +1100,7 @@
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span>build/debian13-arm64-base.tar:base.tar<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span>kernel/debian13/prepare-rootfs.sh:prepare-rootfs.sh
 <a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="k">for</span><span class="w"> </span>f<span class="w"> </span><span class="k">in</span><span class="w"> </span>edgetpu/out/dist/libedgetpu1-std_*_arm64.deb<span class="w"> </span>edgetpu/out/dist/libedgetpu-dev_*_arm64.deb<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">         </span>edgetpu/out/dist/pycoral-*-cp313-cp313-linux_aarch64.whl<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">         </span>edgetpu/out/dist/pycoral-*.std-cp313-cp313-linux_aarch64.whl<span class="p">;</span><span class="w"> </span><span class="k">do</span>
 <a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/debian13-build/edgetpu-dist<span class="w"> </span>scripts/deploy.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">:</span><span class="k">$(</span>basename<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="k">)</span><span class="s2">"</span>
 <a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="k">done</span>
 </code></pre></div>
@@ -1109,6 +1109,7 @@
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>/home/mendel/debian13-build/base.tar<span class="w"> </span>/home/mendel/debian13-build/rootfs<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>/home/mendel/debian13-build/edgetpu-dist
 </code></pre></div>
+<p>For the max variant of libedgetpu, replace <code>std</code> with <code>max</code> in the transfer above and append <code>max --accept-max-warning</code> to the <code>prepare-rootfs.sh</code> command. max makes a USB Accelerator run hot, so read the <a href="../litert_pycoral/#switching-between-std-and-max">warning</a> first. The default is std.</p>
 <p>The result includes the existing account password hash, SSH public keys, NetworkManager profiles, board Wi-Fi firmware, kernel modules, and mdt services, plus the installed libedgetpu <code>.deb</code> packages and the PyCoral venv. The rootfs and archive contain private configuration.</p>
 <p>On the PC, export the prepared rootfs; the board's sudo password is entered at the terminal and is not saved:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>kernel/debian13/export-rootfs.sh<span class="w"> </span>/home/mendel/debian13-build/rootfs<span class="w"> </span>build/debian13-rootfs.tar

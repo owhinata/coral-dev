@@ -940,6 +940,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#std-max" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        std 版と max 版の切り替え
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1164,8 +1175,12 @@
 </thead>
 <tbody>
 <tr>
-<td><code>pycoral-2.0.3+litert2.4.2-cp313-cp313-linux_aarch64.whl</code></td>
+<td><code>pycoral-2.0.3+litert2.4.2.std-cp313-cp313-linux_aarch64.whl</code></td>
 <td>PyCoral。<code>libedgetpu.so.1</code>（std）を同梱</td>
+</tr>
+<tr>
+<td><code>pycoral-2.0.3+litert2.4.2.max-cp313-cp313-linux_aarch64.whl</code></td>
+<td>PyCoral。<code>libedgetpu.so.1</code>（max）を同梱</td>
 </tr>
 <tr>
 <td><code>libedgetpu1-std_16.0litert2.4.2-1_arm64.deb</code></td>
@@ -1181,13 +1196,13 @@
 </tr>
 </tbody>
 </table>
-<p>std と max の違いは USB Accelerator の動作周波数だけです。Dev Board の Edge TPU は PCIe 接続のため、どちらでも動作は変わりません。</p>
+<p>std と max の違いは USB Accelerator の動作周波数だけです。Dev Board の Edge TPU は PCIe 接続のため、どちらでも動作は変わりません。wheel は同梱する <code>libedgetpu.so.1</code> だけが違い、バージョン文字列の末尾（<code>.std</code> / <code>.max</code>）で区別できます。</p>
 <h2 id="_4">ボードへのインストール<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>edgetpu/install-board.sh
 </code></pre></div>
-<p><a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/install-board.sh">install-board.sh</a> は <code>.deb</code> と wheel をボードに転送し、次を行います。sudo のパスワードは端末から入力します（環境変数 <code>CORAL_SUDO_PASSWORD</code> でも指定できます）。</p>
+<p><a href="https://github.com/owhinata/coral-dev/blob/03e24389b14508e944487e8b1e14cd19757d7fc4/edgetpu/install-board.sh">install-board.sh</a> は <code>.deb</code> と wheel をボードに転送し、次を行います。sudo のパスワードは端末から入力します（環境変数 <code>CORAL_SUDO_PASSWORD</code> でも指定できます）。</p>
 <ol>
-<li><code>libedgetpu1-std</code> と <code>libedgetpu-dev</code> を <code>dpkg -i</code> でシステムにインストール</li>
+<li><code>libedgetpu1-std</code>（<code>--variant max</code> なら <code>libedgetpu1-max</code>）と <code>libedgetpu-dev</code> を <code>dpkg -i</code> でシステムにインストール</li>
 <li><code>~/.venvs/litert</code> を作成（<code>ensurepip</code> が無い場合、pip は <code>get-pip.py</code> で導入）</li>
 <li>Pillow、<code>opencv-python-headless</code>、PyCoral の wheel を pip でインストール（<code>ai-edge-litert</code> は wheel の依存として入ります）</li>
 <li>import と Edge TPU の検出を確認</li>
@@ -1199,20 +1214,57 @@
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>edgetpu runtime: BuildLabel(COMPILER=14.2.0,DATE=Dec 12 2026,TIME=03:49:53), RuntimeVersion(14)
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>edgetpu devices: [{'type': 'pci', 'path': '/dev/apex_0'}]
 </code></pre></div>
+<h2 id="std-max">std 版と max 版の切り替え<a class="headerlink" href="#std-max" title="Permanent link">&para;</a></h2>
+<p>既定は std 版です。Coral USB Accelerator を最大周波数で動かしたいときは max 版に切り替えます。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>edgetpu/install-board.sh<span class="w"> </span>--variant<span class="w"> </span>max<span class="w"> </span>--accept-max-warning<span class="w">   </span><span class="c1"># max 版にする</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>edgetpu/install-board.sh<span class="w">                                      </span><span class="c1"># std 版に戻す</span>
+</code></pre></div>
+<p>スクリプトは <code>.deb</code> と wheel を同じ版に揃えて入れ替えます。<code>libedgetpu1-std</code> と <code>libedgetpu1-max</code> は同時にインストールできないため、反対側の版と <code>libedgetpu-dev</code> をいったん削除してから入れ直します。PyCoral は wheel に同梱したライブラリを使うので、<code>.deb</code> だけを入れ替えても PyCoral の速度は変わりません。</p>
+<div class="admonition warning">
+<p class="admonition-title">max 版は USB Accelerator が高温になります</p>
+<p><code>libedgetpu1-max</code> パッケージは、次の警告への同意を求めます。USB Accelerator は負荷と動作周波数によって高温になり、長時間動作させたあとに金属部分に触れると不快感ややけどの恐れがあります。最大周波数では周囲温度 25 °C 以下で使用してください（std 版は 35 °C 以下）。</p>
+<p><code>--variant max</code> だけを指定すると、スクリプトはこの警告を表示して何も変更せずに終了します。<code>--accept-max-warning</code> を付けると、警告を読んだものとして扱い、パッケージの確認にも同じ回答を渡します。</p>
+</div>
+<p>Coral Dev Board の USB-A ポートに挿した USB Accelerator で、推論 100 回の中央値を測った結果です。出力はどの組み合わせでも同じでした。</p>
+<table>
+<thead>
+<tr>
+<th>モデル</th>
+<th>内蔵 Edge TPU (PCIe)</th>
+<th>USB、std 版</th>
+<th>USB、max 版</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MobileNet V2（鳥の分類）</td>
+<td>2.90 ms</td>
+<td>4.47 ms</td>
+<td>2.95 ms</td>
+</tr>
+<tr>
+<td>SSD MobileNet V2（物体検出）</td>
+<td>11.75 ms</td>
+<td>17.37 ms</td>
+<td>13.98 ms</td>
+</tr>
+</tbody>
+</table>
+<p>Debian の rootfs を作る <code>kernel/debian13/prepare-rootfs.sh</code> も、4 番目の引数で版を選べます（<a href="../debian13_migration/">Debian 13 への移行</a> を参照）。</p>
 <h2 id="_5">使い方<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/litert/bin/activate
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nb">cd</span><span class="w"> </span>~/work/pycoral-examples
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>python<span class="w"> </span>classify_image.py<span class="w"> </span>-m<span class="w"> </span>mobilenet_v2_1.0_224_inat_bird_quant_edgetpu.tflite<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span>-l<span class="w"> </span>inat_bird_labels.txt<span class="w"> </span>-i<span class="w"> </span>parrot.jpg
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/litert/bin/activate
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">cd</span><span class="w"> </span>~/work/pycoral-examples
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>python<span class="w"> </span>classify_image.py<span class="w"> </span>-m<span class="w"> </span>mobilenet_v2_1.0_224_inat_bird_quant_edgetpu.tflite<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span>-l<span class="w"> </span>inat_bird_labels.txt<span class="w"> </span>-i<span class="w"> </span>parrot.jpg
 </code></pre></div>
 <p>PyCoral の API はそのまま使えます。PyCoral を使わず LiteRT から直接デリゲートを読み込む場合は、同梱ライブラリのパスを指定します。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pycoral.pybind</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">ai_edge_litert.interpreter</span><span class="w"> </span><span class="kn">import</span> <span class="n">Interpreter</span><span class="p">,</span> <span class="n">load_delegate</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">lib</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">pycoral</span><span class="o">.</span><span class="n">pybind</span><span class="o">.</span><span class="vm">__file__</span><span class="p">),</span> <span class="s2">"libedgetpu.so.1"</span><span class="p">)</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">interpreter</span> <span class="o">=</span> <span class="n">Interpreter</span><span class="p">(</span><span class="n">model_path</span><span class="o">=</span><span class="s2">"model_edgetpu.tflite"</span><span class="p">,</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>                          <span class="n">experimental_delegates</span><span class="o">=</span><span class="p">[</span><span class="n">load_delegate</span><span class="p">(</span><span class="n">lib</span><span class="p">)])</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pycoral.pybind</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">ai_edge_litert.interpreter</span><span class="w"> </span><span class="kn">import</span> <span class="n">Interpreter</span><span class="p">,</span> <span class="n">load_delegate</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="n">lib</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">pycoral</span><span class="o">.</span><span class="n">pybind</span><span class="o">.</span><span class="vm">__file__</span><span class="p">),</span> <span class="s2">"libedgetpu.so.1"</span><span class="p">)</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">interpreter</span> <span class="o">=</span> <span class="n">Interpreter</span><span class="p">(</span><span class="n">model_path</span><span class="o">=</span><span class="s2">"model_edgetpu.tflite"</span><span class="p">,</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>                          <span class="n">experimental_delegates</span><span class="o">=</span><span class="p">[</span><span class="n">load_delegate</span><span class="p">(</span><span class="n">lib</span><span class="p">)])</span>
 </code></pre></div>
 <p><code>.deb</code> をシステムにインストールしてあれば、<code>load_delegate("libedgetpu.so.1")</code> と名前だけで指定しても同じビルドのライブラリが読み込まれます。C++ からは <code>/usr/include/edgetpu.h</code> と <code>-ledgetpu</code> を使えます。</p>
 <h2 id="_6">動作確認結果<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
@@ -1275,7 +1327,7 @@
 <li>セグメントの間にトークンの異なる別モデルを 1 回実行してキャッシュの記録を消させると、全フレームで正しい結果になります（その場合は毎回パラメータを転送するので、セグメントあたり約 21 ms / 14 ms が約 35 ms / 32 ms になります）。</li>
 </ul>
 <p>分割モデルは 1 セグメントに 1 台の Edge TPU を割り当てる前提のもので、PyCoral のサンプル <code>model_pipelining_classify_image.py</code> もセグメント数より Edge TPU が少ないとエラーにします。Edge TPU が 1 台の Coral Dev Board 単体では、分割モデルのパイプライン実行はできません。分割していないモデルを 1 セグメントとして <code>PipelinedModelRunner</code> に流す場合は、全フレームで正しい結果になります。</p>
-<p>Coral USB Accelerator を USB-A ポートに挿して 2 台にすると動きます。1 つ目のセグメントを <code>pci:0</code>、2 つ目を <code>usb:0</code> に割り当てた <code>PipelinedModelRunner</code> で、20 フレームすべてが正しい結果になりました（28.8 ms/フレーム）。USB Accelerator 単体では、鳥の分類モデルの 2 回目以降の推論が 4.5〜4.7 ms でした（内蔵 Edge TPU は 2.8 ms、wheel 同梱の libedgetpu は <code>std</code> 版）。Mainline カーネルで USB-A ポートを使うには、<code>&amp;usb_dwc3_1</code> に <code>snps,dis_u3_susphy_quirk</code> を入れた DTB が必要です。</p>
+<p>Coral USB Accelerator を USB-A ポートに挿して 2 台にすると動きます。1 つ目のセグメントを <code>pci:0</code>、2 つ目を <code>usb:0</code> に割り当てた <code>PipelinedModelRunner</code> で、20 フレームすべてが正しい結果になりました（28.8 ms/フレーム）。USB Accelerator 単体では、鳥の分類モデルの 2 回目以降の推論が 4.5〜4.7 ms でした（内蔵 Edge TPU は 2.8 ms、wheel 同梱の libedgetpu は <code>std</code> 版。<code>max</code> 版での値は「std 版と max 版の切り替え」を参照）。Mainline カーネルで USB-A ポートを使うには、<code>&amp;usb_dwc3_1</code> に <code>snps,dis_u3_susphy_quirk</code> を入れた DTB が必要です。</p>
 <p>別件として、feranick 版の libcoral そのままでは、Edge TPU delegate を付けていないインタープリタ（CPU 用モデル）を <code>PipelinedModelRunner</code> に渡すと、コンストラクタ内でセグメンテーションフォルトになります。XNNPACK の有無は関係ありません。</p>
 <p>libcoral の <code>SegmentRunner</code> のコンストラクタが、インタープリタから Edge TPU のコンテキストを取り出し、<a href="https://github.com/feranick/libcoral/blob/4e721ac1e0c983b8b8eaffb68093869452c6ecc6/coral/pipeline/internal/segment_runner.h#L80-L86">null かどうかを確かめずに参照している</a>ためです。Edge TPU delegate のないインタープリタではこのコンテキストが null になります。google-coral 版の libcoral も同じコードです。<a href="https://github.com/owhinata/coral-dev/blob/bb040638fcae17a26025d274faa2c7fd4761fc67/edgetpu/patches/libcoral.patch">libcoral.patch</a> でこの 1 か所に null チェックを入れてあり、ここでビルドする wheel では CPU 用モデルも全フレーム正しい結果を返します。Edge TPU 用モデルの結果は変わりません。</p>
 </div>
