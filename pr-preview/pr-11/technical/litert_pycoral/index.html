@@ -1275,7 +1275,8 @@
 <li>セグメントの間にトークンの異なる別モデルを 1 回実行してキャッシュの記録を消させると、全フレームで正しい結果になります（その場合は毎回パラメータを転送するので、セグメントあたり約 21 ms / 14 ms が約 35 ms / 32 ms になります）。</li>
 </ul>
 <p>分割モデルは 1 セグメントに 1 台の Edge TPU を割り当てる前提のもので、PyCoral のサンプル <code>model_pipelining_classify_image.py</code> もセグメント数より Edge TPU が少ないとエラーにします。Edge TPU が 1 台の Coral Dev Board 単体では、分割モデルのパイプライン実行はできません。分割していないモデルを 1 セグメントとして <code>PipelinedModelRunner</code> に流す場合は、全フレームで正しい結果になります。</p>
-<p>別件として、CPU 用モデル（<code>ai_edge_litert</code> の <code>Interpreter</code>、XNNPACK 有効）を 1 セグメントとして <code>PipelinedModelRunner</code> に流すとセグメンテーションフォルトで終了しました。こちらの原因は未調査です。</p>
+<p>別件として、Edge TPU delegate を付けていないインタープリタ（CPU 用モデル）を <code>PipelinedModelRunner</code> に渡すと、コンストラクタ内でセグメンテーションフォルトになります。XNNPACK の有無は関係ありません。</p>
+<p>libcoral の <code>SegmentRunner</code> のコンストラクタが、インタープリタから Edge TPU のコンテキストを取り出し、<a href="https://github.com/feranick/libcoral/blob/4e721ac1e0c983b8b8eaffb68093869452c6ecc6/coral/pipeline/internal/segment_runner.h#L80-L86">null かどうかを確かめずに参照している</a>ためです。Edge TPU delegate のないインタープリタではこのコンテキストが null になります。google-coral 版の libcoral も同じコードです。この 1 か所に null チェックを入れた試験ビルドでは、CPU 用モデルが全フレーム正しい結果を返し、Edge TPU 用モデルの結果も変わりませんでした。配布している wheel にはこの修正は入れていないので、<code>PipelinedModelRunner</code> には Edge TPU 用のインタープリタだけを渡してください。</p>
 </div>
 <h2 id="_7">仕組み<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
 <h3 id="include">include パスの読み替え<a class="headerlink" href="#include" title="Permanent link">&para;</a></h3>
