@@ -35,7 +35,7 @@ chroot "$root" apt-get update
 chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
   systemd-sysv systemd-timesyncd udev e2fsprogs openssh-server network-manager wpasupplicant \
   avahi-daemon dnsmasq python3 python3-venv python3-requests python3-netifaces sudo kmod iproute2 ca-certificates rsync \
-  libusb-1.0-0
+  libusb-1.0-0 git vim less patch
 chroot "$root" useradd -m -u 1000 -s /bin/bash -G sudo,plugdev,netdev mendel
 chroot "$root" usermod -p "$(getent shadow mendel | cut -d: -f2)" mendel
 chroot "$root" groupadd -f apex
