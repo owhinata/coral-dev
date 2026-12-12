@@ -1023,17 +1023,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#installing-the-deb-packages-system-wide" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Installing the .deb packages system-wide
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#limitations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1081,8 +1070,8 @@
 
 
 <h1 id="pycoral-on-litert-and-python-313">PyCoral on LiteRT and Python 3.13<a class="headerlink" href="#pycoral-on-litert-and-python-313" title="Permanent link">&para;</a></h1>
-<p>This records how the Coral Dev Board running Debian 13 was set up to use the Edge TPU from the system Python 3.13 and LiteRT (<code>ai-edge-litert</code>). libedgetpu and PyCoral are cross-built against the LiteRT sources and installed into a venv on the board.</p>
-<p>The <code>~/.venvs/pycoral</code> venv from the <a href="../debian13_migration/">Debian 13 migration</a> (Python 3.7 copied from Mendel) is left in place and coexists with the new environment.</p>
+<p>This records how the Coral Dev Board running Debian 13 was set up to use the Edge TPU from the system Python 3.13 and LiteRT (<code>ai-edge-litert</code>). libedgetpu and PyCoral are cross-built against the LiteRT sources; libedgetpu is installed system-wide and PyCoral into a venv on the board.</p>
+<p>The Python 3.7 environment copied from Mendel (<code>~/.venvs/pycoral</code>), in use at the time of the <a href="../debian13_migration/">Debian 13 migration</a>, was replaced by this one and removed.</p>
 <h2 id="components">Components<a class="headerlink" href="#components" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1125,13 +1114,14 @@
 </tr>
 </tbody>
 </table>
-<p>TensorFlow Lite was renamed LiteRT, and the Python runtime moved from <code>tflite-runtime</code> to <code>ai-edge-litert</code>. Google's official libedgetpu and PyCoral stopped at TensorFlow Lite 2.5 / Python 3.9 in 2021, so this setup starts from the community-maintained feranick forks. The pinned commits are in <a href="https://github.com/owhinata/coral-dev/blob/cef8bcc5175f5157caaa8cb5539dc5c0bfee04bd/edgetpu/versions.env">versions.env</a>.</p>
+<p>TensorFlow Lite was renamed LiteRT, and the Python runtime moved from <code>tflite-runtime</code> to <code>ai-edge-litert</code>. Google's official libedgetpu and PyCoral stopped at TensorFlow Lite 2.5 / Python 3.9 in 2021, so this setup starts from the community-maintained feranick forks. The pinned commits are in <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/versions.env">versions.env</a>.</p>
 <p>The latest <code>ai-edge-litert</code> on PyPI is 2.4.1. LiteRT v2.4.1 and v2.4.2 differ only in Android and option handling; the runtime under <code>tflite/</code> is identical, so the wheel is combined with binaries built from the v2.4.2 sources.</p>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Docker and git on the PC. Fetching sources and building need network access.</li>
 <li>The board boots Debian 13 with mainline 7.3.0-imx-coral+, and a normal user can use <code>/dev/apex_0</code>.</li>
-<li>The board can reach the internet (pip is used). Root is not required.</li>
+<li>The board can reach the internet (pip is used).</li>
+<li>The board's sudo password (used to install the <code>.deb</code> packages).</li>
 </ul>
 <h2 id="build">Build<a class="headerlink" href="#build" title="Permanent link">&para;</a></h2>
 <p>Run from the repository root. Artifacts are written to <code>edgetpu/out/dist/</code>.</p>
@@ -1195,13 +1185,14 @@
 <h2 id="install-on-the-board">Install on the board<a class="headerlink" href="#install-on-the-board" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>edgetpu/install-board.sh
 </code></pre></div>
-<p><a href="https://github.com/owhinata/coral-dev/blob/cef8bcc5175f5157caaa8cb5539dc5c0bfee04bd/edgetpu/install-board.sh">install-board.sh</a> transfers the wheel to the board and then:</p>
+<p><a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/install-board.sh">install-board.sh</a> transfers the <code>.deb</code> packages and the wheel to the board and then does the following. The sudo password is read from the terminal (or from the <code>CORAL_SUDO_PASSWORD</code> environment variable).</p>
 <ol>
-<li>Creates <code>~/.venvs/litert</code> with <code>python3 -m venv --without-pip</code> (Debian's <code>python3</code> has no <code>ensurepip</code>, so pip is installed with <code>get-pip.py</code>)</li>
-<li>Installs <code>ai-edge-litert</code>, Pillow, and <code>opencv-python-headless</code> with pip</li>
-<li>Installs the PyCoral wheel</li>
+<li>Installs <code>libedgetpu1-std</code> and <code>libedgetpu-dev</code> system-wide with <code>dpkg -i</code></li>
+<li>Creates <code>~/.venvs/litert</code> (when <code>ensurepip</code> is missing, pip is installed with <code>get-pip.py</code>)</li>
+<li>Installs Pillow, <code>opencv-python-headless</code>, and the PyCoral wheel with pip (<code>ai-edge-litert</code> comes in as a dependency of the wheel)</li>
 <li>Checks the imports and Edge TPU detection</li>
 </ol>
+<p><code>edgetpu/install-board.sh --venv-only</code> skips step 1. The wheel bundles <code>libedgetpu.so.1</code>, so PyCoral works without root access.</p>
 <p>On success it prints:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python 3.13.5 numpy 2.5.5 Pillow 13.0.0
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>ai-edge-litert 2.4.1 pycoral 2.0.3
@@ -1223,10 +1214,7 @@
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">interpreter</span> <span class="o">=</span> <span class="n">Interpreter</span><span class="p">(</span><span class="n">model_path</span><span class="o">=</span><span class="s2">"model_edgetpu.tflite"</span><span class="p">,</span>
 <a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>                          <span class="n">experimental_delegates</span><span class="o">=</span><span class="p">[</span><span class="n">load_delegate</span><span class="p">(</span><span class="n">lib</span><span class="p">)])</span>
 </code></pre></div>
-<div class="admonition warning">
-<p class="admonition-title">Do not load the system libedgetpu</p>
-<p><code>load_delegate("libedgetpu.so.1")</code> with only the name may load <code>/usr/lib/aarch64-linux-gnu/libedgetpu.so.1</code> copied from Mendel, which was built for TensorFlow Lite 2.5 and does not match LiteRT 2.4. Pass the bundled library path, or use <code>pycoral.utils.edgetpu.make_interpreter()</code>.</p>
-</div>
+<p>With the <code>.deb</code> packages installed system-wide, <code>load_delegate("libedgetpu.so.1")</code> by name loads a library from the same build. C++ code can use <code>/usr/include/edgetpu.h</code> and <code>-ledgetpu</code>.</p>
 <h2 id="verification-results">Verification results<a class="headerlink" href="#verification-results" title="Permanent link">&para;</a></h2>
 <p>Results of running the <a href="../../development/pycoral_examples/">PyCoral API Examples</a> in the new environment:</p>
 <table>
@@ -1269,21 +1257,25 @@
 <td><code>edgetpu.run_inference()</code></td>
 <td>Same result as <code>interpreter.invoke()</code></td>
 </tr>
+<tr>
+<td><code>load_delegate("libedgetpu.so.1")</code> (system <code>.deb</code>)</td>
+<td>Loads <code>/usr/lib/aarch64-linux-gnu/libedgetpu.so.1.0</code>; Scarlet Macaw 0.78516</td>
+</tr>
 </tbody>
 </table>
-<p>The same <code>classify_image.py</code> in the Python 3.7 environment gave 0.75781 and 2.84 ms for the second inference. The cause of the score difference was not isolated.</p>
+<p>The same <code>classify_image.py</code> in the Python 3.7 environment, before it was replaced, gave 0.75781 and 2.84 ms for the second inference. The cause of the score difference was not isolated.</p>
 <div class="admonition note">
 <p class="admonition-title">Pipelined inference</p>
-<p>Running a two-segment Inception v3 through <code>PipelinedModelRunner</code> on the single Edge TPU returned a correct first frame and all-zero outputs from the second frame on. The Python 3.7 environment behaves the same; the cause was not investigated.</p>
+<p>Running a two-segment Inception v3 through <code>PipelinedModelRunner</code> on the single Edge TPU returned a correct first frame and all-zero outputs from the second frame on. The Python 3.7 environment behaved the same before it was replaced; the cause was not investigated.</p>
 </div>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <h3 id="include-path-mapping">Include path mapping<a class="headerlink" href="#include-path-mapping" title="Permanent link">&para;</a></h3>
-<p>The LiteRT sources include <code>tflite/...</code>, while libedgetpu, libcoral, and pycoral still include the TensorFlow-era <code>tensorflow/lite/...</code>. A <a href="https://github.com/owhinata/coral-dev/blob/cef8bcc5175f5157caaa8cb5539dc5c0bfee04bd/edgetpu/CMakeLists.txt#L37-L39">symlink</a> <code>tensorflow/lite -&gt; LiteRT/tflite</code> in the build directory lets them build without changes to the C++ sources.</p>
+<p>The LiteRT sources include <code>tflite/...</code>, while libedgetpu, libcoral, and pycoral still include the TensorFlow-era <code>tensorflow/lite/...</code>. A <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt#L37-L39">symlink</a> <code>tensorflow/lite -&gt; LiteRT/tflite</code> in the build directory lets them build without changes to the C++ sources.</p>
 <h3 id="why-pycoral-and-litert-versions-must-match">Why PyCoral and LiteRT versions must match<a class="headerlink" href="#why-pycoral-and-litert-versions-must-match" title="Permanent link">&para;</a></h3>
-<p>The PyCoral native extension <a href="https://github.com/owhinata/coral-dev/blob/cef8bcc5175f5157caaa8cb5539dc5c0bfee04bd/edgetpu/CMakeLists.txt#L169-L203"><code>_pywrap_coral</code></a> receives the <code>tflite::Interpreter</code> pointer created by <code>ai-edge-litert</code> (<code>interpreter._native_handle()</code>) and operates on it with its own statically linked copy of LiteRT. The <code>ai-edge-litert</code> wheel does not export the TFLite C++ symbols, so dynamic linking is not possible. The class layouts must agree, so the extension is built from the same LiteRT version as the wheel. When updating <code>ai-edge-litert</code>, update LiteRT in <code>versions.env</code> and rebuild.</p>
-<p>A Python extension links with unresolved symbols allowed, so the build <a href="https://github.com/owhinata/coral-dev/blob/cef8bcc5175f5157caaa8cb5539dc5c0bfee04bd/edgetpu/build.sh#L66-L73">checks for unresolved symbols</a> afterwards.</p>
+<p>The PyCoral native extension <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt#L169-L203"><code>_pywrap_coral</code></a> receives the <code>tflite::Interpreter</code> pointer created by <code>ai-edge-litert</code> (<code>interpreter._native_handle()</code>) and operates on it with its own statically linked copy of LiteRT. The <code>ai-edge-litert</code> wheel does not export the TFLite C++ symbols, so dynamic linking is not possible. The class layouts must agree, so the extension is built from the same LiteRT version as the wheel. When updating <code>ai-edge-litert</code>, update LiteRT in <code>versions.env</code> and rebuild.</p>
+<p>A Python extension links with unresolved symbols allowed, so the build <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/build.sh#L66-L73">checks for unresolved symbols</a> afterwards.</p>
 <h3 id="bundled-libedgetpu">Bundled libedgetpu<a class="headerlink" href="#bundled-libedgetpu" title="Permanent link">&para;</a></h3>
-<p>The wheel bundles <code>pycoral/pybind/libedgetpu.so.1</code>, which <code>_pywrap_coral</code> loads through <code>RUNPATH=$ORIGIN</code>. PyCoral is patched to <a href="https://github.com/owhinata/coral-dev/blob/cef8bcc5175f5157caaa8cb5539dc5c0bfee04bd/edgetpu/patches/pycoral.patch#L25-L32">prefer the bundled library</a>. No root access is needed, and the Python 3.7 environment that uses the Mendel-era system libedgetpu keeps working.</p>
+<p>The wheel bundles <code>pycoral/pybind/libedgetpu.so.1</code>, which <code>_pywrap_coral</code> loads through <code>RUNPATH=$ORIGIN</code>. PyCoral is patched to <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/pycoral.patch#L25-L32">prefer the bundled library</a>. The venv therefore does not depend on which libedgetpu version is installed system-wide, and with <code>--venv-only</code> it works without root access.</p>
 <h3 id="changes-to-the-feranick-forks">Changes to the feranick forks<a class="headerlink" href="#changes-to-the-feranick-forks" title="Permanent link">&para;</a></h3>
 <p>There are only two patches.</p>
 <table>
@@ -1295,24 +1287,16 @@
 </thead>
 <tbody>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/cef8bcc5175f5157caaa8cb5539dc5c0bfee04bd/edgetpu/patches/pycoral.patch">pycoral.patch</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/pycoral.patch">pycoral.patch</a></td>
 <td>Import <code>ai_edge_litert</code> before <code>tflite_runtime</code>, prefer the bundled libedgetpu, depend on <code>ai-edge-litert</code></td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/cef8bcc5175f5157caaa8cb5539dc5c0bfee04bd/edgetpu/patches/libedgetpu.patch">libedgetpu.patch</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/libedgetpu.patch">libedgetpu.patch</a></td>
 <td>Debian package version and dependency (<code>libgcc1</code> → <code>libgcc-s1</code>)</td>
 </tr>
 </tbody>
 </table>
-<p>The feranick forks pull in the TensorFlow repository through Bazel. This setup instead uses a <a href="https://github.com/owhinata/coral-dev/blob/cef8bcc5175f5157caaa8cb5539dc5c0bfee04bd/edgetpu/CMakeLists.txt">CMakeLists.txt</a> on top of LiteRT's CMake build. The libedgetpu source list matches <code>makefile_build/Makefile</code> in the feranick fork.</p>
-<h2 id="installing-the-deb-packages-system-wide">Installing the .deb packages system-wide<a class="headerlink" href="#installing-the-deb-packages-system-wide" title="Permanent link">&para;</a></h2>
-<p>To use <code>edgetpu.h</code> from C++, transfer the <code>.deb</code> files to the board and install them as root.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>sudo<span class="w"> </span>dpkg<span class="w"> </span>-i<span class="w"> </span>libedgetpu1-std_16.0litert2.4.2-1_arm64.deb<span class="w"> </span>libedgetpu-dev_16.0litert2.4.2-1_arm64.deb
-</code></pre></div>
-<div class="admonition warning">
-<p class="admonition-title">Effect on the Python 3.7 environment</p>
-<p>The <code>.deb</code> replaces <code>/usr/lib/aarch64-linux-gnu/libedgetpu.so.1</code>. <code>~/.venvs/pycoral</code> (Python 3.7, TensorFlow Lite 2.5) uses that library and will stop working. To keep it, first copy the original library into <code>~/.venvs/pycoral/lib/</code>; that environment adds the directory to <code>LD_LIBRARY_PATH</code> on activation. Installing these <code>.deb</code> packages was not verified on this board.</p>
-</div>
+<p>The feranick forks pull in the TensorFlow repository through Bazel. This setup instead uses a <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt">CMakeLists.txt</a> on top of LiteRT's CMake build. The libedgetpu source list matches <code>makefile_build/Makefile</code> in the feranick fork.</p>
 <h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">&para;</a></h2>
 <ul>
 <li>The ctest targets of <code>apps/pycoral-examples</code> and <code>apps/pycoral-benchmark</code> call <code>python3</code> directly on the board. They need to be changed to use <code>~/.venvs/litert/bin/python</code> to run in the new environment.</li>

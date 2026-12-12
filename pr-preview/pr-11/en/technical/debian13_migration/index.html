@@ -1051,18 +1051,21 @@
 </tr>
 </tbody>
 </table>
-<p>USB gadget services started, but mdt over USB was not tested. C++ TensorFlow Lite development libraries and headers are not installed. PyCoral uses Python 3.7 and older libraries copied from Mendel. On the current board, run <code>source ~/.venvs/pycoral/bin/activate</code> and use <code>python</code>; Debian's system <code>python3</code> remains at version 3.13. Python 3.7 is end-of-life. For an Edge TPU environment on Python 3.13 and LiteRT, see <a href="../litert_pycoral/">PyCoral on LiteRT and Python 3.13</a>.</p>
-<p>The migration script creates the venv and pip in <code>/home/mendel/.venvs/pycoral</code>. It copies Python packages and native libraries from Mendel and downloads pip over the network. To use it on the board:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/pycoral/bin/activate
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import ssl, numpy, PIL.Image, pycoral, tflite_runtime'</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>--version
+<p>USB gadget services started, but mdt over USB was not tested. Debian's system <code>python3</code> is version 3.13.</p>
+<p>The Edge TPU is used through libedgetpu and PyCoral built for LiteRT. The migration script installs the <code>libedgetpu1-std</code> and <code>libedgetpu-dev</code> <code>.deb</code> packages system-wide, creates a venv in <code>/home/mendel/.venvs/litert</code>, and installs <code>ai-edge-litert</code> and PyCoral into it. See <a href="../litert_pycoral/">PyCoral on LiteRT and Python 3.13</a> for the build and how it works. To use it on the board:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/litert/bin/activate
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'</span>
 </code></pre></div>
-<p>Run <code>deactivate</code> when finished. The copied packages were not installed through pip and are not managed by it.</p>
+<div class="admonition note">
+<p class="admonition-title">Difference from the setup at migration time</p>
+<p>When this migration was performed, the board used Python 3.7 and the old PyCoral / libedgetpu copied from Mendel in <code>~/.venvs/pycoral</code>. The board was later switched to the setup above and the scripts were changed to match. The changed <code>prepare-rootfs.sh</code> has not been rerun end to end.</p>
+</div>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A serial console, a separate expendable SD card of at least 8 GB, and the original <code>/home</code> SD card.</li>
-<li>The original Mendel environment with the <code>mendel</code> SSH key, Wi-Fi configuration, Python 3.7, PyCoral, Edge TPU runtime, <code>mdt-services</code>, and <code>usb-gadget</code>. The rootfs preparation script copies these files; it cannot prepare a fresh rootfs from Debian alone.</li>
+<li>The original Mendel environment with the <code>mendel</code> SSH key, Wi-Fi configuration, <code>mdt-services</code>, and <code>usb-gadget</code>. The rootfs preparation script copies these files; it cannot prepare a fresh rootfs from Debian alone.</li>
 <li>The patched <a href="../linux_mainline_port/">mainline kernel</a>, version 7.3.0-imx-coral+, running on the board, with its Image and DTB in <code>kernel/out/</code>. The Wi-Fi board data and DTB are specific to the board.</li>
+<li>The <code>.deb</code> packages and PyCoral wheel in <code>edgetpu/out/dist/</code>, created with <code>edgetpu/build.sh all</code> (<a href="../litert_pycoral/#build">steps</a>).</li>
 <li>Docker, <code>sgdisk</code>, <code>partprobe</code>, <code>mkimage</code> (u-boot-tools), <code>e2fsprogs</code>, <code>python3</code>, SSH, <code>gzip</code>, and enough backup space on the PC. The board needs network access.</li>
 <li>Run host commands from the repository root. Set <code>export CORAL_IP=&lt;board-ip&gt;</code> if automatic detection fails.</li>
 </ul>
@@ -1076,12 +1079,17 @@
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/debian13-build<span class="w"> </span>scripts/deploy.sh<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span>build/debian13-arm64-base.tar:base.tar<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span>kernel/debian13/prepare-rootfs.sh:prepare-rootfs.sh
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="k">for</span><span class="w"> </span>f<span class="w"> </span><span class="k">in</span><span class="w"> </span>edgetpu/out/dist/libedgetpu1-std_*_arm64.deb<span class="w"> </span>edgetpu/out/dist/libedgetpu-dev_*_arm64.deb<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">         </span>edgetpu/out/dist/pycoral-*-cp313-cp313-linux_aarch64.whl<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/debian13-build/edgetpu-dist<span class="w"> </span>scripts/deploy.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">:</span><span class="k">$(</span>basename<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="k">)</span><span class="s2">"</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="k">done</span>
 </code></pre></div>
 <p>Log into the board, for example with <code>mdt shell</code>, and run the following. The output directory must not exist; partial files are not automatically removed on failure.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>sudo<span class="w"> </span>bash<span class="w"> </span>/home/mendel/debian13-build/prepare-rootfs.sh<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>/home/mendel/debian13-build/base.tar<span class="w"> </span>/home/mendel/debian13-build/rootfs
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>/home/mendel/debian13-build/base.tar<span class="w"> </span>/home/mendel/debian13-build/rootfs<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>/home/mendel/debian13-build/edgetpu-dist
 </code></pre></div>
-<p>The result includes the existing account password hash, SSH public keys, NetworkManager profiles, board Wi-Fi firmware, kernel modules, mdt services, and PyCoral files. The rootfs and archive contain private configuration.</p>
+<p>The result includes the existing account password hash, SSH public keys, NetworkManager profiles, board Wi-Fi firmware, kernel modules, and mdt services, plus the installed libedgetpu <code>.deb</code> packages and the PyCoral venv. The rootfs and archive contain private configuration.</p>
 <p>On the PC, export the prepared rootfs; the board's sudo password is entered at the terminal and is not saved:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>kernel/debian13/export-rootfs.sh<span class="w"> </span>/home/mendel/debian13-build/rootfs<span class="w"> </span>build/debian13-rootfs.tar
 </code></pre></div>
@@ -1112,7 +1120,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/debian13-build<span class="w"> </span>scripts/deploy.sh<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span>kernel/debian13/restore-home.sh:restore-home.sh
 </code></pre></div>
-<p>Log into the board and run the commands below. Existing SD files are not overwritten; new files from the eMMC <code>/home</code> are copied. If a PyCoral venv already exists on the SD, it is preserved without merging. If the SSH keys differ, the script stops so they can be reviewed and merged manually.</p>
+<p>Log into the board and run the commands below. Existing SD files are not overwritten; new files from the eMMC <code>/home</code> are copied. If a PyCoral venv (<code>~/.venvs/litert</code>) already exists on the SD, it is preserved without merging. If the SSH keys differ, the script stops so they can be reviewed and merged manually.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>sudo<span class="w"> </span>bash<span class="w"> </span>/home/mendel/debian13-build/restore-home.sh<span class="w"> </span>--mount-home
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>sudo<span class="w"> </span>reboot
 </code></pre></div>
