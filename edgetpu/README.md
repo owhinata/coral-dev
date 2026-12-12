@@ -15,7 +15,7 @@ PyCoral を使うためのビルド一式です。PC 上の Docker でクロス�
 
 ```bash
 edgetpu/build.sh all        # image + fetch + build + package
-edgetpu/install-board.sh    # ボードに ~/.venvs/litert を作成してインストール
+edgetpu/install-board.sh    # .deb をシステムに、PyCoral を ~/.venvs/litert にインストール
 ```
 
 成果物は `edgetpu/out/dist/` に出力されます。
@@ -40,8 +40,8 @@ python classify_image.py ...
   操作します。そのため wheel と同じ LiteRT バージョンのソースでビルドする必要があります。
   PyPI の `ai-edge-litert` は 2.4.1 ですが、v2.4.1 と v2.4.2 で `tflite/` は同一です。
 - **libedgetpu の同梱**: wheel 内の `pycoral/pybind/libedgetpu.so.1` を `RUNPATH=$ORIGIN`
-  で読み込みます。root 権限が不要で、Mendel 由来の
-  `/usr/lib/aarch64-linux-gnu/libedgetpu.so.1`（`~/.venvs/pycoral` の Python 3.7 用）と
-  共存できます。
-- **.deb**: システム全体に入れる場合用です。入れると Mendel 由来の libedgetpu を
-  置き換えるため、Python 3.7 の venv は動かなくなります。
+  で読み込みます。venv はシステムの libedgetpu のバージョンに左右されず、
+  `install-board.sh --venv-only` なら root 権限なしでも使えます。
+- **.deb**: `install-board.sh` が `libedgetpu1-std` と `libedgetpu-dev` をシステムに
+  インストールします。C++ から `edgetpu.h` を使う場合や、PyCoral を介さずに
+  `load_delegate("libedgetpu.so.1")` する場合に使われます。

@@ -1,24 +1,52 @@
 #!/usr/bin/env bash
 # install-board.sh — Install the LiteRT + PyCoral environment on the board.
 #
-# Creates the venv ~/.venvs/litert (system Python 3.13) and installs
-# ai-edge-litert plus the PyCoral wheel built by edgetpu/build.sh. No root is
-# needed: libedgetpu.so.1 is bundled inside the wheel, and the Mendel-era
-# /usr/lib/aarch64-linux-gnu/libedgetpu.so.1 used by ~/.venvs/pycoral
-# (Python 3.7) is left untouched.
+# 1. Installs libedgetpu1-std and libedgetpu-dev system-wide with dpkg
+#    (needs the board's sudo password).
+# 2. Creates the venv ~/.venvs/litert (system Python 3.13) and installs
+#    ai-edge-litert plus the PyCoral wheel built by edgetpu/build.sh.
+#
+# Usage: edgetpu/install-board.sh [--venv-only]
+#   --venv-only  Skip step 1. No root is needed: the wheel bundles its own
+#                libedgetpu.so.1.
 #
 # Environment variables:
-#   CORAL_IP  IP address (optional, auto-detected via mdt if empty)
+#   CORAL_IP             IP address (optional, auto-detected via mdt if empty)
+#   CORAL_SUDO_PASSWORD  Board sudo password (optional, prompted if empty)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
-source "$SCRIPT_DIR/versions.env"
+DIST="$SCRIPT_DIR/out/dist"
 VENV='$HOME/.venvs/litert'
 REMOTE_DIR=/home/mendel/work/edgetpu-dist
 
-wheel=$(ls "$SCRIPT_DIR"/out/dist/pycoral-*-cp313-cp313-linux_aarch64.whl)
-CORAL_DEPLOY_DIR="$REMOTE_DIR" "$REPO/scripts/deploy.sh" "$wheel:$(basename "$wheel")"
+system=1
+case "${1:-}" in
+    "") ;;
+    --venv-only) system=0 ;;
+    *) echo "Usage: $0 [--venv-only]" >&2; exit 2 ;;
+esac
+
+wheel=$(ls "$DIST"/pycoral-*-cp313-cp313-linux_aarch64.whl)
+files=("$wheel")
+if [ "$system" = 1 ]; then
+    std=$(ls "$DIST"/libedgetpu1-std_*_arm64.deb)
+    dev=$(ls "$DIST"/libedgetpu-dev_*_arm64.deb)
+    files+=("$std" "$dev")
+fi
+mappings=()
+for f in "${files[@]}"; do mappings+=("$f:$(basename "$f")"); done
+CORAL_DEPLOY_DIR="$REMOTE_DIR" "$REPO/scripts/deploy.sh" "${mappings[@]}"
+
+if [ "$system" = 1 ]; then
+    if [ -z "${CORAL_SUDO_PASSWORD:-}" ]; then
+        read -r -s -p 'Board sudo password: ' CORAL_SUDO_PASSWORD < /dev/tty
+        printf '\n' > /dev/tty
+    fi
+    printf '%s\n' "$CORAL_SUDO_PASSWORD" | "$REPO/scripts/run.sh" \
+        "sudo -S -p '' dpkg -i $REMOTE_DIR/$(basename "$std") $REMOTE_DIR/$(basename "$dev")"
+fi
 
 "$REPO/scripts/run.sh" "set -e
 if [ ! -x $VENV/bin/python ]; then
@@ -30,10 +58,11 @@ if ! $VENV/bin/python -m pip --version >/dev/null 2>&1; then
     $VENV/bin/python /tmp/get-pip.py --quiet
     rm -f /tmp/get-pip.py
 fi
-$VENV/bin/python -m pip install --quiet --upgrade \
-    ai-edge-litert==$AI_EDGE_LITERT_VERSION Pillow opencv-python-headless
+# The wheel pins the matching ai-edge-litert version.
+$VENV/bin/python -m pip install --quiet --upgrade Pillow opencv-python-headless
 $VENV/bin/python -m pip install --quiet --force-reinstall --no-deps \
     $REMOTE_DIR/$(basename "$wheel")
+$VENV/bin/python -m pip install --quiet $REMOTE_DIR/$(basename "$wheel")
 $VENV/bin/python -c '
 import sys, numpy, PIL, ai_edge_litert, pycoral
 from pycoral.utils import edgetpu
