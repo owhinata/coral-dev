@@ -13,6 +13,7 @@ The Mendel Linux 5.3 (Eagle) rootfs and U-Boot are kept as they are; only the ke
 | mobilenet_v2, 1000 consecutive inferences | - | 3.15 ms each, 0 output mismatches, identical after two reboots |
 | Wi-Fi (QCA6174) | Qualcomm proprietary driver | ath10k, associates, mdt/SSH reachable |
 | USB OTG gadget (mdt) | OK | OK (super-speed, detected by mdt; patch required) |
+| USB-A host | OK | OK (mouse, USB Accelerator at SuperSpeed; patch required) |
 | eMMC | HS400 | HS200 (HS400 tuning is intermittent, so pinned) |
 | Reboot (`reboot`) | OK | OK (via WDOG, patch required) |
 | GPU / VPU / HDMI | OK | Not supported yet (Weston fails) |
@@ -133,6 +134,19 @@ Three problems stacked up (`patches/0004`, `0005`, `0007`).
 2. **Type-C role**: the PTN5150 CC logic is strapped as DFP (host) and the mainline driver never writes the CONTROL register, so the PC ended up as the device and supplied no VBUS. The Google driver programs DRP and then UFP at start-up.
    `extcon-ptn5150.c` now programs the port mode from the `connector` child node's `power-role` (`sink` → UFP, `source` → DFP, `dual` → DRP), and the DTS carries `connector { power-role = "sink"; data-role = "device"; }`. dwc3 is pinned to `dr_mode = "peripheral"`.
 3. **dwc3 USB3 PHY suspend**: even with the above, dwc3 received no events at all (GEVNTCOUNT = 0, link state SS.Disabled) and the host never saw a pull-up. Register comparison with Mendel showed only minor differences, but `snps,dis_u3_susphy_quirk` (keep GUSB3PIPECTL.SUSPHY clear) makes the connection work. `snps,dis_u2_susphy_quirk` alone does not.
+
+### USB-A host port
+
+On mainline, devices plugged into the USB-A port did not work (`patches/0008`).
+
+- A USB 2.0 device (a low-speed mouse) was detected, but every port reset failed with `usb usb1-port1: unable to enumerate USB device`.
+- A USB 3.0 device (the Coral USB Accelerator) never established a SuperSpeed link, and failed the same way after falling back to USB 2.0.
+
+As on the OTG port, the cause was dwc3 letting the USB3 PHY suspend (GUSB3PIPECTL.SUSPHY). Adding `snps,dis_u3_susphy_quirk` to `&usb_dwc3_1` in the DTS makes both the mouse and the USB Accelerator (SuperSpeed) work. This was checked by rebooting with DTBs that each carried one candidate: `snps,dis_enblslpm_quirk` and `snps,dis_u2_susphy_quirk` alone did not help. With the former, GUSB2PHYCFG has the same value as on Mendel and the port still fails. The Mendel kernel works with SUSPHY set, so the dwc3 driver behaves differently between the two kernels.
+
+The PHY driver of the Mendel kernel sets the SSC range to 4003 ppm; the mainline init for i.MX8MQ does not (default 4980 ppm). A kernel with that setting added was tried, but the USB Accelerator runs at SuperSpeed without it, so it is not part of the patch.
+
+For part of the investigation the USB Accelerator was not detected under either kernel. The cause was the orientation of the USB-C plug: with the cable and USB Accelerator at hand, SuperSpeed signals pass in only one orientation. It reproduces on the Mendel kernel, so it is unrelated to the kernel.
 
 ### Reboot hangs
 

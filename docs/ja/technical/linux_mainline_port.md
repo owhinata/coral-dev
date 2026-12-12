@@ -13,6 +13,7 @@ Mendel Linux 5.3 (Eagle) の rootfs と U-Boot はそのまま使い、カーネ
 | mobilenet_v2 1000 回連続推論 | - | 3.15 ms/回、出力不一致 0、2 回の再起動後も同一 |
 | Wi-Fi (QCA6174) | Qualcomm 独自ドライバ | ath10k、AP 接続、mdt/SSH 到達 |
 | USB OTG ガジェット (mdt) | OK | OK（super-speed、mdt 検出。要パッチ） |
+| USB-A ホスト | OK | OK（マウス、USB Accelerator を SuperSpeed で確認。要パッチ） |
 | eMMC | HS400 | HS200（HS400 チューニングが不安定なため固定） |
 | 再起動 (`reboot`) | OK | OK（WDOG 経由。要パッチ） |
 | GPU / VPU / HDMI | OK | 未対応（Weston 起動失敗） |
@@ -133,6 +134,19 @@ google/gasket-driver（2024-04 時点）を Linux 7.3 向け外部モジュー�
 2. **Type-C のロール**: PTN5150（CC ロジック）はストラップで DFP（ホスト）になっており、Mainline ドライバは CONTROL レジスタを書き換えないため、PC 側がデバイスになって VBUS も供給されませんでした。Google ドライバは起動時に DRP → UFP を設定しています。
    Mainline の `extcon-ptn5150.c` に、`connector` 子ノードの `power-role`（`sink` → UFP、`source` → DFP、`dual` → DRP）からポートモードを設定する処理を追加し、DTS に `connector { power-role = "sink"; data-role = "device"; }` を置きました。dwc3 は `dr_mode = "peripheral"` に固定しています。
 3. **dwc3 の USB3 PHY サスペンド**: 上記を直しても dwc3 がイベントを一切受け取らず（GEVNTCOUNT = 0、リンク状態 SS.Disabled）、ホストはプルアップを検出しませんでした。Mendel と dwc3/PHY のレジスタを比較しても差は僅かでしたが、`snps,dis_u3_susphy_quirk`（GUSB3PIPECTL.SUSPHY を立てない）で接続するようになりました。`snps,dis_u2_susphy_quirk` 単独では接続しません。
+
+### USB-A ホストポート
+
+Mainline では USB-A ポートに挿した機器が使えませんでした（`patches/0008`）。
+
+- USB 2.0 の機器（ロースピードのマウス）は接続こそ検出されますが、ポートリセットが毎回失敗して `usb usb1-port1: unable to enumerate USB device` になります。
+- USB 3.0 の機器（Coral USB Accelerator）は SuperSpeed のリンクが確立せず、USB 2.0 に落ちたあとも同じ失敗になります。
+
+OTG ポートと同じく、dwc3 が USB3 PHY をサスペンドさせる設定（GUSB3PIPECTL.SUSPHY）が原因でした。DTS の `&usb_dwc3_1` に `snps,dis_u3_susphy_quirk` を追加すると、マウスも USB Accelerator（SuperSpeed）も認識されます。候補を 1 つずつ入れた DTB で再起動して確認しており、`snps,dis_enblslpm_quirk` と `snps,dis_u2_susphy_quirk` は単独では効きませんでした。前者を入れると GUSB2PHYCFG が Mendel と同じ値になりますが、それでも動きません。Mendel カーネルは SUSPHY を立てたままで動くので、dwc3 ドライバの挙動が新旧で違うことになります。
+
+Mendel カーネルの PHY ドライバは SSC range を 4003 ppm に設定し、Mainline の i.MX8MQ 向け初期化は設定しません（既定の 4980 ppm）。この設定を足したカーネルも試しましたが、なくても USB Accelerator は SuperSpeed で動いたので、パッチには含めていません。
+
+調査中、USB Accelerator がどちらのカーネルでも認識されない時間がありました。原因は USB-C プラグの向きで、手元のケーブルと USB Accelerator の組み合わせでは片方の向きでしか SuperSpeed の信号が通りません。Mendel カーネルでも再現するので、カーネルとは無関係です。
 
 ### 再起動が固まる
 

@@ -1,0 +1,43 @@
+From 412cdd9c483bfebd25c6a091a88beb06f6e1f2f8 Mon Sep 17 00:00:00 2001
+From: "Katsumi.Ouwa" <d2p.yggdrasill@gmail.com>
+Date: Sat, 12 Dec 2026 18:33:37 +0900
+Subject: [PATCH] arm64: dts: imx8mq-phanbell: fix the USB-A host port
+ (dis_u3_susphy_quirk)
+
+With the USB3 PHY allowed to suspend (GUSB3PIPECTL.SUSPHY) the host port
+does not work on mainline: a USB2 device is detected but every port reset
+fails ("unable to enumerate USB device"), and a SuperSpeed device never
+links up. The Google 4.14 kernel keeps the bit set and works, so the dwc3
+behaviour differs. Disable it, as already done for the OTG port.
+
+Tested on the Coral Dev Board with a low-speed mouse and with the Coral
+USB Accelerator at SuperSpeed.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts b/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts
+index 4aadfac92..edafbe6b0 100644
+--- a/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts
++++ b/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts
+@@ -453,8 +453,15 @@ &usb3_phy1 {
+ 	status = "okay";
+ };
+ 
++/*
++ * USB-A host port. As on the OTG port, letting the USB3 PHY suspend
++ * (GUSB3PIPECTL.SUSPHY) breaks the port on mainline: USB2 devices are seen
++ * but fail to enumerate, and SuperSpeed devices never link up. The Google
++ * kernel keeps the bit set and works.
++ */
+ &usb_dwc3_1 {
+ 	dr_mode = "host";
++	snps,dis_u3_susphy_quirk;
+ 	status = "okay";
+ };
+ 
+-- 
+2.43.0
+
