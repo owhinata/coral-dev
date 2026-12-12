@@ -1058,7 +1058,13 @@
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">移行時の構成との違い</p>
-<p>今回の移行を実施した時点では、Mendel からコピーした Python 3.7 と古い PyCoral / libedgetpu を <code>~/.venvs/pycoral</code> で使っていました。その後ボードを上記の構成に入れ替え、スクリプトも合わせて変更しています。変更後の <code>prepare-rootfs.sh</code> は、移行済みの Debian ボード上で通し実行し、<code>.deb</code> の導入と <code>~/.venvs/litert</code> の作成、import の確認まで成功することを確かめました（Mendel 判定用の <code>/lib/firmware/bdwlan30.bin</code> の存在チェックだけ外して実行）。元の Mendel 環境での実行と、その rootfs を使った SD 書き込み以降の手順は再実行していません。</p>
+<p>今回の移行を実施した時点では、Mendel からコピーした Python 3.7 と古い PyCoral / libedgetpu を <code>~/.venvs/pycoral</code> で使っていました。その後ボードを上記の構成に入れ替え、スクリプトも合わせて変更しています。変更後のスクリプトは次の範囲で確認しました。</p>
+<ul>
+<li><code>prepare-rootfs.sh</code> を移行済みの Debian ボード上で通し実行し、成功（Mendel 判定用の <code>/lib/firmware/bdwlan30.bin</code> の存在チェックだけ外して実行）。移行前の eMMC バックアップ（Mendel）には、このファイルを含めスクリプトが参照するファイルがすべて存在します。</li>
+<li>生成した rootfs に chroot し、その中の <code>~/.venvs/litert</code> で Edge TPU の分類・検出が動作（Scarlet Macaw 0.78516、2 回目 2.84 ms）。</li>
+<li>rootfs を PC にエクスポートし、<code>write-sd.sh</code> のアーカイブ検査を通過。</li>
+</ul>
+<p>その rootfs を使った SD 書き込み、SD からの起動、<code>install-emmc.sh</code>、<code>restore-home.sh</code> は再実行していません。</p>
 </div>
 <h2 id="_2">前提<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <ul>

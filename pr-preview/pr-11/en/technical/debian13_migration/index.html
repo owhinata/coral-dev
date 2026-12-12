@@ -1058,7 +1058,13 @@
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Difference from the setup at migration time</p>
-<p>When this migration was performed, the board used Python 3.7 and the old PyCoral / libedgetpu copied from Mendel in <code>~/.venvs/pycoral</code>. The board was later switched to the setup above and the scripts were changed to match. The changed <code>prepare-rootfs.sh</code> was run end to end on the migrated Debian board and completed, including the <code>.deb</code> installation, creation of <code>~/.venvs/litert</code>, and the import check (with only the existence check for <code>/lib/firmware/bdwlan30.bin</code>, which identifies Mendel, removed). It was not rerun on the original Mendel environment, and the steps from writing the SD card onwards were not rerun with that rootfs.</p>
+<p>When this migration was performed, the board used Python 3.7 and the old PyCoral / libedgetpu copied from Mendel in <code>~/.venvs/pycoral</code>. The board was later switched to the setup above and the scripts were changed to match. The changed scripts were checked as follows.</p>
+<ul>
+<li><code>prepare-rootfs.sh</code> was run end to end on the migrated Debian board and completed (with only the existence check for <code>/lib/firmware/bdwlan30.bin</code>, which identifies Mendel, removed). The pre-migration eMMC backup (Mendel) contains that file and every other file the script reads.</li>
+<li>In a chroot of the generated rootfs, classification and detection ran on the Edge TPU from its <code>~/.venvs/litert</code> (Scarlet Macaw 0.78516, 2nd inference 2.84 ms).</li>
+<li>The rootfs was exported to the PC and passed the archive checks of <code>write-sd.sh</code>.</li>
+</ul>
+<p>Writing an SD card from that rootfs, booting from it, <code>install-emmc.sh</code>, and <code>restore-home.sh</code> were not rerun.</p>
 </div>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
