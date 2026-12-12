@@ -26,7 +26,13 @@ python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
 ```
 
 !!! note "Difference from the setup at migration time"
-    When this migration was performed, the board used Python 3.7 and the old PyCoral / libedgetpu copied from Mendel in `~/.venvs/pycoral`. The board was later switched to the setup above and the scripts were changed to match. The changed `prepare-rootfs.sh` was run end to end on the migrated Debian board and completed, including the `.deb` installation, creation of `~/.venvs/litert`, and the import check (with only the existence check for `/lib/firmware/bdwlan30.bin`, which identifies Mendel, removed). It was not rerun on the original Mendel environment, and the steps from writing the SD card onwards were not rerun with that rootfs.
+    When this migration was performed, the board used Python 3.7 and the old PyCoral / libedgetpu copied from Mendel in `~/.venvs/pycoral`. The board was later switched to the setup above and the scripts were changed to match. The changed scripts were checked as follows.
+
+    - `prepare-rootfs.sh` was run end to end on the migrated Debian board and completed (with only the existence check for `/lib/firmware/bdwlan30.bin`, which identifies Mendel, removed). The pre-migration eMMC backup (Mendel) contains that file and every other file the script reads.
+    - In a chroot of the generated rootfs, classification and detection ran on the Edge TPU from its `~/.venvs/litert` (Scarlet Macaw 0.78516, 2nd inference 2.84 ms).
+    - The rootfs was exported to the PC and passed the archive checks of `write-sd.sh`.
+
+    Writing an SD card from that rootfs, booting from it, `install-emmc.sh`, and `restore-home.sh` were not rerun.
 
 ## Prerequisites
 

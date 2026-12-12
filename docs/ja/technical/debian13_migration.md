@@ -26,7 +26,13 @@ python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
 ```
 
 !!! note "移行時の構成との違い"
-    今回の移行を実施した時点では、Mendel からコピーした Python 3.7 と古い PyCoral / libedgetpu を `~/.venvs/pycoral` で使っていました。その後ボードを上記の構成に入れ替え、スクリプトも合わせて変更しています。変更後の `prepare-rootfs.sh` は、移行済みの Debian ボード上で通し実行し、`.deb` の導入と `~/.venvs/litert` の作成、import の確認まで成功することを確かめました（Mendel 判定用の `/lib/firmware/bdwlan30.bin` の存在チェックだけ外して実行）。元の Mendel 環境での実行と、その rootfs を使った SD 書き込み以降の手順は再実行していません。
+    今回の移行を実施した時点では、Mendel からコピーした Python 3.7 と古い PyCoral / libedgetpu を `~/.venvs/pycoral` で使っていました。その後ボードを上記の構成に入れ替え、スクリプトも合わせて変更しています。変更後のスクリプトは次の範囲で確認しました。
+
+    - `prepare-rootfs.sh` を移行済みの Debian ボード上で通し実行し、成功（Mendel 判定用の `/lib/firmware/bdwlan30.bin` の存在チェックだけ外して実行）。移行前の eMMC バックアップ（Mendel）には、このファイルを含めスクリプトが参照するファイルがすべて存在します。
+    - 生成した rootfs に chroot し、その中の `~/.venvs/litert` で Edge TPU の分類・検出が動作（Scarlet Macaw 0.78516、2 回目 2.84 ms）。
+    - rootfs を PC にエクスポートし、`write-sd.sh` のアーカイブ検査を通過。
+
+    その rootfs を使った SD 書き込み、SD からの起動、`install-emmc.sh`、`restore-home.sh` は再実行していません。
 
 ## 前提
 
