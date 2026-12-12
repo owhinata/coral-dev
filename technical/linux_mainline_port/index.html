@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -992,6 +992,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#usb-a" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        USB-A ホストポート
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1077,6 +1088,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../litert_pycoral/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LiteRT + Python 3.13 で PyCoral を使う
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1146,6 +1185,11 @@ Mendel Linux 5.3 (Eagle) の rootfs と U-Boot はそのまま使い、カーネ
 <td>USB OTG ガジェット (mdt)</td>
 <td>OK</td>
 <td>OK（super-speed、mdt 検出。要パッチ）</td>
+</tr>
+<tr>
+<td>USB-A ホスト</td>
+<td>OK</td>
+<td>OK（マウス、USB Accelerator を SuperSpeed で確認。要パッチ）</td>
 </tr>
 <tr>
 <td>eMMC</td>
@@ -1315,6 +1359,15 @@ Mainline の <code>imx8mq_pcie_init_phy()</code> は外部オシレータ前提�
    Mainline の <code>extcon-ptn5150.c</code> に、<code>connector</code> 子ノードの <code>power-role</code>（<code>sink</code> → UFP、<code>source</code> → DFP、<code>dual</code> → DRP）からポートモードを設定する処理を追加し、DTS に <code>connector { power-role = "sink"; data-role = "device"; }</code> を置きました。dwc3 は <code>dr_mode = "peripheral"</code> に固定しています。</li>
 <li><strong>dwc3 の USB3 PHY サスペンド</strong>: 上記を直しても dwc3 がイベントを一切受け取らず（GEVNTCOUNT = 0、リンク状態 SS.Disabled）、ホストはプルアップを検出しませんでした。Mendel と dwc3/PHY のレジスタを比較しても差は僅かでしたが、<code>snps,dis_u3_susphy_quirk</code>（GUSB3PIPECTL.SUSPHY を立てない）で接続するようになりました。<code>snps,dis_u2_susphy_quirk</code> 単独では接続しません。</li>
 </ol>
+<h3 id="usb-a">USB-A ホストポート<a class="headerlink" href="#usb-a" title="Permanent link">&para;</a></h3>
+<p>Mainline では USB-A ポートに挿した機器が使えませんでした（<code>patches/0008</code>）。</p>
+<ul>
+<li>USB 2.0 の機器（ロースピードのマウス）は接続こそ検出されますが、ポートリセットが毎回失敗して <code>usb usb1-port1: unable to enumerate USB device</code> になります。</li>
+<li>USB 3.0 の機器（Coral USB Accelerator）は SuperSpeed のリンクが確立せず、USB 2.0 に落ちたあとも同じ失敗になります。</li>
+</ul>
+<p>OTG ポートと同じく、dwc3 が USB3 PHY をサスペンドさせる設定（GUSB3PIPECTL.SUSPHY）が原因でした。DTS の <code>&amp;usb_dwc3_1</code> に <code>snps,dis_u3_susphy_quirk</code> を追加すると、マウスも USB Accelerator（SuperSpeed）も認識されます。候補を 1 つずつ入れた DTB で再起動して確認しており、<code>snps,dis_enblslpm_quirk</code> と <code>snps,dis_u2_susphy_quirk</code> は単独では効きませんでした。前者を入れると GUSB2PHYCFG が Mendel と同じ値になりますが、それでも動きません。Mendel カーネルは SUSPHY を立てたままで動くので、dwc3 ドライバの挙動が新旧で違うことになります。</p>
+<p>Mendel カーネルの PHY ドライバは SSC range を 4003 ppm に設定し、Mainline の i.MX8MQ 向け初期化は設定しません（既定の 4980 ppm）。この設定を足したカーネルも試しましたが、なくても USB Accelerator は SuperSpeed で動いたので、パッチには含めていません。</p>
+<p>調査中、USB Accelerator がどちらのカーネルでも認識されない時間がありました。原因は USB-C プラグの向きで、手元のケーブルと USB Accelerator の組み合わせでは片方の向きでしか SuperSpeed の信号が通りません。Mendel カーネルでも再現するので、カーネルとは無関係です。</p>
 <h3 id="_5">再起動が固まる<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
 <p>Mainline では <code>reboot: Restarting system</code> の直後で停止します。PSCI SYSTEM_RESET が戻ってこないためです。
 Mendel カーネルでも PSCI を使いますが、シャットダウン時に imx2-wdt が稼働中（<code>Device shutdown: Expect reboot!</code>）で 1 秒後に WDOG がリセットするため問題が見えません。
@@ -1392,7 +1445,7 @@ imx2-wdt の restart ハンドラ優先度を PSCI (129) より高い 192 にし
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.top", "navigation.sections", "toc.integrate", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u30b3\u30d4\u30fc\u3057\u307e\u3057\u305f", "clipboard.copy": "\u30af\u30ea\u30c3\u30d7\u30dc\u30fc\u30c9\u3078\u30b3\u30d4\u30fc", "search.result.more.one": "\u3053\u306e\u30da\u30fc\u30b8\u5185\u306b\u3082\u30461\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.more.other": "\u3053\u306e\u30da\u30fc\u30b8\u5185\u306b\u3042\u3068#\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.none": "\u4f55\u3082\u898b\u3064\u304b\u308a\u307e\u305b\u3093\u3067\u3057\u305f", "search.result.one": "1\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.other": "#\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.placeholder": "\u691c\u7d22\u30ad\u30fc\u30ef\u30fc\u30c9\u3092\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044", "search.result.term.missing": "\u691c\u7d22\u306b\u542b\u307e\u308c\u306a\u3044", "select.version": "\u30d0\u30fc\u30b8\u30e7\u30f3\u5207\u308a\u66ff\u3048"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

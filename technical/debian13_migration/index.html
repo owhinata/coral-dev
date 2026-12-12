@@ -16,6 +16,8 @@
         <link rel="prev" href="../linux_mainline_port/">
       
       
+        <link rel="next" href="../litert_pycoral/">
+      
       
         
           <link rel="alternate" href="./" hreflang="ja">
@@ -25,7 +27,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -953,6 +955,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../litert_pycoral/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LiteRT + Python 3.13 で PyCoral を使う
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1021,18 +1051,41 @@
 </tr>
 </tbody>
 </table>
-<p>USB gadget のサービスは起動しましたが、USB 経由の mdt 接続は未検証です。C++ 開発用 TensorFlow Lite とヘッダーは未導入です。PyCoral は Mendel からコピーした Python 3.7 と古いライブラリで動かします。現在のボードでは <code>source ~/.venvs/pycoral/bin/activate</code> で venv を有効にして <code>python</code> を実行します。Debian のシステム <code>python3</code> は 3.13 のままです。Python 3.7 は保守終了済みです。</p>
-<p>移行スクリプトは <code>/home/mendel/.venvs/pycoral</code> に venv と pip を作成します。Python パッケージとネイティブライブラリを Mendel からコピーし、pip はネットワークから取得します。利用時はボード上で次を実行します。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/pycoral/bin/activate
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import ssl, numpy, PIL.Image, pycoral, tflite_runtime'</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>--version
+<p>USB gadget のサービスは起動しましたが、USB 経由の mdt 接続は未検証です。Debian のシステム <code>python3</code> は 3.13 です。</p>
+<p>Edge TPU は、LiteRT 向けにビルドした libedgetpu と PyCoral で使います。移行スクリプトは <code>libedgetpu1-std</code> と <code>libedgetpu-dev</code> の <code>.deb</code> をシステムにインストールし、<code>/home/mendel/.venvs/litert</code> に venv を作成して <code>ai-edge-litert</code> と PyCoral を入れます。ビルド方法と仕組みは <a href="../litert_pycoral/">LiteRT + Python 3.13 で PyCoral を使う</a> を参照してください。利用時はボード上で次を実行します。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/litert/bin/activate
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'</span>
 </code></pre></div>
-<p>終了時は <code>deactivate</code> を実行します。コピーされたパッケージは pip の管理対象としてインストールされたものではありません。</p>
+<div class="admonition note">
+<p class="admonition-title">移行時の構成との違い</p>
+<p>今回の移行を実施した時点では、Mendel からコピーした Python 3.7 と古い PyCoral / libedgetpu を <code>~/.venvs/pycoral</code> で使っていました。その後ボードを上記の構成に入れ替え、スクリプトも合わせて変更しています。変更後のスクリプトは次の範囲で確認しました。</p>
+<ul>
+<li><code>prepare-rootfs.sh</code> を移行済みの Debian ボード上で通し実行し、成功（Mendel 判定用の <code>/lib/firmware/bdwlan30.bin</code> の存在チェックだけ外して実行）。移行前の eMMC バックアップ（Mendel）には、このファイルを含めスクリプトが参照するファイルがすべて存在します。</li>
+<li>生成した rootfs に chroot し、その中の <code>~/.venvs/litert</code> で Edge TPU の分類・検出が動作（Scarlet Macaw 0.78516、2 回目 2.84 ms）。</li>
+<li>
+<p>rootfs を PC にエクスポートし、<code>write-sd.sh</code> のアーカイブ検査を通過。</p>
+</li>
+<li>
+<p><code>write-sd.sh</code> でその rootfs を試験用 SD に書き込み、SD から起動。Wi-Fi 接続、<code>mdt devices</code>、<code>/dev/apex_0</code> の一般ユーザー利用、Edge TPU の分類・検出（Scarlet Macaw 0.78516、2 回目 2.95 ms）を確認。</p>
+</li>
+<li>
+<p>SD から起動した状態で <code>install-emmc.sh</code> を実行して eMMC の rootfs を書き直し、eMMC から起動して推論を確認。</p>
+</li>
+<li>
+<p><code>restore-home.sh</code> で元の <code>/home</code> 用 SD を統合・マウントし、再起動後に <code>/home</code> のマウント、<code>mdt devices</code>、分類・検出・imprinting（Top-1 98%）を確認。</p>
+</li>
+<li>
+<p>その後、移行前の eMMC バックアップから取り出した Mendel の rootfs を試験用 SD から起動し（eMMC を参照する <code>fstab</code> の行と U-Boot 書き込みサービスだけ無効化）、その上で無改変の <code>prepare-rootfs.sh</code> を実行して成功。<code>git</code> <code>vim</code> <code>less</code> <code>patch</code> を apt 一覧に追加した版で、生成した rootfs にこれらが入り、chroot での Edge TPU 分類が動作（Scarlet Macaw 0.78516、2 回目 2.84 ms）、<code>write-sd.sh</code> のアーカイブ検査も通過。</p>
+</li>
+</ul>
+<p>この Mendel 上で作った rootfs での SD 書き込み以降の手順と、<code>backup-emmc.sh</code> は再実行していません。SD 書き込み以降を通した rootfs との違いは、追加した 4 パッケージとその依存だけです。</p>
+</div>
 <h2 id="_2">前提<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <ul>
 <li>シリアルコンソール、電源を切って交換できる <strong>試験用 SD カード</strong>（8 GB 以上）と既存の <code>/home</code> 用 SD カード。</li>
-<li>Mendel を保存した元の環境で <code>mendel</code> の SSH 鍵、Wi-Fi 設定、Python 3.7、PyCoral、Edge TPU ランタイム、<code>mdt-services</code>、<code>usb-gadget</code> が利用可能なこと。<code>prepare-rootfs.sh</code> はこれらをコピーするため、移行済み Debian だけからの新規作成には使えません。</li>
+<li>Mendel を保存した元の環境で <code>mendel</code> の SSH 鍵、Wi-Fi 設定、<code>mdt-services</code>、<code>usb-gadget</code> が利用可能なこと。<code>prepare-rootfs.sh</code> はこれらをコピーするため、移行済み Debian だけからの新規作成には使えません。</li>
 <li><a href="../linux_mainline_port/">Mainline カーネル移植</a>の 7.3.0-imx-coral+ が元のボードで稼働し、<code>kernel/out/</code> に Image と DTB があること。ボード固有の Wi-Fi board data と DTB を使います。</li>
+<li><code>edgetpu/build.sh all</code> で作成した <code>edgetpu/out/dist/</code> の <code>.deb</code> と PyCoral の wheel（<a href="../litert_pycoral/#_3">手順</a>）。</li>
 <li>PC に Docker、<code>sgdisk</code>、<code>partprobe</code>、<code>mkimage</code>（u-boot-tools）、<code>e2fsprogs</code>、<code>python3</code>、SSH、<code>gzip</code>、十分なバックアップ空き領域。ボードにネットワーク接続が必要です。</li>
 <li>コマンドはリポジトリのルートから実行します。IP が自動検出できない場合は <code>export CORAL_IP=&lt;ボードのIP&gt;</code> を指定します。</li>
 </ul>
@@ -1046,12 +1099,17 @@
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/debian13-build<span class="w"> </span>scripts/deploy.sh<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span>build/debian13-arm64-base.tar:base.tar<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span>kernel/debian13/prepare-rootfs.sh:prepare-rootfs.sh
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="k">for</span><span class="w"> </span>f<span class="w"> </span><span class="k">in</span><span class="w"> </span>edgetpu/out/dist/libedgetpu1-std_*_arm64.deb<span class="w"> </span>edgetpu/out/dist/libedgetpu-dev_*_arm64.deb<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">         </span>edgetpu/out/dist/pycoral-*-cp313-cp313-linux_aarch64.whl<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/debian13-build/edgetpu-dist<span class="w"> </span>scripts/deploy.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">:</span><span class="k">$(</span>basename<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="k">)</span><span class="s2">"</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="k">done</span>
 </code></pre></div>
 <p>ボードに <code>mdt shell</code> などでログインし、以下を実行します。出力先は存在しないディレクトリにしてください。失敗時の途中ファイルは自動削除しません。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>sudo<span class="w"> </span>bash<span class="w"> </span>/home/mendel/debian13-build/prepare-rootfs.sh<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>/home/mendel/debian13-build/base.tar<span class="w"> </span>/home/mendel/debian13-build/rootfs
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>/home/mendel/debian13-build/base.tar<span class="w"> </span>/home/mendel/debian13-build/rootfs<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>/home/mendel/debian13-build/edgetpu-dist
 </code></pre></div>
-<p>ボードのパスワード、SSH 公開鍵、NetworkManager 接続設定、Wi-Fi ファームウェア、カーネルモジュール、mdt サービス、PyCoral 関連ファイルを rootfs にコピーします。接続設定などの秘密情報を含むため、rootfs と次の tar は慎重に扱ってください。</p>
+<p>ボードのパスワード、SSH 公開鍵、NetworkManager 接続設定、Wi-Fi ファームウェア、カーネルモジュール、mdt サービスを rootfs にコピーし、libedgetpu の <code>.deb</code> と PyCoral の venv をインストールします。接続設定などの秘密情報を含むため、rootfs と次の tar は慎重に扱ってください。</p>
 <p>PC 側で rootfs を取得します。sudo のパスワードは端末から入力し、保存しません。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>kernel/debian13/export-rootfs.sh<span class="w"> </span>/home/mendel/debian13-build/rootfs<span class="w"> </span>build/debian13-rootfs.tar
 </code></pre></div>
@@ -1082,12 +1140,12 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/debian13-build<span class="w"> </span>scripts/deploy.sh<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span>kernel/debian13/restore-home.sh:restore-home.sh
 </code></pre></div>
-<p>ボードにログインして実行します。既存のファイルは上書きせず、eMMC <code>/home</code> の新規ファイルだけを SD に追加します。SD に PyCoral venv が既にある場合は統合せず、そのまま残します。SSH 鍵が異なる場合は停止するので、内容を確認してから手動で統合してください。</p>
+<p>ボードにログインして実行します。既存のファイルは上書きせず、eMMC <code>/home</code> の新規ファイルだけを SD に追加します。SD に PyCoral venv（<code>~/.venvs/litert</code>）が既にある場合は統合せず、そのまま残します。SSH 鍵が異なる場合は停止するので、内容を確認してから手動で統合してください。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>sudo<span class="w"> </span>bash<span class="w"> </span>/home/mendel/debian13-build/restore-home.sh<span class="w"> </span>--mount-home
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>sudo<span class="w"> </span>reboot
 </code></pre></div>
 <p>再起動後に <code>findmnt /home</code> と元のデータ、SSH、推論を確認します。元の <code>fstab</code> は <code>/etc/fstab.before-home-sd</code> に保存されます。</p>
-<p>今回の実機作業では同等の手順を検証しましたが、ここに残した再実行用スクリプトは整理後に最初からの移行を再実行していません。</p>
+<p>再実行用スクリプトで確認した範囲は、冒頭の「移行時の構成との違い」を参照してください。</p>
 
 
 
@@ -1146,7 +1204,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.top", "navigation.sections", "toc.integrate", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u30b3\u30d4\u30fc\u3057\u307e\u3057\u305f", "clipboard.copy": "\u30af\u30ea\u30c3\u30d7\u30dc\u30fc\u30c9\u3078\u30b3\u30d4\u30fc", "search.result.more.one": "\u3053\u306e\u30da\u30fc\u30b8\u5185\u306b\u3082\u30461\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.more.other": "\u3053\u306e\u30da\u30fc\u30b8\u5185\u306b\u3042\u3068#\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.none": "\u4f55\u3082\u898b\u3064\u304b\u308a\u307e\u305b\u3093\u3067\u3057\u305f", "search.result.one": "1\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.other": "#\u4ef6\u898b\u3064\u304b\u308a\u307e\u3057\u305f", "search.result.placeholder": "\u691c\u7d22\u30ad\u30fc\u30ef\u30fc\u30c9\u3092\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044", "search.result.term.missing": "\u691c\u7d22\u306b\u542b\u307e\u308c\u306a\u3044", "select.version": "\u30d0\u30fc\u30b8\u30e7\u30f3\u5207\u308a\u66ff\u3048"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

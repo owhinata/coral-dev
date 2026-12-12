@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -992,6 +992,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#usb-a-host-port" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        USB-A host port
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#reboot-hangs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1077,6 +1088,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../litert_pycoral/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PyCoral on LiteRT and Python 3.13
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1146,6 +1185,11 @@ The Mendel Linux 5.3 (Eagle) rootfs and U-Boot are kept as they are; only the ke
 <td>USB OTG gadget (mdt)</td>
 <td>OK</td>
 <td>OK (super-speed, detected by mdt; patch required)</td>
+</tr>
+<tr>
+<td>USB-A host</td>
+<td>OK</td>
+<td>OK (mouse, USB Accelerator at SuperSpeed; patch required)</td>
 </tr>
 <tr>
 <td>eMMC</td>
@@ -1315,6 +1359,15 @@ Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and 
    <code>extcon-ptn5150.c</code> now programs the port mode from the <code>connector</code> child node's <code>power-role</code> (<code>sink</code> → UFP, <code>source</code> → DFP, <code>dual</code> → DRP), and the DTS carries <code>connector { power-role = "sink"; data-role = "device"; }</code>. dwc3 is pinned to <code>dr_mode = "peripheral"</code>.</li>
 <li><strong>dwc3 USB3 PHY suspend</strong>: even with the above, dwc3 received no events at all (GEVNTCOUNT = 0, link state SS.Disabled) and the host never saw a pull-up. Register comparison with Mendel showed only minor differences, but <code>snps,dis_u3_susphy_quirk</code> (keep GUSB3PIPECTL.SUSPHY clear) makes the connection work. <code>snps,dis_u2_susphy_quirk</code> alone does not.</li>
 </ol>
+<h3 id="usb-a-host-port">USB-A host port<a class="headerlink" href="#usb-a-host-port" title="Permanent link">&para;</a></h3>
+<p>On mainline, devices plugged into the USB-A port did not work (<code>patches/0008</code>).</p>
+<ul>
+<li>A USB 2.0 device (a low-speed mouse) was detected, but every port reset failed with <code>usb usb1-port1: unable to enumerate USB device</code>.</li>
+<li>A USB 3.0 device (the Coral USB Accelerator) never established a SuperSpeed link, and failed the same way after falling back to USB 2.0.</li>
+</ul>
+<p>As on the OTG port, the cause was dwc3 letting the USB3 PHY suspend (GUSB3PIPECTL.SUSPHY). Adding <code>snps,dis_u3_susphy_quirk</code> to <code>&amp;usb_dwc3_1</code> in the DTS makes both the mouse and the USB Accelerator (SuperSpeed) work. This was checked by rebooting with DTBs that each carried one candidate: <code>snps,dis_enblslpm_quirk</code> and <code>snps,dis_u2_susphy_quirk</code> alone did not help. With the former, GUSB2PHYCFG has the same value as on Mendel and the port still fails. The Mendel kernel works with SUSPHY set, so the dwc3 driver behaves differently between the two kernels.</p>
+<p>The PHY driver of the Mendel kernel sets the SSC range to 4003 ppm; the mainline init for i.MX8MQ does not (default 4980 ppm). A kernel with that setting added was tried, but the USB Accelerator runs at SuperSpeed without it, so it is not part of the patch.</p>
+<p>For part of the investigation the USB Accelerator was not detected under either kernel. The cause was the orientation of the USB-C plug: with the cable and USB Accelerator at hand, SuperSpeed signals pass in only one orientation. It reproduces on the Mendel kernel, so it is unrelated to the kernel.</p>
 <h3 id="reboot-hangs">Reboot hangs<a class="headerlink" href="#reboot-hangs" title="Permanent link">&para;</a></h3>
 <p>Mainline stops right after <code>reboot: Restarting system</code> because PSCI SYSTEM_RESET never returns.
 The Mendel kernel also uses PSCI, but there imx2-wdt is still running at shutdown (<code>Device shutdown: Expect reboot!</code>) and the WDOG resets the board one second later, which hides the problem.
@@ -1392,7 +1445,7 @@ The imx2-wdt restart handler priority was raised to 192, above PSCI (129), so th
       <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.top", "navigation.sections", "toc.integrate", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>
