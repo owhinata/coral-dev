@@ -37,7 +37,9 @@ python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
     - With the board booted from that SD card, `install-emmc.sh` rewrote the eMMC rootfs; the board then booted from the eMMC and ran inference.
     - `restore-home.sh` merged and mounted the original `/home` SD card; after a reboot, the `/home` mount, `mdt devices`, and classification, detection, and imprinting (Top-1 98%) were verified.
 
-    `prepare-rootfs.sh` on the original Mendel environment and `backup-emmc.sh` were not rerun. Adding `git`, `vim`, `less`, and `patch` to the apt list of `prepare-rootfs.sh` was done after these checks.
+    - Later, the Mendel rootfs taken from the pre-migration eMMC backup was booted from the trial SD card (only the `fstab` lines that refer to the eMMC and the U-Boot install service were disabled), and the unmodified `prepare-rootfs.sh` ran successfully on it. This was the version with `git`, `vim`, `less`, and `patch` in the apt list: the generated rootfs contains them, Edge TPU classification works in a chroot (Scarlet Macaw 0.78516, 2nd inference 2.84 ms), and the archive passes the checks in `write-sd.sh`.
+
+    The steps from writing the SD card onward were not rerun with the rootfs built on Mendel, and `backup-emmc.sh` was not rerun. That rootfs differs from the one used for those steps only by the four added packages and their dependencies.
 
 ## Prerequisites
 
