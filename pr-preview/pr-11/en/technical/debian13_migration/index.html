@@ -1058,7 +1058,7 @@
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Difference from the setup at migration time</p>
-<p>When this migration was performed, the board used Python 3.7 and the old PyCoral / libedgetpu copied from Mendel in <code>~/.venvs/pycoral</code>. The board was later switched to the setup above and the scripts were changed to match. The changed <code>prepare-rootfs.sh</code> has not been rerun end to end.</p>
+<p>When this migration was performed, the board used Python 3.7 and the old PyCoral / libedgetpu copied from Mendel in <code>~/.venvs/pycoral</code>. The board was later switched to the setup above and the scripts were changed to match. The changed <code>prepare-rootfs.sh</code> was run end to end on the migrated Debian board and completed, including the <code>.deb</code> installation, creation of <code>~/.venvs/litert</code>, and the import check (with only the existence check for <code>/lib/firmware/bdwlan30.bin</code>, which identifies Mendel, removed). It was not rerun on the original Mendel environment, and the steps from writing the SD card onwards were not rerun with that rootfs.</p>
 </div>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
