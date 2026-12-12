@@ -1266,7 +1266,16 @@
 <p>The same <code>classify_image.py</code> in the Python 3.7 environment, before it was replaced, gave 0.75781 and 2.84 ms for the second inference. The cause of the score difference was not isolated.</p>
 <div class="admonition note">
 <p class="admonition-title">Pipelined inference</p>
-<p>Running a two-segment Inception v3 through <code>PipelinedModelRunner</code> on the single Edge TPU returned a correct first frame and all-zero outputs from the second frame on. The Python 3.7 environment behaved the same before it was replaced; the cause was not investigated.</p>
+<p>Running a two-segment Inception v3 through <code>PipelinedModelRunner</code> on the single Edge TPU returns a correct first frame and all-zero outputs from the second frame on. The Python 3.7 environment behaved the same before it was replaced.</p>
+<p>The cause is not <code>PipelinedModelRunner</code> but sharing one Edge TPU between the segments of a segmented model. Calling <code>invoke()</code> on the two segments alternately, without <code>PipelinedModelRunner</code>, reproduces it.</p>
+<ul>
+<li>Segments produced by <code>edgetpu_compiler --num_segments</code> carry the same parameter-caching token (<code>0xcb25777a4375d7ef</code> for both segments of the tested model). Their cached parameters are 5.8 MB and 7.6 MB.</li>
+<li>libedgetpu treats models with the same token as able to keep their parameters in the Edge TPU cache together. It <a href="https://github.com/feranick/libedgetpu/blob/c38ac3f6d67dcb726e5a9339ac54527868c38598/driver/driver.cc#L374-L378">drops its cache bookkeeping only when the token changes</a> and <a href="https://github.com/feranick/libedgetpu/blob/c38ac3f6d67dcb726e5a9339ac54527868c38598/driver/driver.cc#L401-L416">does not upload a model's parameters again</a> once they were cached.</li>
+<li>After the parameters of the second segment are uploaded, the first segment therefore runs without a new upload. Its output is corrupted (the number of non-zero elements changes from 32039 to 85865), and the second segment turns that input into all-zero output. The likely reason is that the parameters of the two segments overlap in the cache; the cache layout itself was not inspected.</li>
+<li>Running a model with a different token once between the segments, which makes the driver drop its bookkeeping, gives correct results for every frame (parameters are then uploaded every time, so about 21 ms / 14 ms per segment becomes about 35 ms / 32 ms).</li>
+</ul>
+<p>Segmented models are meant to run with one Edge TPU per segment, and the PyCoral example <code>model_pipelining_classify_image.py</code> raises an error when there are fewer Edge TPUs than segments. A Coral Dev Board on its own, with one Edge TPU, cannot run a segmented model as a pipeline. A model that is not segmented, passed to <code>PipelinedModelRunner</code> as a single segment, returns correct results for every frame.</p>
+<p>Separately, passing a CPU model (the <code>Interpreter</code> of <code>ai_edge_litert</code>, with XNNPACK) to <code>PipelinedModelRunner</code> as a single segment ended in a segmentation fault. The cause of that was not investigated.</p>
 </div>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <h3 id="include-path-mapping">Include path mapping<a class="headerlink" href="#include-path-mapping" title="Permanent link">&para;</a></h3>
