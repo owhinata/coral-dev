@@ -1,8 +1,8 @@
 # LiteRT + Python 3.13 で PyCoral を使う
 
-Debian 13 に移行した Coral Dev Board で、システムの Python 3.13 と LiteRT (`ai-edge-litert`) から Edge TPU を使えるようにした記録と手順です。libedgetpu と PyCoral を LiteRT のソースに対してクロスビルドし、ボードの venv にインストールします。
+Debian 13 に移行した Coral Dev Board で、システムの Python 3.13 と LiteRT (`ai-edge-litert`) から Edge TPU を使えるようにした記録と手順です。libedgetpu と PyCoral を LiteRT のソースに対してクロスビルドし、libedgetpu はシステムに、PyCoral はボードの venv にインストールします。
 
-[Debian 13 への移行](debian13_migration.md)で用意した `~/.venvs/pycoral`（Mendel からコピーした Python 3.7）はそのまま残り、新しい環境と共存します。
+[Debian 13 への移行](debian13_migration.md)の時点で使っていた、Mendel からコピーした Python 3.7 の環境（`~/.venvs/pycoral`）はこの環境に置き換え、削除しました。
 
 ## 構成
 
@@ -15,7 +15,7 @@ Debian 13 に移行した Coral Dev Board で、システムの Python 3.13 と 
 | PyCoral | 2.0.3（cp313 向けビルド） | [feranick/pycoral](https://github.com/feranick/pycoral), [feranick/libcoral](https://github.com/feranick/libcoral) |
 | カーネルドライバ | gasket / apex | [Mainline カーネル移植](linux_mainline_port.md)のもの |
 
-TensorFlow Lite は LiteRT に改名され、Python ランタイムは `tflite-runtime` から `ai-edge-litert` に替わりました。Google 公式の libedgetpu と PyCoral は 2021 年の TensorFlow Lite 2.5 / Python 3.9 までで更新が止まっているため、コミュニティが維持している feranick 版をベースにしています。固定しているコミットは [versions.env](https://github.com/owhinata/coral-dev/blob/cef8bcc5175f5157caaa8cb5539dc5c0bfee04bd/edgetpu/versions.env) にあります。
+TensorFlow Lite は LiteRT に改名され、Python ランタイムは `tflite-runtime` から `ai-edge-litert` に替わりました。Google 公式の libedgetpu と PyCoral は 2021 年の TensorFlow Lite 2.5 / Python 3.9 までで更新が止まっているため、コミュニティが維持している feranick 版をベースにしています。固定しているコミットは [versions.env](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/versions.env) にあります。
 
 PyPI の `ai-edge-litert` は 2.4.1 が最新です。LiteRT の v2.4.1 と v2.4.2 の差分は Android とオプション周りだけで、ランタイム本体の `tflite/` は同一のため、v2.4.2 のソースでビルドしたものと組み合わせています。
 
@@ -23,7 +23,8 @@ PyPI の `ai-edge-litert` は 2.4.1 が最新です。LiteRT の v2.4.1 と v2.4
 
 - PC に Docker と git。ソース取得とビルドにネットワークが必要です。
 - ボードが Debian 13 / Mainline 7.3.0-imx-coral+ で起動し、`/dev/apex_0` を一般ユーザーが使えること。
-- ボードからインターネットに接続できること（pip を使います）。root 権限は不要です。
+- ボードからインターネットに接続できること（pip を使います）。
+- ボードの sudo パスワード（`.deb` のインストールに使います）。
 
 ## ビルド
 
@@ -59,12 +60,14 @@ std と max の違いは USB Accelerator の動作周波数だけです。Dev Bo
 edgetpu/install-board.sh
 ```
 
-[install-board.sh](https://github.com/owhinata/coral-dev/blob/cef8bcc5175f5157caaa8cb5539dc5c0bfee04bd/edgetpu/install-board.sh) は wheel をボードに転送し、次を行います。
+[install-board.sh](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/install-board.sh) は `.deb` と wheel をボードに転送し、次を行います。sudo のパスワードは端末から入力します（環境変数 `CORAL_SUDO_PASSWORD` でも指定できます）。
 
-1. `python3 -m venv --without-pip` で `~/.venvs/litert` を作成（Debian の `python3` には `ensurepip` が無いため、pip は `get-pip.py` で導入）
-2. `ai-edge-litert`、Pillow、`opencv-python-headless` を pip でインストール
-3. PyCoral の wheel をインストール
+1. `libedgetpu1-std` と `libedgetpu-dev` を `dpkg -i` でシステムにインストール
+2. `~/.venvs/litert` を作成（`ensurepip` が無い場合、pip は `get-pip.py` で導入）
+3. Pillow、`opencv-python-headless`、PyCoral の wheel を pip でインストール（`ai-edge-litert` は wheel の依存として入ります）
 4. import と Edge TPU の検出を確認
+
+`edgetpu/install-board.sh --venv-only` とすると 1 を省略します。wheel が `libedgetpu.so.1` を同梱しているため、PyCoral は root 権限なしでも動作します。
 
 成功すると次のように表示されます。
 
@@ -96,8 +99,7 @@ interpreter = Interpreter(model_path="model_edgetpu.tflite",
                           experimental_delegates=[load_delegate(lib)])
 ```
 
-!!! warning "システムの libedgetpu を読み込まない"
-    `load_delegate("libedgetpu.so.1")` と名前だけで指定すると、Mendel からコピーした `/usr/lib/aarch64-linux-gnu/libedgetpu.so.1`（TensorFlow Lite 2.5 向け）が読み込まれる場合があります。LiteRT 2.4 とは合わないため、同梱ライブラリのパスを指定するか、`pycoral.utils.edgetpu.make_interpreter()` を使ってください。
+`.deb` をシステムにインストールしてあれば、`load_delegate("libedgetpu.so.1")` と名前だけで指定しても同じビルドのライブラリが読み込まれます。C++ からは `/usr/include/edgetpu.h` と `-ledgetpu` を使えます。
 
 ## 動作確認結果
 
@@ -113,27 +115,28 @@ interpreter = Interpreter(model_path="model_edgetpu.tflite",
 | `imprinting_learning.py` | Top-1 98% |
 | `backprop_last_layer.py` | テスト精度 89.37% |
 | `edgetpu.run_inference()` | `interpreter.invoke()` と同一の結果 |
+| `load_delegate("libedgetpu.so.1")`（システムの `.deb`） | `/usr/lib/aarch64-linux-gnu/libedgetpu.so.1.0` が読み込まれ、Scarlet Macaw 0.78516 |
 
-同じ `classify_image.py` を Python 3.7 の環境で実行すると 0.75781、2 回目 2.84 ms でした。スコアの差の原因は切り分けていません。
+同じ `classify_image.py` を置き換え前の Python 3.7 の環境で実行すると 0.75781、2 回目 2.84 ms でした。スコアの差の原因は切り分けていません。
 
 !!! note "パイプライン推論"
-    `PipelinedModelRunner` に 2 分割の Inception v3 を 1 台の Edge TPU で流すと、1 フレーム目は正しく、2 フレーム目以降の出力が全ゼロになりました。Python 3.7 の環境でも同じ結果で、原因は未調査です。
+    `PipelinedModelRunner` に 2 分割の Inception v3 を 1 台の Edge TPU で流すと、1 フレーム目は正しく、2 フレーム目以降の出力が全ゼロになりました。置き換え前の Python 3.7 の環境でも同じ結果で、原因は未調査です。
 
 ## 仕組み
 
 ### include パスの読み替え
 
-LiteRT のソースは `tflite/...` を include しますが、libedgetpu / libcoral / pycoral は TensorFlow 時代の `tensorflow/lite/...` を include します。ビルドディレクトリに `tensorflow/lite -> LiteRT/tflite` の[シンボリックリンク](https://github.com/owhinata/coral-dev/blob/cef8bcc5175f5157caaa8cb5539dc5c0bfee04bd/edgetpu/CMakeLists.txt#L37-L39)を置くことで、C++ ソースを変更せずにビルドしています。
+LiteRT のソースは `tflite/...` を include しますが、libedgetpu / libcoral / pycoral は TensorFlow 時代の `tensorflow/lite/...` を include します。ビルドディレクトリに `tensorflow/lite -> LiteRT/tflite` の[シンボリックリンク](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt#L37-L39)を置くことで、C++ ソースを変更せずにビルドしています。
 
 ### PyCoral と LiteRT のバージョンを揃える理由
 
-PyCoral のネイティブ拡張 [`_pywrap_coral`](https://github.com/owhinata/coral-dev/blob/cef8bcc5175f5157caaa8cb5539dc5c0bfee04bd/edgetpu/CMakeLists.txt#L169-L203) は、`ai-edge-litert` が作った `tflite::Interpreter` のポインタ（`interpreter._native_handle()`）を受け取り、自分に静的リンクした LiteRT のコードで操作します。`ai-edge-litert` の wheel は TFLite の C++ シンボルを公開していないため、動的リンクはできません。クラスのメモリ配置が一致している必要があるので、wheel と同じバージョンの LiteRT ソースでビルドします。`ai-edge-litert` を更新するときは、`versions.env` の LiteRT も合わせて再ビルドしてください。
+PyCoral のネイティブ拡張 [`_pywrap_coral`](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt#L169-L203) は、`ai-edge-litert` が作った `tflite::Interpreter` のポインタ（`interpreter._native_handle()`）を受け取り、自分に静的リンクした LiteRT のコードで操作します。`ai-edge-litert` の wheel は TFLite の C++ シンボルを公開していないため、動的リンクはできません。クラスのメモリ配置が一致している必要があるので、wheel と同じバージョンの LiteRT ソースでビルドします。`ai-edge-litert` を更新するときは、`versions.env` の LiteRT も合わせて再ビルドしてください。
 
-Python 拡張は未解決シンボルを許してリンクされるため、[ビルド後に未解決シンボルを検査](https://github.com/owhinata/coral-dev/blob/cef8bcc5175f5157caaa8cb5539dc5c0bfee04bd/edgetpu/build.sh#L66-L73)しています。
+Python 拡張は未解決シンボルを許してリンクされるため、[ビルド後に未解決シンボルを検査](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/build.sh#L66-L73)しています。
 
 ### libedgetpu の同梱
 
-wheel は `pycoral/pybind/libedgetpu.so.1` を同梱し、`_pywrap_coral` が `RUNPATH=$ORIGIN` で読み込みます。PyCoral 側は[同梱ライブラリを優先する](https://github.com/owhinata/coral-dev/blob/cef8bcc5175f5157caaa8cb5539dc5c0bfee04bd/edgetpu/patches/pycoral.patch#L25-L32)ようパッチを当てています。これにより root 権限が不要になり、Mendel 由来のシステムの libedgetpu を使う Python 3.7 の環境と共存できます。
+wheel は `pycoral/pybind/libedgetpu.so.1` を同梱し、`_pywrap_coral` が `RUNPATH=$ORIGIN` で読み込みます。PyCoral 側は[同梱ライブラリを優先する](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/pycoral.patch#L25-L32)ようパッチを当てています。これにより venv は、システムにインストールされた libedgetpu のバージョンに左右されません。`--venv-only` なら root 権限なしでも使えます。
 
 ### feranick 版への変更
 
@@ -141,21 +144,10 @@ wheel は `pycoral/pybind/libedgetpu.so.1` を同梱し、`_pywrap_coral` が `R
 
 | パッチ | 内容 |
 |---|---|
-| [pycoral.patch](https://github.com/owhinata/coral-dev/blob/cef8bcc5175f5157caaa8cb5539dc5c0bfee04bd/edgetpu/patches/pycoral.patch) | `tflite_runtime` より先に `ai_edge_litert` を import、同梱 libedgetpu を優先、依存を `ai-edge-litert` に変更 |
-| [libedgetpu.patch](https://github.com/owhinata/coral-dev/blob/cef8bcc5175f5157caaa8cb5539dc5c0bfee04bd/edgetpu/patches/libedgetpu.patch) | Debian パッケージのバージョンと依存（`libgcc1` → `libgcc-s1`） |
+| [pycoral.patch](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/pycoral.patch) | `tflite_runtime` より先に `ai_edge_litert` を import、同梱 libedgetpu を優先、依存を `ai-edge-litert` に変更 |
+| [libedgetpu.patch](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/libedgetpu.patch) | Debian パッケージのバージョンと依存（`libgcc1` → `libgcc-s1`） |
 
-feranick 版は Bazel で TensorFlow リポジトリを取り込みますが、ここでは LiteRT の CMake ビルドに載せた [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/cef8bcc5175f5157caaa8cb5539dc5c0bfee04bd/edgetpu/CMakeLists.txt) を使います。libedgetpu のソース一覧は feranick 版の `makefile_build/Makefile` と同じです。
-
-## .deb をシステムに入れる場合
-
-C++ から `edgetpu.h` を使うときは、`.deb` をボードに転送して root でインストールします。
-
-```bash
-sudo dpkg -i libedgetpu1-std_16.0litert2.4.2-1_arm64.deb libedgetpu-dev_16.0litert2.4.2-1_arm64.deb
-```
-
-!!! warning "Python 3.7 の環境への影響"
-    `.deb` は `/usr/lib/aarch64-linux-gnu/libedgetpu.so.1` を置き換えます。`~/.venvs/pycoral`（Python 3.7、TensorFlow Lite 2.5）はこのライブラリを使っているため、動かなくなります。残したい場合は、先に元のライブラリを `~/.venvs/pycoral/lib/` にコピーしてください。この環境は activate 時にそのディレクトリを `LD_LIBRARY_PATH` に追加します。この `.deb` のインストールは今回のボードでは検証していません。
+feranick 版は Bazel で TensorFlow リポジトリを取り込みますが、ここでは LiteRT の CMake ビルドに載せた [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt) を使います。libedgetpu のソース一覧は feranick 版の `makefile_build/Makefile` と同じです。
 
 ## 制限
 
