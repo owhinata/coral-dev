@@ -1071,9 +1071,14 @@
 <li>
 <p>SD から起動した状態で <code>install-emmc.sh</code> を実行して eMMC の rootfs を書き直し、eMMC から起動して推論を確認。</p>
 </li>
-<li><code>restore-home.sh</code> で元の <code>/home</code> 用 SD を統合・マウントし、再起動後に <code>/home</code> のマウント、<code>mdt devices</code>、分類・検出・imprinting（Top-1 98%）を確認。</li>
+<li>
+<p><code>restore-home.sh</code> で元の <code>/home</code> 用 SD を統合・マウントし、再起動後に <code>/home</code> のマウント、<code>mdt devices</code>、分類・検出・imprinting（Top-1 98%）を確認。</p>
+</li>
+<li>
+<p>その後、移行前の eMMC バックアップから取り出した Mendel の rootfs を試験用 SD から起動し（eMMC を参照する <code>fstab</code> の行と U-Boot 書き込みサービスだけ無効化）、その上で無改変の <code>prepare-rootfs.sh</code> を実行して成功。<code>git</code> <code>vim</code> <code>less</code> <code>patch</code> を apt 一覧に追加した版で、生成した rootfs にこれらが入り、chroot での Edge TPU 分類が動作（Scarlet Macaw 0.78516、2 回目 2.84 ms）、<code>write-sd.sh</code> のアーカイブ検査も通過。</p>
+</li>
 </ul>
-<p>元の Mendel 環境の上での <code>prepare-rootfs.sh</code> の実行と、<code>backup-emmc.sh</code> は再実行していません。<code>prepare-rootfs.sh</code> の apt 一覧への <code>git</code> <code>vim</code> <code>less</code> <code>patch</code> の追加は、この確認のあとに入れた変更です。</p>
+<p>この Mendel 上で作った rootfs での SD 書き込み以降の手順と、<code>backup-emmc.sh</code> は再実行していません。SD 書き込み以降を通した rootfs との違いは、追加した 4 パッケージとその依存だけです。</p>
 </div>
 <h2 id="_2">前提<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <ul>
