@@ -14,6 +14,7 @@ Mendel Linux 5.3 (Eagle) の rootfs と U-Boot はそのまま使い、カーネ
 | Wi-Fi (QCA6174) | Qualcomm 独自ドライバ | ath10k、AP 接続、mdt/SSH 到達 |
 | USB OTG ガジェット (mdt) | OK | OK（super-speed、mdt 検出。要パッチ） |
 | USB-A ホスト | OK | OK（マウス、USB Accelerator を SuperSpeed で確認。要パッチ） |
+| CSI カメラ (OV5645) | 未確認 | OK（1280x960 / 1920x1080 は 30 fps、2592x1944 は 15 fps。要パッチ） |
 | eMMC | HS400 | HS200（HS400 チューニングが不安定なため固定） |
 | 再起動 (`reboot`) | OK | OK（WDOG 経由。要パッチ） |
 | GPU / VPU / HDMI | OK | 未対応（Weston 起動失敗） |
@@ -147,6 +148,36 @@ OTG ポートと同じく、dwc3 が USB3 PHY をサスペンドさせる設定�
 Mendel カーネルの PHY ドライバは SSC range を 4003 ppm に設定し、Mainline の i.MX8MQ 向け初期化は設定しません（既定の 4980 ppm）。この設定を足したカーネルも試しましたが、なくても USB Accelerator は SuperSpeed で動いたので、パッチには含めていません。
 
 調査中、USB Accelerator がどちらのカーネルでも認識されない時間がありました。原因は USB-C プラグの向きで、手元のケーブルと USB Accelerator の組み合わせでは片方の向きでしか SuperSpeed の信号が通りません。Mendel カーネルでも再現するので、カーネルとは無関係です。
+
+### CSI カメラ（Coral Camera、OV5645）
+
+Mainline の DTS にはカメラの記述がなく、`/dev/video*` には VPU のデコーダしか出ていませんでした（`patches/0009`）。
+
+- **DTS**: `i2c2` と、`mipi_csi1`（MIPI CSI-2 レシーバ）、`csi1`（CSI ブリッジ）を有効にし、`i2c2` の 0x3c に `ovti,ov5645` を追加しました。ピンと GPIO は Google 版 DT から取りました。
+- **カーネル設定**: `CONFIG_VIDEO_IMX8MQ_MIPI_CSI2` が無効でした。`coral.config` で `CONFIG_VIDEO_OV5645`、`CONFIG_VIDEO_IMX7_CSI` とともにモジュールとして有効にしています。
+- **電源制御ピンの極性**: Google 版 DT が `pwn-gpios` と呼ぶ GPIO3_IO8 は、High でセンサーが動きます。Low のままだとセンサーが I2C に応答せず、ドライバは `ov5645_write_reg: write reg error -6` で失敗します。GPIO を手で 4 通りに動かし、GPIO3_IO8 と RESET（GPIO1_IO12）がともに High のときだけ 0x3c が応答してチップ ID 0x5645 が読めることを確かめました。DTS では `enable-gpios` を `GPIO_ACTIVE_HIGH`、`reset-gpios` を `GPIO_ACTIVE_LOW` にしています。
+- **クロック**: カメラモジュール上の発振器を 24 MHz の `fixed-clock` として記述しました。SoC からクロックは出していません。実測のフレームレートがドライバの想定どおり（30.0 fps）なので、24 MHz で合っています。
+- **CMA**: 既定の 32 MiB では、2592x1944（1 フレーム約 10 MiB）のバッファを確保できず `dma alloc of size 10080256 failed` になります。DTS の `reserved-memory` で 128 MiB にしました。
+
+Mainline のドライバはメディアコントローラ方式なので、撮影前に各段のフォーマットを揃えます。`v4l-utils` が必要で、ユーザーは `video` グループに入っている必要があります（どちらも `prepare-rootfs.sh` が設定します）。
+
+```bash
+M=/dev/media0
+F='UYVY8_1X16/1280x960'
+media-ctl -d $M -V "'ov5645 1-003c':0 [fmt:$F field:none]"
+media-ctl -d $M -V "'imx8mq-mipi-csi2 30a70000.csi':0 [fmt:$F field:none]"
+media-ctl -d $M -V "'csi':0 [fmt:$F field:none]"
+v4l2-ctl -d /dev/video0 --set-fmt-video=width=1280,height=960,pixelformat=UYVY
+v4l2-ctl -d /dev/video0 --stream-mmap --stream-count=30 --stream-to=/tmp/cam.raw
+```
+
+| 解像度 | 結果 |
+|---|---|
+| 1280x960 | 30.0 fps |
+| 1920x1080 | 30.0 fps |
+| 2592x1944 | 15.0 fps |
+
+ドライバが持つモードはこの 3 つだけで、640x480 などは指定できません（`pipeline start failed with -32`）。出力は UYVY です。OpenCV（`cv2.VideoCapture('/dev/video0', cv2.CAP_V4L2)`）で 1280x960 を取り込み、内蔵 Edge TPU で分類するループは 25.7 fps でした（推論 3.2 ms/フレーム）。
 
 ### 再起動が固まる
 

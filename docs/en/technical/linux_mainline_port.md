@@ -14,6 +14,7 @@ The Mendel Linux 5.3 (Eagle) rootfs and U-Boot are kept as they are; only the ke
 | Wi-Fi (QCA6174) | Qualcomm proprietary driver | ath10k, associates, mdt/SSH reachable |
 | USB OTG gadget (mdt) | OK | OK (super-speed, detected by mdt; patch required) |
 | USB-A host | OK | OK (mouse, USB Accelerator at SuperSpeed; patch required) |
+| CSI camera (OV5645) | Not checked | OK (30 fps at 1280x960 and 1920x1080, 15 fps at 2592x1944; patch required) |
 | eMMC | HS400 | HS200 (HS400 tuning is intermittent, so pinned) |
 | Reboot (`reboot`) | OK | OK (via WDOG, patch required) |
 | GPU / VPU / HDMI | OK | Not supported yet (Weston fails) |
@@ -147,6 +148,36 @@ As on the OTG port, the cause was dwc3 letting the USB3 PHY suspend (GUSB3PIPECT
 The PHY driver of the Mendel kernel sets the SSC range to 4003 ppm; the mainline init for i.MX8MQ does not (default 4980 ppm). A kernel with that setting added was tried, but the USB Accelerator runs at SuperSpeed without it, so it is not part of the patch.
 
 For part of the investigation the USB Accelerator was not detected under either kernel. The cause was the orientation of the USB-C plug: with the cable and USB Accelerator at hand, SuperSpeed signals pass in only one orientation. It reproduces on the Mendel kernel, so it is unrelated to the kernel.
+
+### CSI camera (Coral Camera, OV5645)
+
+The mainline DTS does not describe the camera, and `/dev/video*` only listed the VPU decoders (`patches/0009`).
+
+- **DTS**: enabled `i2c2`, `mipi_csi1` (MIPI CSI-2 receiver) and `csi1` (CSI bridge), and added `ovti,ov5645` at 0x3c on `i2c2`. Pins and GPIOs come from the Google DT.
+- **Kernel config**: `CONFIG_VIDEO_IMX8MQ_MIPI_CSI2` was disabled. `coral.config` now enables it as a module, together with `CONFIG_VIDEO_OV5645` and `CONFIG_VIDEO_IMX7_CSI`.
+- **Polarity of the power pin**: GPIO3_IO8, which the Google DT calls `pwn-gpios`, powers the sensor when high. Left low, the sensor does not answer on I2C and the driver fails with `ov5645_write_reg: write reg error -6`. Driving the GPIOs by hand in all four combinations showed that 0x3c answers, with chip ID 0x5645, only when both GPIO3_IO8 and RESET (GPIO1_IO12) are high. The DTS uses `GPIO_ACTIVE_HIGH` for `enable-gpios` and `GPIO_ACTIVE_LOW` for `reset-gpios`.
+- **Clock**: the oscillator on the camera module is described as a 24 MHz `fixed-clock`. The SoC provides no clock. The measured frame rate matches what the driver expects (30.0 fps), so 24 MHz is right.
+- **CMA**: the default 32 MiB cannot hold the buffers at 2592x1944 (about 10 MiB per frame); allocation fails with `dma alloc of size 10080256 failed`. `reserved-memory` in the DTS raises it to 128 MiB.
+
+The mainline drivers use the media controller, so set the format on every stage before capturing. This needs `v4l-utils`, and the user must be in the `video` group (`prepare-rootfs.sh` sets up both).
+
+```bash
+M=/dev/media0
+F='UYVY8_1X16/1280x960'
+media-ctl -d $M -V "'ov5645 1-003c':0 [fmt:$F field:none]"
+media-ctl -d $M -V "'imx8mq-mipi-csi2 30a70000.csi':0 [fmt:$F field:none]"
+media-ctl -d $M -V "'csi':0 [fmt:$F field:none]"
+v4l2-ctl -d /dev/video0 --set-fmt-video=width=1280,height=960,pixelformat=UYVY
+v4l2-ctl -d /dev/video0 --stream-mmap --stream-count=30 --stream-to=/tmp/cam.raw
+```
+
+| Resolution | Result |
+|---|---|
+| 1280x960 | 30.0 fps |
+| 1920x1080 | 30.0 fps |
+| 2592x1944 | 15.0 fps |
+
+The driver has only these three modes; others such as 640x480 are rejected (`pipeline start failed with -32`). The output is UYVY. A loop that captures 1280x960 with OpenCV (`cv2.VideoCapture('/dev/video0', cv2.CAP_V4L2)`) and classifies on the built-in Edge TPU ran at 25.7 fps (3.2 ms of inference per frame).
 
 ### Reboot hangs
 

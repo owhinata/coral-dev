@@ -1,0 +1,147 @@
+From f31aca08bec31da27383a7e4adb64e1c160323d0 Mon Sep 17 00:00:00 2001
+From: "Katsumi.Ouwa" <d2p.yggdrasill@gmail.com>
+Date: Sat, 12 Dec 2026 19:42:26 +0900
+Subject: [PATCH] arm64: dts: imx8mq-phanbell: add the Coral Camera (OV5645) on
+ CSI1
+
+Enable i2c2, the MIPI CSI-2 receiver and the CSI bridge, and describe the
+OV5645 sensor. The camera module carries its own 24 MHz oscillator and
+regulators; the board drives a power enable (GPIO3_IO8, high to power the
+sensor) and RESET (GPIO1_IO12, active low).
+
+Reserve a 128 MiB CMA area: the default 32 MiB cannot hold the capture
+buffers at 2592x1944 (about 10 MiB per frame).
+
+Tested with v4l2-ctl at 1280x960 and 1920x1080 (30 fps) and 2592x1944
+(15 fps).
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ .../boot/dts/freescale/imx8mq-phanbell.dts    | 97 +++++++++++++++++++
+ 1 file changed, 97 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts b/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts
+index edafbe6b0..8ff6b6521 100644
+--- a/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts
++++ b/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts
+@@ -36,6 +36,38 @@ pcie_refclk: clock-pcie-refclk {
+ 		clock-output-names = "pcie_refclk";
+ 	};
+ 
++	/*
++	 * The default 32 MiB CMA area cannot hold the capture buffers of the
++	 * 5 MP camera (about 10 MiB per frame).
++	 */
++	reserved-memory {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++
++		linux,cma {
++			compatible = "shared-dma-pool";
++			reusable;
++			size = <0 0x8000000>;
++			linux,cma-default;
++		};
++	};
++
++	/* Oscillator on the Coral Camera module */
++	camera_xclk: clock-camera-xclk {
++		compatible = "fixed-clock";
++		#clock-cells = <0>;
++		clock-frequency = <24000000>;
++		clock-output-names = "camera_xclk";
++	};
++
++	/* Regulators on the Coral Camera module, fed from the board 3V3 */
++	reg_camera: regulator-camera {
++		compatible = "regulator-fixed";
++		regulator-name = "CAM_VDD";
++		regulator-always-on;
++	};
++
+ 	reg_usdhc2_vmmc: regulator-usdhc2-vmmc {
+ 		compatible = "regulator-fixed";
+ 		regulator-name = "VSD_3V3";
+@@ -408,6 +440,57 @@ &usb3_phy0 {
+ 	status = "okay";
+ };
+ 
++/*
++ * Coral Camera (OV5645) on the CSI1 connector. The module has its own
++ * 24 MHz oscillator and regulators; the board only drives PWDN and RESET.
++ */
++&i2c2 {
++	clock-frequency = <100000>;
++	pinctrl-names = "default";
++	pinctrl-0 = <&pinctrl_i2c2>;
++	status = "okay";
++
++	camera@3c {
++		compatible = "ovti,ov5645";
++		reg = <0x3c>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&pinctrl_csi1>;
++		clocks = <&camera_xclk>;
++		vdddo-supply = <&reg_camera>;
++		vdda-supply = <&reg_camera>;
++		vddd-supply = <&reg_camera>;
++		enable-gpios = <&gpio3 8 GPIO_ACTIVE_HIGH>;
++		reset-gpios = <&gpio1 12 GPIO_ACTIVE_LOW>;
++
++		port {
++			camera_ep: endpoint {
++				remote-endpoint = <&mipi1_sensor_ep>;
++				clock-lanes = <0>;
++				data-lanes = <1 2>;
++			};
++		};
++	};
++};
++
++&mipi_csi1 {
++	status = "okay";
++
++	ports {
++		port@0 {
++			reg = <0>;
++
++			mipi1_sensor_ep: endpoint {
++				remote-endpoint = <&camera_ep>;
++				data-lanes = <1 2>;
++			};
++		};
++	};
++};
++
++&csi1 {
++	status = "okay";
++};
++
+ /* Type-C CC logic on the OTG port drives dwc3 host/peripheral role switching */
+ &i2c3 {
+ 	clock-frequency = <100000>;
+@@ -506,6 +589,20 @@ MX8MQ_IOMUXC_I2C1_SDA_I2C1_SDA			0x4000007f
+ 		>;
+ 	};
+ 
++	pinctrl_i2c2: i2c2grp {
++		fsl,pins = <
++			MX8MQ_IOMUXC_I2C2_SCL_I2C2_SCL			0x4000007f
++			MX8MQ_IOMUXC_I2C2_SDA_I2C2_SDA			0x4000007f
++		>;
++	};
++
++	pinctrl_csi1: csi1grp {
++		fsl,pins = <
++			MX8MQ_IOMUXC_NAND_DATA02_GPIO3_IO8		0x19
++			MX8MQ_IOMUXC_GPIO1_IO12_GPIO1_IO12		0x19
++		>;
++	};
++
+ 	pinctrl_i2c3: i2c3grp {
+ 		fsl,pins = <
+ 			MX8MQ_IOMUXC_I2C3_SCL_I2C3_SCL			0x4000007f
+-- 
+2.43.0
+
