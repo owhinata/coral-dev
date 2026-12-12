@@ -32,7 +32,9 @@ python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
     - In a chroot of the generated rootfs, classification and detection ran on the Edge TPU from its `~/.venvs/litert` (Scarlet Macaw 0.78516, 2nd inference 2.84 ms).
     - The rootfs was exported to the PC and passed the archive checks of `write-sd.sh`.
 
-    Writing an SD card from that rootfs, booting from it, `install-emmc.sh`, and `restore-home.sh` were not rerun.
+    - `write-sd.sh` wrote that rootfs to the trial SD card and the board booted from it. Wi-Fi, `mdt devices`, access to `/dev/apex_0` as a normal user, and Edge TPU classification and detection (Scarlet Macaw 0.78516, 2nd inference 2.95 ms) were verified.
+
+    `install-emmc.sh` and `restore-home.sh` were not rerun.
 
 ## Prerequisites
 

@@ -32,7 +32,9 @@ python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
     - 生成した rootfs に chroot し、その中の `~/.venvs/litert` で Edge TPU の分類・検出が動作（Scarlet Macaw 0.78516、2 回目 2.84 ms）。
     - rootfs を PC にエクスポートし、`write-sd.sh` のアーカイブ検査を通過。
 
-    その rootfs を使った SD 書き込み、SD からの起動、`install-emmc.sh`、`restore-home.sh` は再実行していません。
+    - `write-sd.sh` でその rootfs を試験用 SD に書き込み、SD から起動。Wi-Fi 接続、`mdt devices`、`/dev/apex_0` の一般ユーザー利用、Edge TPU の分類・検出（Scarlet Macaw 0.78516、2 回目 2.95 ms）を確認。
+
+    `install-emmc.sh` と `restore-home.sh` は再実行していません。
 
 ## 前提
 
