@@ -120,7 +120,18 @@ interpreter = Interpreter(model_path="model_edgetpu.tflite",
 同じ `classify_image.py` を置き換え前の Python 3.7 の環境で実行すると 0.75781、2 回目 2.84 ms でした。スコアの差の原因は切り分けていません。
 
 !!! note "パイプライン推論"
-    `PipelinedModelRunner` に 2 分割の Inception v3 を 1 台の Edge TPU で流すと、1 フレーム目は正しく、2 フレーム目以降の出力が全ゼロになりました。置き換え前の Python 3.7 の環境でも同じ結果で、原因は未調査です。
+    `PipelinedModelRunner` に 2 分割の Inception v3 を 1 台の Edge TPU で流すと、1 フレーム目は正しく、2 フレーム目以降の出力が全ゼロになります。置き換え前の Python 3.7 の環境でも同じ結果でした。
+
+    原因は `PipelinedModelRunner` ではなく、分割モデルを 1 台の Edge TPU で共有することです。`PipelinedModelRunner` を使わずに 2 つのセグメントを交互に `invoke()` するだけで再現します。
+
+    - `edgetpu_compiler --num_segments` が出力するセグメントは、同じパラメータキャッシュトークンを持ちます（試したモデルでは両方とも `0xcb25777a4375d7ef`）。キャッシュ対象のパラメータは 5.8 MB と 7.6 MB です。
+    - libedgetpu は、トークンが同じモデルのパラメータは Edge TPU のキャッシュに同居できるものとして扱い、[トークンが変わったときだけキャッシュの記録を消します](https://github.com/feranick/libedgetpu/blob/c38ac3f6d67dcb726e5a9339ac54527868c38598/driver/driver.cc#L374-L378)。一度キャッシュに載せたモデルは[再転送しません](https://github.com/feranick/libedgetpu/blob/c38ac3f6d67dcb726e5a9339ac54527868c38598/driver/driver.cc#L401-L416)。
+    - そのため 2 つ目のセグメントのパラメータを載せたあと、1 つ目のセグメントは再転送なしで実行されます。1 つ目のセグメントの出力が壊れ（非ゼロ要素数が 32039 から 85865 に変化）、それを入力にした 2 つ目のセグメントの出力が全ゼロになります。2 つのセグメントのパラメータがキャッシュ上で重なっているためと考えられますが、キャッシュ上の配置までは確認していません。
+    - セグメントの間にトークンの異なる別モデルを 1 回実行してキャッシュの記録を消させると、全フレームで正しい結果になります（その場合は毎回パラメータを転送するので、セグメントあたり約 21 ms / 14 ms が約 35 ms / 32 ms になります）。
+
+    分割モデルは 1 セグメントに 1 台の Edge TPU を割り当てる前提のもので、PyCoral のサンプル `model_pipelining_classify_image.py` もセグメント数より Edge TPU が少ないとエラーにします。Edge TPU が 1 台の Coral Dev Board 単体では、分割モデルのパイプライン実行はできません。分割していないモデルを 1 セグメントとして `PipelinedModelRunner` に流す場合は、全フレームで正しい結果になります。
+
+    別件として、CPU 用モデル（`ai_edge_litert` の `Interpreter`、XNNPACK 有効）を 1 セグメントとして `PipelinedModelRunner` に流すとセグメンテーションフォルトで終了しました。こちらの原因は未調査です。
 
 ## 仕組み
 
