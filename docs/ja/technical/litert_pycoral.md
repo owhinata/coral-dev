@@ -131,6 +131,8 @@ interpreter = Interpreter(model_path="model_edgetpu.tflite",
 
     分割モデルは 1 セグメントに 1 台の Edge TPU を割り当てる前提のもので、PyCoral のサンプル `model_pipelining_classify_image.py` もセグメント数より Edge TPU が少ないとエラーにします。Edge TPU が 1 台の Coral Dev Board 単体では、分割モデルのパイプライン実行はできません。分割していないモデルを 1 セグメントとして `PipelinedModelRunner` に流す場合は、全フレームで正しい結果になります。
 
+    Coral USB Accelerator を USB-A ポートに挿して 2 台にすると動きます。1 つ目のセグメントを `pci:0`、2 つ目を `usb:0` に割り当てた `PipelinedModelRunner` で、20 フレームすべてが正しい結果になりました（28.8 ms/フレーム）。USB Accelerator 単体では、鳥の分類モデルの 2 回目以降の推論が 4.5〜4.7 ms でした（内蔵 Edge TPU は 2.8 ms、wheel 同梱の libedgetpu は `std` 版）。Mainline カーネルで USB-A ポートを使うには、`&usb_dwc3_1` に `snps,dis_u3_susphy_quirk` を入れた DTB が必要です。
+
     別件として、feranick 版の libcoral そのままでは、Edge TPU delegate を付けていないインタープリタ（CPU 用モデル）を `PipelinedModelRunner` に渡すと、コンストラクタ内でセグメンテーションフォルトになります。XNNPACK の有無は関係ありません。
 
     libcoral の `SegmentRunner` のコンストラクタが、インタープリタから Edge TPU のコンテキストを取り出し、[null かどうかを確かめずに参照している](https://github.com/feranick/libcoral/blob/4e721ac1e0c983b8b8eaffb68093869452c6ecc6/coral/pipeline/internal/segment_runner.h#L80-L86)ためです。Edge TPU delegate のないインタープリタではこのコンテキストが null になります。google-coral 版の libcoral も同じコードです。[libcoral.patch](https://github.com/owhinata/coral-dev/blob/bb040638fcae17a26025d274faa2c7fd4761fc67/edgetpu/patches/libcoral.patch) でこの 1 か所に null チェックを入れてあり、ここでビルドする wheel では CPU 用モデルも全フレーム正しい結果を返します。Edge TPU 用モデルの結果は変わりません。
