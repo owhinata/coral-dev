@@ -30,3 +30,7 @@ kernel/mainline-dts/
 kernel/out/
 kernel/firmware-dl/
 kernel/boot/boot.scr
+
+# Edge TPU userspace stack sources and build output (fetched, not tracked)
+edgetpu/src/
+edgetpu/out/

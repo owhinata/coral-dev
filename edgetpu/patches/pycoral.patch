@@ -1,0 +1,56 @@
+diff --git a/pycoral/utils/edgetpu.py b/pycoral/utils/edgetpu.py
+index c69aaf1..65b0d3c 100644
+--- a/pycoral/utils/edgetpu.py
++++ b/pycoral/utils/edgetpu.py
+@@ -28,8 +28,14 @@ from pycoral.pybind._pywrap_coral import InvokeWithMemBuffer as invoke_with_memb
+ from pycoral.pybind._pywrap_coral import ListEdgeTpus as list_edge_tpus
+ from pycoral.pybind._pywrap_coral import SetVerbosity as set_verbosity
+ from pycoral.pybind._pywrap_coral import SupportsDmabuf as supports_dmabuf
++import os
+ import platform
+-import tflite_runtime.interpreter as tflite
++
++try:
++  # LiteRT (successor of TensorFlow Lite); the native wrapper is built for it.
++  import ai_edge_litert.interpreter as tflite
++except ImportError:
++  import tflite_runtime.interpreter as tflite
+ 
+ _EDGETPU_SHARED_LIB = {
+   'Linux': 'libedgetpu.so.1',
+@@ -37,6 +43,14 @@ _EDGETPU_SHARED_LIB = {
+   'Windows': 'edgetpu.dll'
+ }[platform.system()]
+ 
++# Prefer the libedgetpu bundled next to the native wrapper: it is built against
++# the same LiteRT version, unlike whatever happens to be installed system-wide.
++_BUNDLED_EDGETPU_LIB = os.path.join(
++    os.path.dirname(os.path.abspath(__file__)), os.pardir, 'pybind',
++    _EDGETPU_SHARED_LIB)
++if os.path.exists(_BUNDLED_EDGETPU_LIB):
++  _EDGETPU_SHARED_LIB = os.path.normpath(_BUNDLED_EDGETPU_LIB)
++
+ 
+ def load_edgetpu_delegate(options=None):
+   """Loads the Edge TPU delegate with the given options.
+diff --git a/setup.py b/setup.py
+index ee4f259..e86ca97 100644
+--- a/setup.py
++++ b/setup.py
+@@ -54,6 +54,7 @@ setup(
+         'Programming Language :: Python :: 3.10',
+         'Programming Language :: Python :: 3.11',
+         'Programming Language :: Python :: 3.12',
++        'Programming Language :: Python :: 3.13',
+         'Topic :: Scientific/Engineering',
+         'Topic :: Scientific/Engineering :: Mathematics',
+         'Topic :: Scientific/Engineering :: Artificial Intelligence',
+@@ -71,7 +72,7 @@ setup(
+     install_requires=[
+         'numpy>=1.24.4',
+         'Pillow>=10.0.0',
+-        'tflite-runtime>=2.17.1',
++        'ai-edge-litert>=2.4.1',
+     ],
+     **({
+         'has_ext_modules': lambda: True
