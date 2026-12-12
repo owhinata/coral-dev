@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# build.sh — Cross-build libedgetpu + PyCoral against LiteRT for the Coral Dev
+# Board (Debian 13 arm64, Python 3.13) inside the coral-edgetpu-builder image.
+#
+# Usage:
+#   edgetpu/build.sh image     # Docker image build
+#   edgetpu/build.sh fetch     # clone pinned sources into edgetpu/src + patch
+#   edgetpu/build.sh build     # host flatc, libedgetpu, _pywrap_coral
+#   edgetpu/build.sh package   # .deb packages + PyCoral wheel -> edgetpu/out/dist
+#   edgetpu/build.sh shell     # interactive shell in the container
+#   edgetpu/build.sh all       # image + fetch + build + package
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+IMG=coral-edgetpu-builder
+SRC="$SCRIPT_DIR/src"
+OUT="$SCRIPT_DIR/out"
+JOBS="${JOBS:-$(nproc)}"
+# shellcheck source=versions.env
+source "$SCRIPT_DIR/versions.env"
+
+run() {
+    docker run --rm -i $( [ -t 0 ] && echo -t ) \
+        -u "$(id -u):$(id -g)" \
+        -v "$SCRIPT_DIR:$SCRIPT_DIR" -w "$SCRIPT_DIR" \
+        -e HOME=/tmp -e JOBS="$JOBS" \
+        "$IMG" "$@"
+}
+
+clone_at() {  # <dir> <repo> <commit>
+    local dir="$SRC/$1"
+    if [ ! -d "$dir/.git" ]; then
+        git init -q "$dir"
+        git -C "$dir" remote add origin "$2"
+    fi
+    git -C "$dir" fetch -q --depth 1 origin "$3"
+    git -C "$dir" checkout -q -f FETCH_HEAD
+    git -C "$dir" clean -q -fdx
+    if [ -f "$SCRIPT_DIR/patches/$1.patch" ]; then
+        git -C "$dir" apply "$SCRIPT_DIR/patches/$1.patch"
+    fi
+}
+
+cmd="${1:-all}"
+case "$cmd" in
+    image)
+        docker build -t "$IMG" "$SCRIPT_DIR/docker" ;;
+    fetch)
+        mkdir -p "$SRC"
+        clone_at LiteRT "$LITERT_REPO" "refs/tags/$LITERT_TAG"
+        clone_at libedgetpu "$LIBEDGETPU_REPO" "$LIBEDGETPU_COMMIT"
+        clone_at libcoral "$LIBCORAL_REPO" "$LIBCORAL_COMMIT"
+        clone_at pycoral "$PYCORAL_REPO" "$PYCORAL_COMMIT"
+        ;;
+    build)
+        run bash -euo pipefail -c '
+            # flatc for the build machine, same version as the LiteRT schema.
+            cmake -G Ninja -S src/LiteRT/tflite/tools/cmake/native_tools/flatbuffers \
+                  -B out/host-flatc -DCMAKE_BUILD_TYPE=Release
+            cmake --build out/host-flatc -j"$JOBS"
+            flatc=$(find "$PWD/out/host-flatc" -type f -name flatc -perm -u+x | head -1)
+            cmake -G Ninja -S . -B out/build \
+                  -DCMAKE_TOOLCHAIN_FILE="$PWD/cmake/toolchain-aarch64.cmake" \
+                  -DHOST_FLATC="$flatc" -DTFLITE_HOST_TOOLS_DIR="$(dirname "$flatc")"
+            cmake --build out/build -j"$JOBS" --target edgetpu_std edgetpu_max _pywrap_coral
+            # A Python extension links with unresolved symbols allowed, so check
+            # that nothing but libc/libstdc++/CPython/libedgetpu is left open.
+            missing=$(aarch64-linux-gnu-nm -D --undefined-only out/build/pycoral/_pywrap_coral*.so \
+                | awk "{print \$2}" | c++filt \
+                | grep -E "^(tflite|coral|absl|google|flatbuffers|Eigen|ruy)::" || true)
+            if [ -n "$missing" ]; then
+                echo "Unresolved symbols in _pywrap_coral:" >&2; echo "$missing" >&2; exit 1
+            fi
+        ' ;;
+    package)
+        run ./package.sh ;;
+    shell)
+        run bash ;;
+    all)
+        "$0" image && "$0" fetch && "$0" build && "$0" package ;;
+    *)
+        echo "Unknown command: $cmd" >&2; exit 1 ;;
+esac

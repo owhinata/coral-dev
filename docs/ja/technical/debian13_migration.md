@@ -16,23 +16,37 @@
 | Edge TPU / PyCoral | `/dev/apex_0` を一般ユーザーで利用し、推論を確認 |
 | 時刻 | RTC が動作しないため `systemd-timesyncd` を使用 |
 
-USB gadget のサービスは起動しましたが、USB 経由の mdt 接続は未検証です。C++ 開発用 TensorFlow Lite とヘッダーは未導入です。PyCoral は Mendel からコピーした Python 3.7 と古いライブラリで動かします。現在のボードでは `source ~/.venvs/pycoral/bin/activate` で venv を有効にして `python` を実行します。Debian のシステム `python3` は 3.13 のままです。Python 3.7 は保守終了済みです。
+USB gadget のサービスは起動しましたが、USB 経由の mdt 接続は未検証です。Debian のシステム `python3` は 3.13 です。
 
-移行スクリプトは `/home/mendel/.venvs/pycoral` に venv と pip を作成します。Python パッケージとネイティブライブラリを Mendel からコピーし、pip はネットワークから取得します。利用時はボード上で次を実行します。
+Edge TPU は、LiteRT 向けにビルドした libedgetpu と PyCoral で使います。移行スクリプトは `libedgetpu1-std` と `libedgetpu-dev` の `.deb` をシステムにインストールし、`/home/mendel/.venvs/litert` に venv を作成して `ai-edge-litert` と PyCoral を入れます。ビルド方法と仕組みは [LiteRT + Python 3.13 で PyCoral を使う](litert_pycoral.md) を参照してください。利用時はボード上で次を実行します。
 
 ```bash
-source ~/.venvs/pycoral/bin/activate
-python -c 'import ssl, numpy, PIL.Image, pycoral, tflite_runtime'
-python -m pip --version
+source ~/.venvs/litert/bin/activate
+python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
 ```
 
-終了時は `deactivate` を実行します。コピーされたパッケージは pip の管理対象としてインストールされたものではありません。
+!!! note "移行時の構成との違い"
+    今回の移行を実施した時点では、Mendel からコピーした Python 3.7 と古い PyCoral / libedgetpu を `~/.venvs/pycoral` で使っていました。その後ボードを上記の構成に入れ替え、スクリプトも合わせて変更しています。変更後のスクリプトは次の範囲で確認しました。
+
+    - `prepare-rootfs.sh` を移行済みの Debian ボード上で通し実行し、成功（Mendel 判定用の `/lib/firmware/bdwlan30.bin` の存在チェックだけ外して実行）。移行前の eMMC バックアップ（Mendel）には、このファイルを含めスクリプトが参照するファイルがすべて存在します。
+    - 生成した rootfs に chroot し、その中の `~/.venvs/litert` で Edge TPU の分類・検出が動作（Scarlet Macaw 0.78516、2 回目 2.84 ms）。
+    - rootfs を PC にエクスポートし、`write-sd.sh` のアーカイブ検査を通過。
+
+    - `write-sd.sh` でその rootfs を試験用 SD に書き込み、SD から起動。Wi-Fi 接続、`mdt devices`、`/dev/apex_0` の一般ユーザー利用、Edge TPU の分類・検出（Scarlet Macaw 0.78516、2 回目 2.95 ms）を確認。
+
+    - SD から起動した状態で `install-emmc.sh` を実行して eMMC の rootfs を書き直し、eMMC から起動して推論を確認。
+    - `restore-home.sh` で元の `/home` 用 SD を統合・マウントし、再起動後に `/home` のマウント、`mdt devices`、分類・検出・imprinting（Top-1 98%）を確認。
+
+    - その後、移行前の eMMC バックアップから取り出した Mendel の rootfs を試験用 SD から起動し（eMMC を参照する `fstab` の行と U-Boot 書き込みサービスだけ無効化）、その上で無改変の `prepare-rootfs.sh` を実行して成功。`git` `vim` `less` `patch` を apt 一覧に追加した版で、生成した rootfs にこれらが入り、chroot での Edge TPU 分類が動作（Scarlet Macaw 0.78516、2 回目 2.84 ms）、`write-sd.sh` のアーカイブ検査も通過。
+
+    この Mendel 上で作った rootfs での SD 書き込み以降の手順と、`backup-emmc.sh` は再実行していません。SD 書き込み以降を通した rootfs との違いは、追加した 4 パッケージとその依存だけです。
 
 ## 前提
 
 - シリアルコンソール、電源を切って交換できる **試験用 SD カード**（8 GB 以上）と既存の `/home` 用 SD カード。
-- Mendel を保存した元の環境で `mendel` の SSH 鍵、Wi-Fi 設定、Python 3.7、PyCoral、Edge TPU ランタイム、`mdt-services`、`usb-gadget` が利用可能なこと。`prepare-rootfs.sh` はこれらをコピーするため、移行済み Debian だけからの新規作成には使えません。
+- Mendel を保存した元の環境で `mendel` の SSH 鍵、Wi-Fi 設定、`mdt-services`、`usb-gadget` が利用可能なこと。`prepare-rootfs.sh` はこれらをコピーするため、移行済み Debian だけからの新規作成には使えません。
 - [Mainline カーネル移植](linux_mainline_port.md)の 7.3.0-imx-coral+ が元のボードで稼働し、`kernel/out/` に Image と DTB があること。ボード固有の Wi-Fi board data と DTB を使います。
+- `edgetpu/build.sh all` で作成した `edgetpu/out/dist/` の `.deb` と PyCoral の wheel（[手順](litert_pycoral.md#_3)）。
 - PC に Docker、`sgdisk`、`partprobe`、`mkimage`（u-boot-tools）、`e2fsprogs`、`python3`、SSH、`gzip`、十分なバックアップ空き領域。ボードにネットワーク接続が必要です。
 - コマンドはリポジトリのルートから実行します。IP が自動検出できない場合は `export CORAL_IP=<ボードのIP>` を指定します。
 
@@ -49,16 +63,21 @@ docker rm coral-debian13-base
 CORAL_DEPLOY_DIR=/home/mendel/debian13-build scripts/deploy.sh \
   build/debian13-arm64-base.tar:base.tar \
   kernel/debian13/prepare-rootfs.sh:prepare-rootfs.sh
+for f in edgetpu/out/dist/libedgetpu1-std_*_arm64.deb edgetpu/out/dist/libedgetpu-dev_*_arm64.deb \
+         edgetpu/out/dist/pycoral-*-cp313-cp313-linux_aarch64.whl; do
+  CORAL_DEPLOY_DIR=/home/mendel/debian13-build/edgetpu-dist scripts/deploy.sh "$f:$(basename "$f")"
+done
 ```
 
 ボードに `mdt shell` などでログインし、以下を実行します。出力先は存在しないディレクトリにしてください。失敗時の途中ファイルは自動削除しません。
 
 ```bash
 sudo bash /home/mendel/debian13-build/prepare-rootfs.sh \
-  /home/mendel/debian13-build/base.tar /home/mendel/debian13-build/rootfs
+  /home/mendel/debian13-build/base.tar /home/mendel/debian13-build/rootfs \
+  /home/mendel/debian13-build/edgetpu-dist
 ```
 
-ボードのパスワード、SSH 公開鍵、NetworkManager 接続設定、Wi-Fi ファームウェア、カーネルモジュール、mdt サービス、PyCoral 関連ファイルを rootfs にコピーします。接続設定などの秘密情報を含むため、rootfs と次の tar は慎重に扱ってください。
+ボードのパスワード、SSH 公開鍵、NetworkManager 接続設定、Wi-Fi ファームウェア、カーネルモジュール、mdt サービスを rootfs にコピーし、libedgetpu の `.deb` と PyCoral の venv をインストールします。接続設定などの秘密情報を含むため、rootfs と次の tar は慎重に扱ってください。
 
 PC 側で rootfs を取得します。sudo のパスワードは端末から入力し、保存しません。
 
@@ -115,7 +134,7 @@ CORAL_DEPLOY_DIR=/home/mendel/debian13-build scripts/deploy.sh \
   kernel/debian13/restore-home.sh:restore-home.sh
 ```
 
-ボードにログインして実行します。既存のファイルは上書きせず、eMMC `/home` の新規ファイルだけを SD に追加します。SD に PyCoral venv が既にある場合は統合せず、そのまま残します。SSH 鍵が異なる場合は停止するので、内容を確認してから手動で統合してください。
+ボードにログインして実行します。既存のファイルは上書きせず、eMMC `/home` の新規ファイルだけを SD に追加します。SD に PyCoral venv（`~/.venvs/litert`）が既にある場合は統合せず、そのまま残します。SSH 鍵が異なる場合は停止するので、内容を確認してから手動で統合してください。
 
 ```bash
 sudo bash /home/mendel/debian13-build/restore-home.sh --mount-home
@@ -124,4 +143,4 @@ sudo reboot
 
 再起動後に `findmnt /home` と元のデータ、SSH、推論を確認します。元の `fstab` は `/etc/fstab.before-home-sd` に保存されます。
 
-今回の実機作業では同等の手順を検証しましたが、ここに残した再実行用スクリプトは整理後に最初からの移行を再実行していません。
+再実行用スクリプトで確認した範囲は、冒頭の「移行時の構成との違い」を参照してください。

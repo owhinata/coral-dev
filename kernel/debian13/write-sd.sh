@@ -9,10 +9,14 @@ recovery=$(realpath "$3")
 root_tar=$(realpath "$4")
 image=$(realpath "$5")
 dtb=$(realpath "$6")
-for cmd in sgdisk mkfs.ext2 mkfs.ext4 mkimage partprobe blkid python3; do command -v "$cmd" >/dev/null; done
-[[ -b $dev && $(lsblk -nd -o TYPE "$dev") == disk && $(lsblk -nd -o RM "$dev") == 1 ]]
-[[ $(stat -c %s "$recovery") == 4194304 ]]
-[[ $(blockdev --getsize64 "$dev") -ge 8000000000 ]]
+die() { echo "write-sd.sh: $*" >&2; exit 1; }
+for cmd in sgdisk mkfs.ext2 mkfs.ext4 mkimage partprobe blkid python3; do
+  command -v "$cmd" >/dev/null || die "missing command: $cmd"
+done
+[[ -b $dev && $(lsblk -ndr -o TYPE "$dev") == disk && $(lsblk -ndr -o RM "$dev") == 1 ]] ||
+  die "$dev is not a whole removable disk (pass the disk, e.g. /dev/sdX, not a partition)"
+[[ $(stat -c %s "$recovery") == 4194304 ]] || die "$recovery is not the 4 MiB recovery.img"
+[[ $(blockdev --getsize64 "$dev") -ge 8000000000 ]] || die "$dev is smaller than 8 GB (or has no medium)"
 if lsblk -nr -o MOUNTPOINTS "$dev" | grep -q '[^[:space:]]'; then
   echo "Unmount every partition of $dev first" >&2; exit 1
 fi
@@ -27,16 +31,19 @@ cleanup() {
 trap cleanup EXIT
 mkdir "$work/boot" "$work/root"
 tar -tf "$root_tar" > "$work/archive-files"
-for required in '(^|/)home/mendel/[.]venvs/pycoral/bin/activate$' '(^|/)home/mendel/[.]venvs/pycoral/lib/python3[.]7/site-packages/pycoral/__init__[.]py$' '(^|/)etc/avahi/services/mdt.service$' '(^|/)lib/modules/7[.]3[.]0-imx-coral[+]/modules.dep$'; do
+for required in '(^|/)home/mendel/[.]venvs/litert/bin/activate$' '(^|/)home/mendel/[.]venvs/litert/lib/python3[.]13/site-packages/pycoral/__init__[.]py$' '(^|/)etc/avahi/services/mdt.service$' '(^|/)lib/modules/7[.]3[.]0-imx-coral[+]/modules.dep$'; do
   grep -Eq "$required" "$work/archive-files" || { echo "Rootfs archive is missing $required" >&2; exit 1; }
 done
+# Drop any previous GPT (main and backup) first. Otherwise recovery.img damages
+# only the main header, and sgdisk then writes an empty table and exits 2.
+sgdisk --zap-all "$dev"
 dd if="$recovery" of="$dev" bs=4M conv=fsync status=progress
 sgdisk --clear --new=1:8192:+256M --typecode=1:8300 --change-name=1:boot \
   --new=2:0:0 --typecode=2:8300 --change-name=2:debian13 --partition-guid=2:"$root_guid" "$dev"
 partprobe "$dev"
 command -v udevadm >/dev/null && udevadm settle
 if [[ $dev =~ [0-9]$ ]]; then boot=${dev}p1; root=${dev}p2; else boot=${dev}1; root=${dev}2; fi
-[[ -b $boot && -b $root ]]
+[[ -b $boot && -b $root ]] || die "partitions $boot and $root did not appear"
 mkfs.ext2 -F -L CORALBOOT "$boot"
 mkfs.ext4 -F -L DEBIAN13 "$root"
 mount "$root" "$work/root"

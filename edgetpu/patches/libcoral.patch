@@ -1,0 +1,15 @@
+diff --git a/coral/pipeline/internal/segment_runner.h b/coral/pipeline/internal/segment_runner.h
+index 12d048d..73faed1 100644
+--- a/coral/pipeline/internal/segment_runner.h
++++ b/coral/pipeline/internal/segment_runner.h
+@@ -82,7 +82,9 @@ class SegmentRunner {
+         context->GetExternalContext(context, kTfLiteEdgeTpuContext));
+     error_reporter_ = static_cast<tflite::StatefulErrorReporter*>(
+         interpreter_->error_reporter());
+-    support_dma_ = (edgetpu_context->GetDeviceEnumRecord().type ==
++    // An interpreter without the Edge TPU delegate has no Edge TPU context.
++    support_dma_ = edgetpu_context != nullptr &&
++                   (edgetpu_context->GetDeviceEnumRecord().type ==
+                     edgetpu::DeviceType::kApexPci);
+   }
+ 
