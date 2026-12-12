@@ -16,7 +16,7 @@ This records the migration of an original i.MX 8MQ / Phanbell Coral Dev Board fr
 | Edge TPU / PyCoral | Inference as a normal user through `/dev/apex_0` verified |
 | Time | `systemd-timesyncd` used because the RTC does not work |
 
-USB gadget services started, but mdt over USB was not tested. C++ TensorFlow Lite development libraries and headers are not installed. PyCoral uses Python 3.7 and older libraries copied from Mendel. On the current board, run `source ~/.venvs/pycoral/bin/activate` and use `python`; Debian's system `python3` remains at version 3.13. Python 3.7 is end-of-life.
+USB gadget services started, but mdt over USB was not tested. C++ TensorFlow Lite development libraries and headers are not installed. PyCoral uses Python 3.7 and older libraries copied from Mendel. On the current board, run `source ~/.venvs/pycoral/bin/activate` and use `python`; Debian's system `python3` remains at version 3.13. Python 3.7 is end-of-life. For an Edge TPU environment on Python 3.13 and LiteRT, see [PyCoral on LiteRT and Python 3.13](litert_pycoral.md).
 
 The migration script creates the venv and pip in `/home/mendel/.venvs/pycoral`. It copies Python packages and native libraries from Mendel and downloads pip over the network. To use it on the board:
 

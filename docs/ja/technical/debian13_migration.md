@@ -16,7 +16,7 @@
 | Edge TPU / PyCoral | `/dev/apex_0` を一般ユーザーで利用し、推論を確認 |
 | 時刻 | RTC が動作しないため `systemd-timesyncd` を使用 |
 
-USB gadget のサービスは起動しましたが、USB 経由の mdt 接続は未検証です。C++ 開発用 TensorFlow Lite とヘッダーは未導入です。PyCoral は Mendel からコピーした Python 3.7 と古いライブラリで動かします。現在のボードでは `source ~/.venvs/pycoral/bin/activate` で venv を有効にして `python` を実行します。Debian のシステム `python3` は 3.13 のままです。Python 3.7 は保守終了済みです。
+USB gadget のサービスは起動しましたが、USB 経由の mdt 接続は未検証です。C++ 開発用 TensorFlow Lite とヘッダーは未導入です。PyCoral は Mendel からコピーした Python 3.7 と古いライブラリで動かします。現在のボードでは `source ~/.venvs/pycoral/bin/activate` で venv を有効にして `python` を実行します。Debian のシステム `python3` は 3.13 のままです。Python 3.7 は保守終了済みです。 Python 3.13 と LiteRT で Edge TPU を使う環境は [LiteRT + Python 3.13 で PyCoral を使う](litert_pycoral.md) を参照してください。
 
 移行スクリプトは `/home/mendel/.venvs/pycoral` に venv と pip を作成します。Python パッケージとネイティブライブラリを Mendel からコピーし、pip はネットワークから取得します。利用時はボード上で次を実行します。
 
