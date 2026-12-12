@@ -34,13 +34,16 @@ tar -tf "$root_tar" > "$work/archive-files"
 for required in '(^|/)home/mendel/[.]venvs/litert/bin/activate$' '(^|/)home/mendel/[.]venvs/litert/lib/python3[.]13/site-packages/pycoral/__init__[.]py$' '(^|/)etc/avahi/services/mdt.service$' '(^|/)lib/modules/7[.]3[.]0-imx-coral[+]/modules.dep$'; do
   grep -Eq "$required" "$work/archive-files" || { echo "Rootfs archive is missing $required" >&2; exit 1; }
 done
+# Drop any previous GPT (main and backup) first. Otherwise recovery.img damages
+# only the main header, and sgdisk then writes an empty table and exits 2.
+sgdisk --zap-all "$dev"
 dd if="$recovery" of="$dev" bs=4M conv=fsync status=progress
 sgdisk --clear --new=1:8192:+256M --typecode=1:8300 --change-name=1:boot \
   --new=2:0:0 --typecode=2:8300 --change-name=2:debian13 --partition-guid=2:"$root_guid" "$dev"
 partprobe "$dev"
 command -v udevadm >/dev/null && udevadm settle
 if [[ $dev =~ [0-9]$ ]]; then boot=${dev}p1; root=${dev}p2; else boot=${dev}1; root=${dev}2; fi
-[[ -b $boot && -b $root ]]
+[[ -b $boot && -b $root ]] || die "partitions $boot and $root did not appear"
 mkfs.ext2 -F -L CORALBOOT "$boot"
 mkfs.ext4 -F -L DEBIAN13 "$root"
 mount "$root" "$work/root"
