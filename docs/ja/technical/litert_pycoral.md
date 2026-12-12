@@ -131,7 +131,9 @@ interpreter = Interpreter(model_path="model_edgetpu.tflite",
 
     分割モデルは 1 セグメントに 1 台の Edge TPU を割り当てる前提のもので、PyCoral のサンプル `model_pipelining_classify_image.py` もセグメント数より Edge TPU が少ないとエラーにします。Edge TPU が 1 台の Coral Dev Board 単体では、分割モデルのパイプライン実行はできません。分割していないモデルを 1 セグメントとして `PipelinedModelRunner` に流す場合は、全フレームで正しい結果になります。
 
-    別件として、CPU 用モデル（`ai_edge_litert` の `Interpreter`、XNNPACK 有効）を 1 セグメントとして `PipelinedModelRunner` に流すとセグメンテーションフォルトで終了しました。こちらの原因は未調査です。
+    別件として、Edge TPU delegate を付けていないインタープリタ（CPU 用モデル）を `PipelinedModelRunner` に渡すと、コンストラクタ内でセグメンテーションフォルトになります。XNNPACK の有無は関係ありません。
+
+    libcoral の `SegmentRunner` のコンストラクタが、インタープリタから Edge TPU のコンテキストを取り出し、[null かどうかを確かめずに参照している](https://github.com/feranick/libcoral/blob/4e721ac1e0c983b8b8eaffb68093869452c6ecc6/coral/pipeline/internal/segment_runner.h#L80-L86)ためです。Edge TPU delegate のないインタープリタではこのコンテキストが null になります。google-coral 版の libcoral も同じコードです。この 1 か所に null チェックを入れた試験ビルドでは、CPU 用モデルが全フレーム正しい結果を返し、Edge TPU 用モデルの結果も変わりませんでした。配布している wheel にはこの修正は入れていないので、`PipelinedModelRunner` には Edge TPU 用のインタープリタだけを渡してください。
 
 ## 仕組み
 

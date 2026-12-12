@@ -131,7 +131,9 @@ The same `classify_image.py` in the Python 3.7 environment, before it was replac
 
     Segmented models are meant to run with one Edge TPU per segment, and the PyCoral example `model_pipelining_classify_image.py` raises an error when there are fewer Edge TPUs than segments. A Coral Dev Board on its own, with one Edge TPU, cannot run a segmented model as a pipeline. A model that is not segmented, passed to `PipelinedModelRunner` as a single segment, returns correct results for every frame.
 
-    Separately, passing a CPU model (the `Interpreter` of `ai_edge_litert`, with XNNPACK) to `PipelinedModelRunner` as a single segment ended in a segmentation fault. The cause of that was not investigated.
+    Separately, passing an interpreter without the Edge TPU delegate (a CPU model) to `PipelinedModelRunner` ends in a segmentation fault inside the constructor. XNNPACK being on or off makes no difference.
+
+    The constructor of `SegmentRunner` in libcoral takes the Edge TPU context from the interpreter and [dereferences it without checking for null](https://github.com/feranick/libcoral/blob/4e721ac1e0c983b8b8eaffb68093869452c6ecc6/coral/pipeline/internal/segment_runner.h#L80-L86). That context is null for an interpreter without the Edge TPU delegate. The google-coral version of libcoral has the same code. A test build with a null check at that one place returned correct results for every frame of a CPU model and unchanged results for an Edge TPU model. The wheel built here does not contain that change, so pass only Edge TPU interpreters to `PipelinedModelRunner`.
 
 ## How it works
 
