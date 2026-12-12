@@ -64,7 +64,7 @@ CORAL_DEPLOY_DIR=/home/mendel/debian13-build scripts/deploy.sh \
   build/debian13-arm64-base.tar:base.tar \
   kernel/debian13/prepare-rootfs.sh:prepare-rootfs.sh
 for f in edgetpu/out/dist/libedgetpu1-std_*_arm64.deb edgetpu/out/dist/libedgetpu-dev_*_arm64.deb \
-         edgetpu/out/dist/pycoral-*-cp313-cp313-linux_aarch64.whl; do
+         edgetpu/out/dist/pycoral-*.std-cp313-cp313-linux_aarch64.whl; do
   CORAL_DEPLOY_DIR=/home/mendel/debian13-build/edgetpu-dist scripts/deploy.sh "$f:$(basename "$f")"
 done
 ```
@@ -76,6 +76,8 @@ sudo bash /home/mendel/debian13-build/prepare-rootfs.sh \
   /home/mendel/debian13-build/base.tar /home/mendel/debian13-build/rootfs \
   /home/mendel/debian13-build/edgetpu-dist
 ```
+
+libedgetpu を max 版にする場合は、上の転送で `std` を `max` に読み替え、`prepare-rootfs.sh` の末尾に `max --accept-max-warning` を付けます。max 版は USB Accelerator が高温になるため、[警告](litert_pycoral.md#std-max)を読んでから指定してください。省略時は std 版です。
 
 ボードのパスワード、SSH 公開鍵、NetworkManager 接続設定、Wi-Fi ファームウェア、カーネルモジュール、mdt サービスを rootfs にコピーし、libedgetpu の `.deb` と PyCoral の venv をインストールします。接続設定などの秘密情報を含むため、rootfs と次の tar は慎重に扱ってください。
 

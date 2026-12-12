@@ -1,16 +1,21 @@
 #!/bin/bash
 # Run on the original Mendel board, booted with the patched mainline kernel.
 set -euo pipefail
-[[ $# == 3 && $(id -u) == 0 ]] || { echo 'Usage: sudo prepare-rootfs.sh DEBIAN_BASE_TAR NEW_ROOTFS_DIR EDGETPU_DIST_DIR' >&2; exit 2; }
+[[ $# -ge 3 && $# -le 5 && $(id -u) == 0 ]] || { echo 'Usage: sudo prepare-rootfs.sh DEBIAN_BASE_TAR NEW_ROOTFS_DIR EDGETPU_DIST_DIR [std | max --accept-max-warning]' >&2; exit 2; }
 base=$(realpath "$1")
 root=$2
 # Output of edgetpu/build.sh (edgetpu/out/dist): libedgetpu .debs + PyCoral wheel.
 dist=$(realpath "$3")
+# libedgetpu variant: std throttles a USB Accelerator, max runs it at full clock.
+variant=${4:-std}
+[[ $variant == std || $variant == max ]] || { echo 'The libedgetpu variant must be std or max' >&2; exit 2; }
+# max makes a USB Accelerator run hot; edgetpu/install-board.sh --variant max prints the warning.
+[[ ($variant == std && $# -le 4) || ($variant == max && ${5:-} == --accept-max-warning) ]] || { echo 'Give --accept-max-warning as the fifth argument with max, and only with max (the heat warning is printed by edgetpu/install-board.sh --variant max)' >&2; exit 2; }
 shopt -s nullglob
-edgetpu_debs=("$dist"/libedgetpu1-std_*_arm64.deb "$dist"/libedgetpu-dev_*_arm64.deb)
-pycoral_wheels=("$dist"/pycoral-*-cp313-cp313-linux_aarch64.whl)
+edgetpu_debs=("$dist"/libedgetpu1-"$variant"_*_arm64.deb "$dist"/libedgetpu-dev_*_arm64.deb)
+pycoral_wheels=("$dist"/pycoral-*."$variant"-cp313-cp313-linux_aarch64.whl)
 shopt -u nullglob
-[[ ${#edgetpu_debs[@]} == 2 && ${#pycoral_wheels[@]} == 1 ]] || { echo "Missing libedgetpu .debs or PyCoral wheel in $dist" >&2; exit 1; }
+[[ ${#edgetpu_debs[@]} == 2 && ${#pycoral_wheels[@]} == 1 ]] || { echo "Missing libedgetpu .debs or PyCoral wheel ($variant) in $dist" >&2; exit 1; }
 [[ $(uname -m) == aarch64 && ! -e $root ]] || { echo 'Requires arm64 and a new rootfs directory' >&2; exit 1; }
 [[ $(id -u mendel) == 1000 && $(id -g mendel) == 1000 ]]
 for file in /home/mendel/.ssh/authorized_keys /lib/firmware/bdwlan30.bin /usr/bin/mdt-keymaster /usr/bin/usb-gadget-start.sh; do
@@ -60,6 +65,10 @@ printf '%s\n' '127.0.0.1 localhost' '127.0.1.1 purple-horse-debian' > "$root/etc
 # Python 3.13; see edgetpu/ and docs/*/technical/litert_pycoral.md.
 install -d "$root/tmp/edgetpu-dist"
 install -m 644 "${edgetpu_debs[@]}" "${pycoral_wheels[@]}" "$root/tmp/edgetpu-dist/"
+if [[ $variant == max ]]; then
+  # The package asks the same question and cannot be installed unattended otherwise.
+  chroot "$root" /bin/bash -c 'echo libedgetpu1-max libedgetpu/accepted-eula boolean true | debconf-set-selections'
+fi
 chroot "$root" /bin/bash -c 'dpkg -i /tmp/edgetpu-dist/*.deb'
 venv=/home/mendel/.venvs/litert
 chroot "$root" /usr/bin/python3 -m venv "$venv"

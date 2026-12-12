@@ -47,12 +47,13 @@ The output files are:
 
 | File | Contents |
 |---|---|
-| `pycoral-2.0.3+litert2.4.2-cp313-cp313-linux_aarch64.whl` | PyCoral, bundling `libedgetpu.so.1` (std) |
+| `pycoral-2.0.3+litert2.4.2.std-cp313-cp313-linux_aarch64.whl` | PyCoral, bundling `libedgetpu.so.1` (std) |
+| `pycoral-2.0.3+litert2.4.2.max-cp313-cp313-linux_aarch64.whl` | PyCoral, bundling `libedgetpu.so.1` (max) |
 | `libedgetpu1-std_16.0litert2.4.2-1_arm64.deb` | libedgetpu (reduced operating frequency over USB) |
 | `libedgetpu1-max_16.0litert2.4.2-1_arm64.deb` | libedgetpu (maximum operating frequency over USB) |
 | `libedgetpu-dev_16.0litert2.4.2-1_arm64.deb` | `edgetpu.h` / `edgetpu_c.h` |
 
-std and max differ only in the operating frequency of the USB Accelerator. The Edge TPU on the Dev Board is attached over PCIe, so both behave the same there.
+std and max differ only in the operating frequency of the USB Accelerator. The Edge TPU on the Dev Board is attached over PCIe, so both behave the same there. The two wheels differ only in the bundled `libedgetpu.so.1`; the version string ends in `.std` or `.max`.
 
 ## Install on the board
 
@@ -60,9 +61,9 @@ std and max differ only in the operating frequency of the USB Accelerator. The E
 edgetpu/install-board.sh
 ```
 
-[install-board.sh](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/install-board.sh) transfers the `.deb` packages and the wheel to the board and then does the following. The sudo password is read from the terminal (or from the `CORAL_SUDO_PASSWORD` environment variable).
+[install-board.sh](https://github.com/owhinata/coral-dev/blob/03e24389b14508e944487e8b1e14cd19757d7fc4/edgetpu/install-board.sh) transfers the `.deb` packages and the wheel to the board and then does the following. The sudo password is read from the terminal (or from the `CORAL_SUDO_PASSWORD` environment variable).
 
-1. Installs `libedgetpu1-std` and `libedgetpu-dev` system-wide with `dpkg -i`
+1. Installs `libedgetpu1-std` (`libedgetpu1-max` with `--variant max`) and `libedgetpu-dev` system-wide with `dpkg -i`
 2. Creates `~/.venvs/litert` (when `ensurepip` is missing, pip is installed with `get-pip.py`)
 3. Installs Pillow, `opencv-python-headless`, and the PyCoral wheel with pip (`ai-edge-litert` comes in as a dependency of the wheel)
 4. Checks the imports and Edge TPU detection
@@ -77,6 +78,32 @@ ai-edge-litert 2.4.1 pycoral 2.0.3
 edgetpu runtime: BuildLabel(COMPILER=14.2.0,DATE=Dec 12 2026,TIME=03:49:53), RuntimeVersion(14)
 edgetpu devices: [{'type': 'pci', 'path': '/dev/apex_0'}]
 ```
+
+## Switching between std and max
+
+std is the default. Switch to max to run a Coral USB Accelerator at the maximum frequency.
+
+```bash
+edgetpu/install-board.sh --variant max --accept-max-warning   # switch to max
+edgetpu/install-board.sh                                      # back to std
+```
+
+The script replaces the `.deb` and the wheel together, so both are the same variant. `libedgetpu1-std` and `libedgetpu1-max` cannot be installed side by side, so it removes the other variant and `libedgetpu-dev` first and installs them again. PyCoral uses the library bundled in the wheel, so replacing only the `.deb` does not change PyCoral's speed.
+
+!!! warning "The USB Accelerator gets hot with max"
+
+    The `libedgetpu1-max` package asks you to accept this warning: the USB Accelerator may heat up depending on the workload and operating frequency, and touching the metal part after it has run for an extended time may cause discomfort or skin burns. At the maximum frequency, operate it at an ambient temperature of 25 °C or less (35 °C or less with std).
+
+    With `--variant max` alone, the script prints this warning and exits without changing anything. `--accept-max-warning` states that you have read it, and passes the same answer to the package's question.
+
+Median of 100 inferences with a USB Accelerator on the USB-A port of the Coral Dev Board. The outputs were the same in every combination.
+
+| Model | Built-in Edge TPU (PCIe) | USB, std | USB, max |
+|---|---|---|---|
+| MobileNet V2 (bird classification) | 2.90 ms | 4.47 ms | 2.95 ms |
+| SSD MobileNet V2 (object detection) | 11.75 ms | 17.37 ms | 13.98 ms |
+
+`kernel/debian13/prepare-rootfs.sh`, which builds the Debian rootfs, takes the variant as its fourth argument (see [Debian 13 migration](debian13_migration.md)).
 
 ## Usage
 
@@ -131,7 +158,7 @@ The same `classify_image.py` in the Python 3.7 environment, before it was replac
 
     Segmented models are meant to run with one Edge TPU per segment, and the PyCoral example `model_pipelining_classify_image.py` raises an error when there are fewer Edge TPUs than segments. A Coral Dev Board on its own, with one Edge TPU, cannot run a segmented model as a pipeline. A model that is not segmented, passed to `PipelinedModelRunner` as a single segment, returns correct results for every frame.
 
-    It works with a second Edge TPU: a Coral USB Accelerator on the USB-A port. With the first segment on `pci:0` and the second on `usb:0`, `PipelinedModelRunner` returned correct results for all 20 frames (28.8 ms per frame). On its own, the USB Accelerator ran the bird classification model in 4.5 to 4.7 ms from the second inference on (2.8 ms on the built-in Edge TPU; the libedgetpu bundled in the wheel is the `std` variant). Using the USB-A port on the mainline kernel needs a DTB with `snps,dis_u3_susphy_quirk` in `&usb_dwc3_1`.
+    It works with a second Edge TPU: a Coral USB Accelerator on the USB-A port. With the first segment on `pci:0` and the second on `usb:0`, `PipelinedModelRunner` returned correct results for all 20 frames (28.8 ms per frame). On its own, the USB Accelerator ran the bird classification model in 4.5 to 4.7 ms from the second inference on (2.8 ms on the built-in Edge TPU; the libedgetpu bundled in the wheel is the `std` variant; see "Switching between std and max" for `max`). Using the USB-A port on the mainline kernel needs a DTB with `snps,dis_u3_susphy_quirk` in `&usb_dwc3_1`.
 
     Separately, with the feranick version of libcoral as is, passing an interpreter without the Edge TPU delegate (a CPU model) to `PipelinedModelRunner` ends in a segmentation fault inside the constructor. XNNPACK being on or off makes no difference.
 

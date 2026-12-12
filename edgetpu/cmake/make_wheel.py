@@ -21,18 +21,20 @@ def main():
     ap.add_argument("dist", type=pathlib.Path)
     ap.add_argument("--litert-version", required=True)
     ap.add_argument("--requires", action="append", default=[])
+    ap.add_argument("--variant", required=True, choices=["std", "max"],
+                    help="bundled libedgetpu variant, recorded in the version")
     args = ap.parse_args()
 
     init = (args.stage / "pycoral" / "__init__.py").read_text()
     base = re.search(r"^__version__\s*=\s*['\"](.*)['\"]", init, re.M).group(1)
-    version = f"{base}+litert{args.litert_version}"
+    version = f"{base}+litert{args.litert_version}.{args.variant}"
     dist_info = f"pycoral-{version}.dist-info"
 
     metadata = [
         "Metadata-Version: 2.1",
         "Name: pycoral",
         f"Version: {version}",
-        "Summary: Coral Python API (built against LiteRT, bundles libedgetpu)",
+        f"Summary: Coral Python API (built against LiteRT, bundles libedgetpu {args.variant})",
         "Home-page: https://github.com/feranick/pycoral",
         "License: Apache 2",
         "Requires-Python: >=3.13,<3.14",
