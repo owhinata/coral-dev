@@ -41,7 +41,9 @@ python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
 
     - After adding camera support (`v4l-utils`, the `video` group, the camera kernel modules), Mendel was booted from the trial SD card the same way and the unmodified `prepare-rootfs.sh` was run. That rootfs was written to the trial SD card with `write-sd.sh` and booted: `running`, Wi-Fi, `/dev/apex_0`, classification (Scarlet Macaw 0.78516, 2.9 ms), camera capture as the `mendel` user, and Edge TPU classification of camera frames (25.0 fps) were verified.
 
-    The steps from `install-emmc.sh` onward were not rerun with this last rootfs, and `backup-emmc.sh` was not rerun.
+    - `install-emmc.sh` was then run from that SD card to rewrite the eMMC rootfs, and the board was booted from eMMC. `restore-home.sh` mounted the `/home` SD card; after a reboot, the `/home` mount, `running`, classification and detection (Scarlet Macaw 0.78516, tie 0.840 / person 0.805), camera capture, and Edge TPU classification of camera frames (25.0 fps) were verified.
+
+    `backup-emmc.sh` was not rerun.
 
 ## Prerequisites
 

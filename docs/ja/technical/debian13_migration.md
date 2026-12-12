@@ -41,7 +41,9 @@ python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
 
     - カメラ対応（`v4l-utils`、`video` グループ、カーネルのカメラ用モジュール）を足したあと、同じ方法で Mendel を試験用 SD から起動し、無改変の `prepare-rootfs.sh` を実行。その rootfs を `write-sd.sh` で試験用 SD に書き込んで起動し、`running`、Wi-Fi、`/dev/apex_0`、分類（Scarlet Macaw 0.78516、2.9 ms）、`mendel` ユーザーでのカメラ撮影と、カメラ映像の Edge TPU 分類（25.0 fps）を確認。
 
-    この最後の rootfs では `install-emmc.sh` 以降の手順を再実行していません。`backup-emmc.sh` も再実行していません。
+    - 続けて、その SD から `install-emmc.sh` を実行して eMMC の rootfs を書き直し、eMMC から起動。`restore-home.sh` で `/home` 用 SD をマウントし、再起動後に `/home` のマウント、`running`、分類・検出（Scarlet Macaw 0.78516、tie 0.840 / person 0.805）、カメラ撮影とカメラ映像の Edge TPU 分類（25.0 fps）を確認。
+
+    `backup-emmc.sh` は再実行していません。
 
 ## 前提
 
