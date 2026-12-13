@@ -41,7 +41,7 @@ chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-instal
   systemd-sysv systemd-timesyncd udev e2fsprogs openssh-server network-manager wpasupplicant \
   avahi-daemon dnsmasq python3 python3-venv python3-requests python3-netifaces sudo kmod iproute2 ca-certificates rsync \
   libusb-1.0-0 git vim less patch v4l-utils \
-  libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube
+  libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube weston seatd
 chroot "$root" useradd -m -u 1000 -s /bin/bash -G sudo,plugdev,netdev,video mendel
 chroot "$root" usermod -p "$(getent shadow mendel | cut -d: -f2)" mendel
 chroot "$root" groupadd -f apex
@@ -80,7 +80,45 @@ chroot "$root" /usr/bin/python3 -m venv "$venv"
 chroot "$root" /bin/bash -c "$venv/bin/python -m pip install --no-cache-dir /tmp/edgetpu-dist/pycoral-*.whl Pillow opencv-python-headless && $venv/bin/python -c 'import numpy, PIL.Image, cv2, ai_edge_litert, pycoral.utils.edgetpu; print(\"PyCoral imports OK\")'"
 rm -r "$root/tmp/edgetpu-dist"
 chown -R 1000:1000 "$root$venv"
-chroot "$root" systemctl enable NetworkManager ssh avahi-daemon dnsmasq mdt-keymaster usb-gadget usb-gadget-getty-ttyGS0 serial-getty@ttymxc0.service systemd-timesyncd
+# Weston on the HDMI output, started at boot as mendel (seatd hands out the
+# display and input devices; mendel reaches it through the video group)
+cat > "$root/etc/systemd/system/weston.service" <<'WESTON_UNIT'
+[Unit]
+Description=Weston Wayland compositor on the HDMI output
+After=seatd.service systemd-user-sessions.service
+Wants=seatd.service
+# The display driver is a module; keep retrying until its card shows up.
+StartLimitIntervalSec=0
+
+[Service]
+User=mendel
+Environment=LIBSEAT_BACKEND=seatd XDG_RUNTIME_DIR=/run/weston
+RuntimeDirectory=weston
+RuntimeDirectoryMode=0700
+# The DRM card number of the display controller is not fixed (the GPU is a
+# separate card), so look it up by its platform path.
+ExecStart=/bin/sh -c 'exec weston --backend=drm --drm-device="$(basename "$(readlink -f /dev/dri/by-path/platform-32e00000.display-controller-card)")"'
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical.target
+WESTON_UNIT
+install -d "$root/etc/xdg/weston"
+cat > "$root/etc/xdg/weston/weston.ini" <<'WESTON_INI'
+[core]
+# Keep running when no monitor is connected and enable the output on hotplug.
+require-outputs=none
+WESTON_INI
+cat > "$root/etc/profile.d/weston.sh" <<'WESTON_PROFILE'
+# Let shells of the user that runs weston.service reach the compositor.
+if [ -S /run/weston/wayland-1 ] && [ -O /run/weston ]; then
+  : "${XDG_RUNTIME_DIR:=/run/weston}"
+  : "${WAYLAND_DISPLAY:=/run/weston/wayland-1}"
+  export XDG_RUNTIME_DIR WAYLAND_DISPLAY
+fi
+WESTON_PROFILE
+chroot "$root" systemctl enable NetworkManager ssh avahi-daemon dnsmasq mdt-keymaster usb-gadget usb-gadget-getty-ttyGS0 serial-getty@ttymxc0.service systemd-timesyncd seatd weston
 rm -f "$root/.dockerenv" "$root/usr/sbin/policy-rc.d"
 : > "$root/etc/machine-id"
 echo "Rootfs prepared: $root"
