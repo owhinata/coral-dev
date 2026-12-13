@@ -1101,12 +1101,12 @@
 <tr>
 <td><code>detect</code></td>
 <td>HDMI（Weston）</td>
-<td>推論 約 23.7 fps</td>
+<td>推論 約 17.5 fps（全画面）、約 19 fps（ウィンドウ）、約 22〜23 fps（表示なし）</td>
 </tr>
 <tr>
 <td><code>classify</code></td>
 <td>HDMI（Weston）</td>
-<td>推論 30 fps</td>
+<td>推論 約 25 fps（全画面）、30 fps（表示なし）</td>
 </tr>
 <tr>
 <td><code>detect_server</code></td>
@@ -1120,7 +1120,7 @@
 </tr>
 </tbody>
 </table>
-<p>配信が 30 fps に届かないのは、i.MX 8M Quad にハードウェアの H.264 エンコーダがなく、1280x960 を x264 でソフトウェアエンコードするためです。</p>
+<p>画面に表示すると推論が遅くなるのは、表示と推論用の縮小が同じ GPU を使うためです。配信が 30 fps に届かないのは、i.MX 8M Quad にハードウェアの H.264 エンコーダがなく、1280x960 を x264 でソフトウェアエンコードするためです。</p>
 <h2 id="_1">構成<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>上流のソースはリポジトリに含めず、固定したコミットを取得してパッチを当てます。</p>
 <table>

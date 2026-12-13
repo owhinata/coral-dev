@@ -1101,12 +1101,12 @@
 <tr>
 <td><code>detect</code></td>
 <td>HDMI (Weston)</td>
-<td>inference about 23.7 fps</td>
+<td>inference about 17.5 fps (full screen), about 19 fps (window), about 22-23 fps (no display)</td>
 </tr>
 <tr>
 <td><code>classify</code></td>
 <td>HDMI (Weston)</td>
-<td>inference 30 fps</td>
+<td>inference about 25 fps (full screen), 30 fps (no display)</td>
 </tr>
 <tr>
 <td><code>detect_server</code></td>
@@ -1120,7 +1120,7 @@
 </tr>
 </tbody>
 </table>
-<p>The stream does not reach 30 fps because the i.MX 8M Quad has no hardware H.264 encoder, so 1280x960 is encoded in software with x264.</p>
+<p>Inference is slower with the display on because the display and the scaling for inference share the GPU. The stream does not reach 30 fps because the i.MX 8M Quad has no hardware H.264 encoder, so 1280x960 is encoded in software with x264.</p>
 <h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">&para;</a></h2>
 <p>The upstream source is not kept in this repository; a pinned commit is fetched and patched.</p>
 <table>
