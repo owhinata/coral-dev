@@ -1042,6 +1042,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#gpu-and-hdmi-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GPU and HDMI output
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#reboot-hangs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1274,9 +1285,19 @@ The Mendel Linux 5.3 (Eagle) rootfs and U-Boot are kept as they are; only the ke
 <td>OK (via WDOG, patch required)</td>
 </tr>
 <tr>
-<td>GPU / VPU / HDMI</td>
+<td>GPU (GC7000)</td>
 <td>OK</td>
-<td>Not supported yet (Weston fails)</td>
+<td>OK (etnaviv + Mesa, OpenGL ES 2.0; <code>kmscube</code> at 1920x1080 runs at 60 fps; patch required)</td>
+</tr>
+<tr>
+<td>HDMI output</td>
+<td>OK</td>
+<td>OK (1920x1080 / 1280x720; 720x480 flickers; patch required)</td>
+</tr>
+<tr>
+<td>VPU</td>
+<td>OK</td>
+<td>Not supported yet</td>
 </tr>
 </tbody>
 </table>
@@ -1490,6 +1511,32 @@ Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and 
 <li>Copying one 1280x960 frame (2.46 MB) out of a capture buffer takes 18.8 ms (131 MB/s). Ordinary memory of the same size takes 1.2 ms (1980 MB/s).</li>
 </ul>
 <p>The capture buffers are DMA memory, which arm64 maps into user space as non-cacheable (<code>MT_NORMAL_NC</code>). Reading from it is slow, and copy plus write takes longer than one frame period (33 ms), so the driver runs out of free buffers and skips frames. A single copy per frame keeps up with 30 fps (an OpenCV loop that takes raw frames runs at 30.0 fps), but avoid reading the buffer repeatedly: copy the frame to ordinary memory first, then process it. For short recordings, more buffers prevent the loss.</p>
+<h3 id="gpu-and-hdmi-output">GPU and HDMI output<a class="headerlink" href="#gpu-and-hdmi-output" title="Permanent link">&para;</a></h3>
+<p><strong>HDMI</strong>: on the i.MX 8M Quad, HDMI goes from the DCSS display controller through the Cadence MHDP8501 bridge to the HDMI connector. v7.3 has the DCSS driver but neither the MHDP8501 nor the HDMI PHY driver. We carry the <a href="https://lore.kernel.org/all/20260519-dcss-hdmi-upstreaming-v23-0-5615524a9c63@oss.nxp.com/">v23 series</a> (May 2026) that NXP is upstreaming (<code>patches/0010</code>–<code>0016</code>; of its eight patches, the one for another board is left out).</p>
+<ul>
+<li>The device tree patch (<code>0016</code>) does not apply to v7.3 as posted, so it is re-applied by adding the <code>port</code> to the existing <code>dcss</code> node.</li>
+<li>v7.3 replaced the bridge <code>atomic_reset</code> hook with <code>atomic_create_state</code>, so the driver is adjusted in one place (<code>0017</code>).</li>
+<li>The board enables <code>dcss</code> and <code>mhdp</code> and adds an <code>hdmi-connector</code> (<code>0019</code>).</li>
+<li>The MHDP8501 firmware is part of the boot image (<code>u-boot.imx</code>) and is started by the boot ROM. The kernel does not load it (check with <code>/sys/kernel/debug/32c00000.bridge/firmware_version</code>).</li>
+</ul>
+<p><strong>GPU supply</strong>: etnaviv had always detected the GPU, but the board locked up on the first rendering (no kernel message, serial console dead). BUCK3, the GPU supply, had no consumer, so the regulator core switched it off as unused 30 s after boot (<code>buck3: disabling</code>). BUCK3 is now the <code>power-supply</code> of the GPU power domain <code>pgc_gpu</code> (<code>0019</code>), so it is on only while the GPU is in use.</p>
+<p><strong>Monitor switched off</strong>: a monitor that is switched off still signals a connection (HPD) but does not answer EDID requests. The text console would then be created with a fallback mode (720x480). The fbdev console cannot grow its framebuffer afterwards, so it stays at 720x480 after the monitor is switched on, and on this board 720x480 (27 MHz pixel clock) flickers. The driver therefore reports the monitor as connected only once the EDID can be read, and retries every two seconds (<code>0018</code>). As a side effect, displays that provide no EDID get no output.</p>
+<p><strong>User space</strong>: Mesa is required. <code>prepare-rootfs.sh</code> installs <code>libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube</code> and adds <code>mendel</code> to the <code>render</code> group. On an existing board run:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>sudo<span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--no-install-recommends<span class="w"> </span>libegl1<span class="w"> </span>libgles2<span class="w"> </span>libgl1-mesa-dri<span class="w"> </span>libgbm1<span class="w"> </span>kmscube
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>sudo<span class="w"> </span>usermod<span class="w"> </span>-aG<span class="w"> </span>render<span class="w"> </span>mendel
+</code></pre></div>
+<p>Use <code>kmscube</code> to check. HDMI is <code>card1</code> (<code>imx-dcss</code>) and the GPU is <code>card0</code> (<code>etnaviv</code>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>kmscube<span class="w"> </span>-D<span class="w"> </span>/dev/dri/card1<span class="w">              </span><span class="c1"># spinning cube, Ctrl-C to quit</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>kmscube<span class="w"> </span>-D<span class="w"> </span>/dev/dri/card1<span class="w"> </span>-v<span class="w"> </span>1280x720<span class="w">  </span><span class="c1"># pick a mode</span>
+</code></pre></div>
+<p><code>kmscube</code> quits as soon as its standard input is readable, so when it is run as a command over SSH keep the input open, for example <code>tail -f /dev/null | kmscube ...</code>.</p>
+<p>Checked:</p>
+<ul>
+<li>Console at 1920x1080 60 Hz; <code>kmscube</code> at 60.0 fps (renderer <code>Vivante GC7000 rev 6214</code>, OpenGL ES 2.0)</li>
+<li>1280x720 is fine, 720x480 flickers (also when the EDID was read correctly)</li>
+<li>Unplugging and replugging the cable, connecting a monitor after booting without one, and switching the monitor on after booting with it off all end up at 1920x1080</li>
+</ul>
+<p>Not checked: compositors such as Weston, HDMI audio, CEC, modes above 1920x1080, DisplayPort.</p>
 <h3 id="reboot-hangs">Reboot hangs<a class="headerlink" href="#reboot-hangs" title="Permanent link">&para;</a></h3>
 <p>Mainline stops right after <code>reboot: Restarting system</code> because PSCI SYSTEM_RESET never returns.
 The Mendel kernel also uses PSCI, but there imx2-wdt is still running at shutdown (<code>Device shutdown: Expect reboot!</code>) and the WDOG resets the board one second later, which hides the problem.
@@ -1498,7 +1545,9 @@ The imx2-wdt restart handler priority was raised to 192, above PSCI (129), so th
 <p>HS400 tuning succeeds or fails depending on the boot (<code>mmc_select_hs400 failed, error -84</code>); on failure the rootfs is never found and boot stalls in <code>rootwait</code>. <code>usdhc1</code> carries <code>no-mmc-hs400</code> to pin HS200.</p>
 <h2 id="open-issues">Open Issues<a class="headerlink" href="#open-issues" title="Permanent link">&para;</a></h2>
 <ul>
-<li>GPU (etnaviv), VPU and HDMI output (Weston)</li>
+<li>VPU, HDMI audio, compositors such as Weston</li>
+<li>HDMI 720x480 (27 MHz) output flickers</li>
+<li>The MHDP8501 / HDMI PHY drivers are patches under review upstream (v23); replace them once merged</li>
 <li>snvs RTC probe failure (-110)</li>
 <li>eMMC HS400</li>
 <li>Upstream-ready form of <code>fsl,refclk-pad-mode</code>, the PTN5150 port-mode setting and the WDOG priority change</li>
