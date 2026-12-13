@@ -231,7 +231,7 @@ kmscube -D /dev/dri/card1 -v 1280x720  # 解像度を指定
 | ファイル | 内容 |
 |---|---|
 | `/etc/systemd/system/weston.service` | `mendel` で `weston --backend=drm` を起動。画面と入力機器は seatd 経由で取得（`LIBSEAT_BACKEND=seatd`）。DRM のカード番号は固定でないため、`/dev/dri/by-path/platform-32e00000.display-controller-card` から求める |
-| `/etc/xdg/weston/weston.ini` | `require-outputs=none`。モニターがなくても起動したままにし、接続されたら出力を有効にする |
+| `/etc/xdg/weston/weston.ini` | `require-outputs=none`: モニターがなくても起動したままにし、接続されたら出力を有効にする。`idle-time=0`: 画面を消さない。既定では無操作が 300 秒続くと出力を止め、信号がなくなったモニターが数秒おきにホットプラグを繰り返して、キーかマウスを操作するまで何も映らなくなる |
 | `/etc/profile.d/weston.sh` | ログインシェルで `XDG_RUNTIME_DIR=/run/weston` と `WAYLAND_DISPLAY` を設定 |
 
 この環境では SSH ログイン時に `XDG_RUNTIME_DIR` が作られないため、サービスが `/run/weston` を用意します。SSH から Wayland のアプリを起動する例:

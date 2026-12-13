@@ -114,6 +114,10 @@ cat > "$root/etc/xdg/weston/weston.ini" <<'WESTON_INI'
 [core]
 # Keep running when no monitor is connected and enable the output on hotplug.
 require-outputs=none
+# Never blank the screen. After the default 300 s without input Weston turns
+# the output off, and a monitor without a signal then toggles hot-plug every
+# few seconds, so nothing is shown until a key or the mouse is used.
+idle-time=0
 WESTON_INI
 cat > "$root/etc/profile.d/weston.sh" <<'WESTON_PROFILE'
 # Let shells of the user that runs weston.service reach the compositor.
