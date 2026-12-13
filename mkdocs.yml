@@ -58,6 +58,7 @@ nav:
       - development/pycoral_benchmark.md
       - development/pycoral_examples.md
       - development/camera_detect_stream.md
+      - development/edgetpuvision.md
   - 技術情報:
       - technical/display_image.md
       - technical/linux_mainline_port.md
