@@ -180,6 +180,15 @@ v4l2-ctl -d /dev/video0 --stream-mmap --stream-count=30 --stream-to=/tmp/cam.raw
 
 The driver has only these three modes; others such as 640x480 are rejected (`pipeline start failed with -32`). The output is UYVY. A loop that captures 1280x960 with OpenCV (`cv2.VideoCapture('/dev/video0', cv2.CAP_V4L2)`) and classifies on the built-in Edge TPU ran at 25.7 fps (3.2 ms of inference per frame).
 
+Writing to a file with `v4l2-ctl --stream-to=<file>` loses frames in the 30 fps modes (13 to 14 out of 60). Neither the driver nor the sensor drops them; reading from the capture buffers is slow.
+
+- Without a file, or writing to `/dev/null`, 600 consecutive frames arrive with no gap in the sequence numbers.
+- Frames are lost the same way on tmpfs and on the SD card, so storage speed is not the cause.
+- The loss starts once the buffers are used up. With the default 4 buffers, about one frame in 4.5 is lost from around frame 10; with 8 buffers it starts at frame 27; with 16 (`--stream-mmap=16`) none of 60 frames is lost.
+- Copying one 1280x960 frame (2.46 MB) out of a capture buffer takes 18.8 ms (131 MB/s). Ordinary memory of the same size takes 1.2 ms (1980 MB/s).
+
+The capture buffers are DMA memory, which arm64 maps into user space as non-cacheable (`MT_NORMAL_NC`). Reading from it is slow, and copy plus write takes longer than one frame period (33 ms), so the driver runs out of free buffers and skips frames. A single copy per frame keeps up with 30 fps (an OpenCV loop that takes raw frames runs at 30.0 fps), but avoid reading the buffer repeatedly: copy the frame to ordinary memory first, then process it. For short recordings, more buffers prevent the loss.
+
 ### Reboot hangs
 
 Mainline stops right after `reboot: Restarting system` because PSCI SYSTEM_RESET never returns.
