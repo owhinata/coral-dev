@@ -1,0 +1,914 @@
+From 4996a9a49148b8c6a39dbebb08b8ecbb89bd5484 Mon Sep 17 00:00:00 2001
+From: coral-dev <coral-dev@localhost>
+Date: Sun, 13 Dec 2026 19:01:38 +0900
+Subject: [PATCH] Port to Debian 13 (GStreamer 1.26, Python 3.13, Mesa GLES 2,
+ Weston)
+
+- glbox: GstVideo.VideoInfo.from_caps() was removed.
+- collections.Sequence moved to collections.abc.
+- Read the inference frames as RGBA (etnaviv can only read back RGBA) and
+  drop the alpha channel on the CPU.
+- Capture with io-mode=dmabuf so that glupload imports the buffers.
+- Replace glsvgoverlaysink (GLES 3, PyGObject internals) with
+  overlaycomposition + glimagesink; the SVG is rendered with Rsvg/cairo.
+- Embed glimagesink in a Gtk window for the full screen mode and share one
+  GstGLDisplay between all GL elements.
+- Use a GLib main loop; Gtk is only loaded when a display is used.
+- Copy the H.264 buffers before queueing them for the clients.
+- Make the server exit reliably on SIGINT/SIGTERM.
+- Regenerate messages_pb2.py with protoc 3.21.
+- Default --source to the OV5645 format (UYVY 1280x960).
+---
+ edgetpuvision/apps.py                         |  13 +-
+ edgetpuvision/gst.py                          |   4 +-
+ edgetpuvision/gstreamer.py                    | 245 ++++++++----
+ edgetpuvision/pipelines.py                    |  20 +-
+ edgetpuvision/streaming/proto/messages_pb2.py | 366 ++----------------
+ edgetpuvision/svg.py                          |   2 +-
+ plugins/python/glbox.py                       |   7 +-
+ 7 files changed, 226 insertions(+), 431 deletions(-)
+
+diff --git a/edgetpuvision/apps.py b/edgetpuvision/apps.py
+index bef82e7..70bbff6 100644
+--- a/edgetpuvision/apps.py
++++ b/edgetpuvision/apps.py
+@@ -15,6 +15,7 @@
+ import argparse
+ import logging
+ import signal
++import threading
+ 
+ from .camera import make_camera
+ from .gstreamer import Display, run_gen
+@@ -30,7 +31,7 @@ def run_server(add_render_gen_args, render_gen):
+     parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+     parser.add_argument('--source',
+                         help='/dev/videoN:FMT:WxH:N/D or .mp4 file or image file',
+-                        default='/dev/video0:YUY2:640x480:30/1')
++                        default='/dev/video0:UYVY:1280x960:30/1')
+     parser.add_argument('--bitrate', type=int, default=1000000,
+                         help='Video streaming bitrate (bit/s)')
+     parser.add_argument('--loop', default=False, action='store_true',
+@@ -49,14 +50,20 @@ def run_server(add_render_gen_args, render_gen):
+             server.send_overlay(overlay if overlay else EMPTY_SVG)
+ 
+         camera.render_overlay = render_overlay
+-        signal.pause()
++        # signal.pause() only returns when the signal lands on the main thread,
++        # which is not guaranteed with the GStreamer threads around; poll instead.
++        done = threading.Event()
++        for signum in (signal.SIGINT, signal.SIGTERM):
++            signal.signal(signum, lambda *_: done.set())
++        while not done.wait(0.5):
++            pass
+ 
+ 
+ def run_app(add_render_gen_args, render_gen):
+     parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+     parser.add_argument('--source',
+                         help='/dev/videoN:FMT:WxH:N/D or .mp4 file or image file',
+-                        default='/dev/video0:YUY2:1280x720:30/1')
++                        default='/dev/video0:UYVY:1280x960:30/1')
+     parser.add_argument('--loop',  default=False, action='store_true',
+                         help='Loop input video file')
+     parser.add_argument('--displaymode', type=Display, choices=Display, default=Display.FULLSCREEN,
+diff --git a/edgetpuvision/gst.py b/edgetpuvision/gst.py
+index ffbedc2..e9ba1a7 100644
+--- a/edgetpuvision/gst.py
++++ b/edgetpuvision/gst.py
+@@ -12,7 +12,7 @@
+ # See the License for the specific language governing permissions and
+ # limitations under the License.
+ 
+-import collections
++import collections.abc
+ import itertools
+ import re
+ 
+@@ -112,7 +112,7 @@ class Tee(Element):
+         super().__init__('tee', params)
+ 
+ def describe0(arg):
+-    if isinstance(arg, collections.Sequence):
++    if isinstance(arg, collections.abc.Sequence):
+         return ' ! '.join(describe0(x) for x in arg)
+     else:
+         return str(arg)
+diff --git a/edgetpuvision/gstreamer.py b/edgetpuvision/gstreamer.py
+index afed6ea..93f8c86 100644
+--- a/edgetpuvision/gstreamer.py
++++ b/edgetpuvision/gstreamer.py
+@@ -14,6 +14,7 @@
+ 
+ import collections
+ import contextlib
++import ctypes
+ import enum
+ import fcntl
+ import functools
+@@ -29,7 +30,6 @@ import time
+ import numpy as np
+ 
+ import gi
+-gi.require_version('Gtk', '3.0')
+ gi.require_version('GLib', '2.0')
+ gi.require_version('GObject', '2.0')
+ gi.require_version('Gst', '1.0')
+@@ -37,11 +37,13 @@ gi.require_version('GstBase', '1.0')
+ gi.require_version('GstGL', '1.0')
+ gi.require_version('GstPbutils', '1.0')
+ gi.require_version('GstVideo', '1.0')
+-from gi.repository import GLib, GObject, Gst, GstBase, GstGL, GstVideo, Gtk
++gi.require_version('Rsvg', '2.0')
++from gi.repository import GLib, GObject, Gst, GstBase, GstGL, GstVideo, Rsvg
++
++import cairo
+ 
+ GObject.threads_init()
+ Gst.init([])
+-Gtk.init([])
+ 
+ from gi.repository import GstPbutils  # Must be called after Gst.init().
+ 
+@@ -49,6 +51,10 @@ from PIL import Image
+ 
+ from .pipelines import *
+ 
++# A plain GLib main loop: no toolkit window is needed any more, and Gtk must
++# not talk to the Wayland display from the streaming server's worker thread.
++_main_loop = GLib.MainLoop()
++
+ COMMAND_SAVE_FRAME = ' '
+ COMMAND_PRINT_INFO = 'p'
+ COMMAND_QUIT       = 'q'
+@@ -147,9 +153,10 @@ def make_layout(inference_size, render_size):
+                   inference_size=inference_size, render_size=render_size)
+ 
+ def caps_size(caps):
+-    structure = caps.get_structure(0)
+-    return Size(structure.get_value('width'),
+-                structure.get_value('height'))
++    # PyGObject >= 3.50 only hands out the structure inside a 'with' block.
++    with caps.get_structure(0) as structure:
++        return Size(structure.get_value('width'),
++                    structure.get_value('height'))
+ 
+ def get_video_info(filename):
+     uri = pathlib.Path(filename).absolute().as_uri()
+@@ -183,7 +190,8 @@ def pull_sample(sink):
+ def new_sample_callback(process):
+     def callback(sink, pipeline):
+         with pull_sample(sink) as (sample, data):
+-            process(data, caps_size(sample.get_caps()))
++            # Copy: the mapping is released as soon as this callback returns.
++            process(bytes(data), caps_size(sample.get_caps()))
+         return Gst.FlowReturn.OK
+     return callback
+ 
+@@ -193,23 +201,154 @@ def on_bus_message(bus, message, pipeline, loop):
+         if loop and seek_element:
+             flags = Gst.SeekFlags.FLUSH | Gst.SeekFlags.KEY_UNIT
+             if not seek_element.seek_simple(Gst.Format.TIME, flags, 0):
+-                Gtk.main_quit()
++                quit()
+         else:
+-            Gtk.main_quit()
++            quit()
+     elif message.type == Gst.MessageType.WARNING:
+         err, debug = message.parse_warning()
+         sys.stderr.write('Warning: %s: %s\n' % (err, debug))
+     elif message.type == Gst.MessageType.ERROR:
+         err, debug = message.parse_error()
+         sys.stderr.write('Error: %s: %s\n' % (err, debug))
+-        Gtk.main_quit()
++        quit()
++
++def rgba_to_rgb(data):
++    """Drops the alpha channel of the RGBA frame from the inference appsink."""
++    return np.frombuffer(data, dtype=np.uint8).reshape(-1, 4)[:, :3].tobytes()
++
++class OverlayRenderer:
++    """Draws SVG overlays for the 'overlay' (overlaycomposition) element.
++
++    Rendering runs in its own thread and only the latest overlay is kept, so a
++    slow render never holds up inference or the video.
++    """
++
++    def __init__(self, element, size, render_size):
++        self._size = size
++        self._render_size = render_size
++        self._surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, size.width, size.height)
++        self._composition = None
++        self._cond = threading.Condition()
++        self._svg = None
++        self._running = True
++        self._thread = threading.Thread(target=self._run)
++        self._thread.start()
++        element.connect('draw', self._on_draw)
++
++    def set_svg(self, svg):
++        with self._cond:
++            self._svg = svg or ''
++            self._cond.notify()
++
++    def stop(self):
++        with self._cond:
++            self._running = False
++            self._cond.notify()
++        self._thread.join()
++
++    def _on_draw(self, element, sample):
++        # Called for every video frame: just hand out the latest overlay.
++        return self._composition
++
++    def _render(self, svg):
++        if not svg:
++            return None
++        ctx = cairo.Context(self._surface)
++        ctx.set_operator(cairo.OPERATOR_SOURCE)
++        ctx.set_source_rgba(0, 0, 0, 0)
++        ctx.paint()
++        ctx.set_operator(cairo.OPERATOR_OVER)
++        handle = Rsvg.Handle.new_from_data(svg.encode())
++        viewport = Rsvg.Rectangle()
++        viewport.x, viewport.y = 0, 0
++        viewport.width, viewport.height = self._size
++        handle.render_document(ctx, viewport)
++        self._surface.flush()
++
++        # Cairo's ARGB32 is premultiplied BGRA in memory.
++        buf = Gst.Buffer.new_wrapped(bytes(self._surface.get_data()))
++        GstVideo.buffer_add_video_meta(buf, GstVideo.VideoFrameFlags.NONE,
++                                       GstVideo.VideoFormat.BGRA, *self._size)
++        rect = GstVideo.VideoOverlayRectangle.new_raw(buf, 0, 0, *self._render_size,
++                GstVideo.VideoOverlayFormatFlags.PREMULTIPLIED_ALPHA)
++        return GstVideo.VideoOverlayComposition.new(rect)
++
++    def _run(self):
++        while True:
++            with self._cond:
++                while self._svg is None and self._running:
++                    self._cond.wait()
++                if not self._running:
++                    return
++                svg, self._svg = self._svg, None
++            try:
++                self._composition = self._render(svg)
++            except Exception as e:  # Keep the video running without an overlay.
++                sys.stderr.write('Overlay error: %s\n' % e)
++
++def embed_in_window(pipeline, layout, display):
++    """Shows the 'glsink' video inside a Gtk window (full screen if requested).
++
++    glimagesink has no full screen mode of its own on Wayland, so it renders
++    into a sub-surface of a Gtk window instead. Gtk is only loaded here, in
++    the main thread, so the headless and streaming modes never touch it.
++    """
++    gi.require_version('Gdk', '3.0')
++    gi.require_version('GstGLWayland', '1.0')
++    gi.require_version('Gtk', '3.0')
++    from gi.repository import Gdk, GstGLWayland, Gtk
++    Gtk.init([])
++
++    libgdk = ctypes.CDLL('libgdk-3.so.0')
++    libgdk.gdk_wayland_window_get_wl_surface.restype = ctypes.c_void_p
++    libgdk.gdk_wayland_window_get_wl_surface.argtypes = [ctypes.c_void_p]
++    libgdk.gdk_wayland_display_get_wl_display.restype = ctypes.c_void_p
++    libgdk.gdk_wayland_display_get_wl_display.argtypes = [ctypes.c_void_p]
++
++    window = Gtk.Window(type=Gtk.WindowType.TOPLEVEL)
++    window.set_title(WINDOW_TITLE)
++    window.set_default_size(layout.render_size.width, layout.render_size.height)
++    if display is Display.FULLSCREEN:
++        window.fullscreen()
++    drawing_area = Gtk.DrawingArea()
++    window.add(drawing_area)
++    drawing_area.realize()
++
++    glsink = pipeline.get_by_name('glsink')
++    # hash() of a GObject wrapper is the address of the underlying C object.
++    glsink.set_window_handle(
++        libgdk.gdk_wayland_window_get_wl_surface(hash(drawing_area.get_window())))
++    # All GL elements must share one GstGLDisplay built on Gtk's Wayland
++    # connection; otherwise each would open its own and textures could not be
++    # passed between them.
++    gl_display = GstGLWayland.GLDisplayWayland.new_with_display(
++        libgdk.gdk_wayland_display_get_wl_display(hash(Gdk.Display.get_default())))
++    context = Gst.Context.new(GstGL.GL_DISPLAY_CONTEXT_TYPE, True)
++    GstGL.context_set_gl_display(context, gl_display)
++    pipeline.set_context(context)
++
++    def on_configure(widget, event):
++        allocation = widget.get_allocation()
++        glsink.set_render_rectangle(allocation.x, allocation.y,
++                                    allocation.width, allocation.height)
++        return False
++    drawing_area.connect('configure-event', on_configure)
++
++    # The sub-surface only shows up when the parent surface is committed.
++    def on_frame(pad, info):
++        GLib.idle_add(lambda: drawing_area.queue_draw() and False)
++        return Gst.PadProbeReturn.OK
++    glsink.get_static_pad('sink').add_probe(Gst.PadProbeType.BUFFER, on_frame)
++
++    window.connect('delete-event', lambda *_: quit())
++    window.show_all()
++
++    return window
+ 
+ def on_sink_eos(sink, pipeline):
+-    overlay = pipeline.get_by_name('overlay')
+-    if overlay:
+-        overlay.set_eos()
++    pass  # Nothing to flush: the overlay travels with the video frames.
+ 
+-def on_new_sample(sink, pipeline, render_overlay, layout, images, get_command):
++def on_new_sample(sink, pipeline, render_overlay, layout, images, get_command, overlay_renderer=None):
+     with pull_sample(sink) as (sample, data):
+         custom_command = None
+         save_frame = False
+@@ -222,15 +361,15 @@ def on_new_sample(sink, pipeline, render_overlay, layout, images, get_command):
+             print('Render size: %d x %d' % layout.render_size)
+             print('Inference size: %d x %d' % layout.inference_size)
+         elif  command == COMMAND_QUIT:
+-            Gtk.main_quit()
++            quit()
+         else:
+             custom_command = command
+ 
++        data = rgba_to_rgb(data)
+         svg = render_overlay(np.frombuffer(data, dtype=np.uint8),
+                              command=custom_command)
+-        glsink = pipeline.get_by_name('glsink')
+-        if glsink:
+-            glsink.set_property('svg', svg)
++        if overlay_renderer:
++            overlay_renderer.set_svg(svg)
+ 
+         if save_frame:
+             images.put((data, layout.inference_size, svg))
+@@ -291,7 +430,7 @@ def file_pipline(is_image, filename, layout, display):
+             return video_display_pipeline(filename, layout)
+ 
+ def quit():
+-    Gtk.main_quit()
++    _main_loop.quit()
+ 
+ def run_pipeline(pipeline, layout, loop, render_overlay, display, handle_sigint=True, signals=None):
+     # Create pipeline
+@@ -304,59 +443,14 @@ def run_pipeline(pipeline, layout, loop, render_overlay, display, handle_sigint=
+     bus.add_signal_watch()
+     bus.connect('message', on_bus_message, pipeline, loop)
+ 
++    window = None
+     if display is not Display.NONE:
+-        # Needed to commit the wayland sub-surface.
+-        def on_gl_draw(sink, widget):
+-            widget.queue_draw()
+-
+-        # Needed to account for window chrome etc.
+-        def on_widget_configure(widget, event, glsink):
+-            allocation = widget.get_allocation()
+-            glsink.set_render_rectangle(allocation.x, allocation.y,
+-                    allocation.width, allocation.height)
+-            return False
+-
+-        window = Gtk.Window(Gtk.WindowType.TOPLEVEL)
+-        window.set_title(WINDOW_TITLE)
+-        window.set_default_size(layout.render_size.width, layout.render_size.height)
+-        if display is Display.FULLSCREEN:
+-            window.fullscreen()
+-
+-        drawing_area = Gtk.DrawingArea()
+-        window.add(drawing_area)
+-        drawing_area.realize()
+-
+-        glsink = pipeline.get_by_name('glsink')
+-        glsink.connect('drawn', on_gl_draw, drawing_area)
+-
+-        # Wayland window handle.
+-        wl_handle = glsink.get_wayland_window_handle(drawing_area)
+-        glsink.set_window_handle(wl_handle)
+-
+-        # Wayland display context wrapped as a GStreamer context.
+-        wl_display = glsink.get_default_wayland_display_context()
+-        glsink.set_context(wl_display)
+-
+-        drawing_area.connect('configure-event', on_widget_configure, glsink)
+-        window.connect('delete-event', Gtk.main_quit)
+-        window.show_all()
+-
+-        # The appsink pipeline branch must use the same GL display as the screen
+-        # rendering so they get the same GL context. This isn't automatically handled
+-        # by GStreamer as we're the ones setting an external display handle.
+-        def on_bus_message_sync(bus, message, glsink):
+-            if message.type == Gst.MessageType.NEED_CONTEXT:
+-                _, context_type = message.parse_context_type()
+-                if context_type == GstGL.GL_DISPLAY_CONTEXT_TYPE:
+-                    sinkelement = glsink.get_by_interface(GstVideo.VideoOverlay)
+-                    gl_context = sinkelement.get_property('context')
+-                    if gl_context:
+-                        display_context = Gst.Context.new(GstGL.GL_DISPLAY_CONTEXT_TYPE, True)
+-                        GstGL.context_set_gl_display(display_context, gl_context.get_display())
+-                        message.src.set_context(display_context)
+-            return Gst.BusSyncReply.PASS
+-
+-        bus.set_sync_handler(on_bus_message_sync, glsink)
++        window = embed_in_window(pipeline, layout, display)
++
++    overlay_renderer = None
++    overlay = pipeline.get_by_name('overlay')
++    if overlay:
++        overlay_renderer = OverlayRenderer(overlay, overlay_size(layout), layout.render_size)
+ 
+     with Worker(save_frame) as images, Commands() as get_command:
+         signals = {'appsink':
+@@ -364,7 +458,8 @@ def run_pipeline(pipeline, layout, loop, render_overlay, display, handle_sigint=
+                 render_overlay=functools.partial(render_overlay, layout=layout),
+                 layout=layout,
+                 images=images,
+-                get_command=get_command),
++                get_command=get_command,
++                overlay_renderer=overlay_renderer),
+              'eos' : on_sink_eos},
+             **(signals or {})
+         }
+@@ -377,15 +472,17 @@ def run_pipeline(pipeline, layout, loop, render_overlay, display, handle_sigint=
+ 
+         # Handle signals.
+         if handle_sigint:
+-            GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, Gtk.main_quit)
++            GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, quit)
+ 
+         # Run pipeline.
+         pipeline.set_state(Gst.State.PLAYING)
+         try:
+-            Gtk.main()
++            _main_loop.run()
+         except KeyboardInterrupt:
+             pass
+         finally:
++            if overlay_renderer:
++                overlay_renderer.stop()
+             pipeline.set_state(Gst.State.NULL)
+ 
+         # Process all pending MainContext operations.
+diff --git a/edgetpuvision/pipelines.py b/edgetpuvision/pipelines.py
+index 95eaa50..3a0bdc3 100644
+--- a/edgetpuvision/pipelines.py
++++ b/edgetpuvision/pipelines.py
+@@ -22,13 +22,25 @@ def decoded_file_src(filename):
+ 
+ def v4l2_src(fmt):
+     return [
+-        Source('v4l2', device=fmt.device),
++        # DMABUF lets glupload import the capture buffers without a CPU copy.
++        Source('v4l2', device=fmt.device, io_mode='dmabuf'),
+         Caps('video/x-raw', format=fmt.pixel, width=fmt.size.width, height=fmt.size.height,
+              framerate='%d/%d' % fmt.framerate),
+     ]
+ 
++# The display path uses stock GStreamer elements only: gstreamer.OverlayRenderer
++# draws the SVG overlay and hands it to 'overlaycomposition', which attaches it
++# to the video frames; glimagesink then blends it on the GPU. (The original
++# glsvgoverlaysink needs GLES 3 and relies on PyGObject internals that no
++# longer hold.)
++OVERLAY_SCALE = 2  # The overlay is drawn at 1/OVERLAY_SCALE of the video size.
++
++def overlay_size(layout):
++    return Size(layout.render_size.width // OVERLAY_SCALE,
++                layout.render_size.height // OVERLAY_SCALE)
++
+ def display_sink():
+-    return Sink('glsvgoverlay', name='glsink'),
++    return Filter('overlaycomposition', name='overlay'), Sink('glimage', name='glsink')
+ 
+ def h264_sink():
+     return Sink('app', name='h264sink', emit_signals=True, max_buffers=1, drop=False, sync=False)
+@@ -37,7 +49,9 @@ def inference_pipeline(layout, stillimage=False):
+     size = max_inner_size(layout.render_size, layout.inference_size)
+     return [
+         Filter('glfilterbin', filter='glbox'),
+-        Caps('video/x-raw', format='RGB', width=layout.inference_size.width, height=layout.inference_size.height),
++        # Mesa/etnaviv (GLES 2.0) can only read back RGBA; the alpha channel is
++        # dropped in gstreamer.rgba_to_rgb().
++        Caps('video/x-raw', format='RGBA', width=layout.inference_size.width, height=layout.inference_size.height),
+         Sink('app', name='appsink', emit_signals=True, max_buffers=1, drop=True, sync=False),
+     ]
+ 
+diff --git a/edgetpuvision/streaming/proto/messages_pb2.py b/edgetpuvision/streaming/proto/messages_pb2.py
+index a48ebb7..3950fee 100644
+--- a/edgetpuvision/streaming/proto/messages_pb2.py
++++ b/edgetpuvision/streaming/proto/messages_pb2.py
+@@ -1,13 +1,11 @@
++# -*- coding: utf-8 -*-
+ # Generated by the protocol buffer compiler.  DO NOT EDIT!
+ # source: messages.proto
+-
+-import sys
+-_b=sys.version_info[0]<3 and (lambda x:x) or (lambda x:x.encode('latin1'))
++"""Generated protocol buffer code."""
++from google.protobuf.internal import builder as _builder
+ from google.protobuf import descriptor as _descriptor
+-from google.protobuf import message as _message
+-from google.protobuf import reflection as _reflection
++from google.protobuf import descriptor_pool as _descriptor_pool
+ from google.protobuf import symbol_database as _symbol_database
+-from google.protobuf import descriptor_pb2
+ # @@protoc_insertion_point(imports)
+ 
+ _sym_db = _symbol_database.Default()
+@@ -15,343 +13,25 @@ _sym_db = _symbol_database.Default()
+ 
+ 
+ 
+-DESCRIPTOR = _descriptor.FileDescriptor(
+-  name='messages.proto',
+-  package='',
+-  syntax='proto3',
+-  serialized_pb=_b('\n\x0emessages.proto\"B\n\x0bServerBound\x12(\n\x0estream_control\x18\x01 \x01(\x0b\x32\x0e.StreamControlH\x00\x42\t\n\x07message\" \n\rStreamControl\x12\x0f\n\x07\x65nabled\x18\x01 \x01(\x08\"\x94\x01\n\x0b\x43lientBound\x12\x17\n\x05start\x18\x01 \x01(\x0b\x32\x06.StartH\x00\x12\x15\n\x04stop\x18\x02 \x01(\x0b\x32\x05.StopH\x00\x12\x17\n\x05video\x18\x03 \x01(\x0b\x32\x06.VideoH\x00\x12\x1b\n\x07overlay\x18\x04 \x01(\x0b\x32\x08.OverlayH\x00\x12\x14\n\x0ctimestamp_us\x18\n \x01(\x04\x42\t\n\x07message\"&\n\x05Start\x12\r\n\x05width\x18\x01 \x01(\r\x12\x0e\n\x06height\x18\x02 \x01(\r\"\x06\n\x04Stop\"\x15\n\x05Video\x12\x0c\n\x04\x64\x61ta\x18\x01 \x01(\x0c\"\x16\n\x07Overlay\x12\x0b\n\x03svg\x18\x01 \x01(\tb\x06proto3')
+-)
+-_sym_db.RegisterFileDescriptor(DESCRIPTOR)
+-
+-
+-
+-
+-_SERVERBOUND = _descriptor.Descriptor(
+-  name='ServerBound',
+-  full_name='ServerBound',
+-  filename=None,
+-  file=DESCRIPTOR,
+-  containing_type=None,
+-  fields=[
+-    _descriptor.FieldDescriptor(
+-      name='stream_control', full_name='ServerBound.stream_control', index=0,
+-      number=1, type=11, cpp_type=10, label=1,
+-      has_default_value=False, default_value=None,
+-      message_type=None, enum_type=None, containing_type=None,
+-      is_extension=False, extension_scope=None,
+-      options=None),
+-  ],
+-  extensions=[
+-  ],
+-  nested_types=[],
+-  enum_types=[
+-  ],
+-  options=None,
+-  is_extendable=False,
+-  syntax='proto3',
+-  extension_ranges=[],
+-  oneofs=[
+-    _descriptor.OneofDescriptor(
+-      name='message', full_name='ServerBound.message',
+-      index=0, containing_type=None, fields=[]),
+-  ],
+-  serialized_start=18,
+-  serialized_end=84,
+-)
+-
+-
+-_STREAMCONTROL = _descriptor.Descriptor(
+-  name='StreamControl',
+-  full_name='StreamControl',
+-  filename=None,
+-  file=DESCRIPTOR,
+-  containing_type=None,
+-  fields=[
+-    _descriptor.FieldDescriptor(
+-      name='enabled', full_name='StreamControl.enabled', index=0,
+-      number=1, type=8, cpp_type=7, label=1,
+-      has_default_value=False, default_value=False,
+-      message_type=None, enum_type=None, containing_type=None,
+-      is_extension=False, extension_scope=None,
+-      options=None),
+-  ],
+-  extensions=[
+-  ],
+-  nested_types=[],
+-  enum_types=[
+-  ],
+-  options=None,
+-  is_extendable=False,
+-  syntax='proto3',
+-  extension_ranges=[],
+-  oneofs=[
+-  ],
+-  serialized_start=86,
+-  serialized_end=118,
+-)
+-
+-
+-_CLIENTBOUND = _descriptor.Descriptor(
+-  name='ClientBound',
+-  full_name='ClientBound',
+-  filename=None,
+-  file=DESCRIPTOR,
+-  containing_type=None,
+-  fields=[
+-    _descriptor.FieldDescriptor(
+-      name='start', full_name='ClientBound.start', index=0,
+-      number=1, type=11, cpp_type=10, label=1,
+-      has_default_value=False, default_value=None,
+-      message_type=None, enum_type=None, containing_type=None,
+-      is_extension=False, extension_scope=None,
+-      options=None),
+-    _descriptor.FieldDescriptor(
+-      name='stop', full_name='ClientBound.stop', index=1,
+-      number=2, type=11, cpp_type=10, label=1,
+-      has_default_value=False, default_value=None,
+-      message_type=None, enum_type=None, containing_type=None,
+-      is_extension=False, extension_scope=None,
+-      options=None),
+-    _descriptor.FieldDescriptor(
+-      name='video', full_name='ClientBound.video', index=2,
+-      number=3, type=11, cpp_type=10, label=1,
+-      has_default_value=False, default_value=None,
+-      message_type=None, enum_type=None, containing_type=None,
+-      is_extension=False, extension_scope=None,
+-      options=None),
+-    _descriptor.FieldDescriptor(
+-      name='overlay', full_name='ClientBound.overlay', index=3,
+-      number=4, type=11, cpp_type=10, label=1,
+-      has_default_value=False, default_value=None,
+-      message_type=None, enum_type=None, containing_type=None,
+-      is_extension=False, extension_scope=None,
+-      options=None),
+-    _descriptor.FieldDescriptor(
+-      name='timestamp_us', full_name='ClientBound.timestamp_us', index=4,
+-      number=10, type=4, cpp_type=4, label=1,
+-      has_default_value=False, default_value=0,
+-      message_type=None, enum_type=None, containing_type=None,
+-      is_extension=False, extension_scope=None,
+-      options=None),
+-  ],
+-  extensions=[
+-  ],
+-  nested_types=[],
+-  enum_types=[
+-  ],
+-  options=None,
+-  is_extendable=False,
+-  syntax='proto3',
+-  extension_ranges=[],
+-  oneofs=[
+-    _descriptor.OneofDescriptor(
+-      name='message', full_name='ClientBound.message',
+-      index=0, containing_type=None, fields=[]),
+-  ],
+-  serialized_start=121,
+-  serialized_end=269,
+-)
+-
+-
+-_START = _descriptor.Descriptor(
+-  name='Start',
+-  full_name='Start',
+-  filename=None,
+-  file=DESCRIPTOR,
+-  containing_type=None,
+-  fields=[
+-    _descriptor.FieldDescriptor(
+-      name='width', full_name='Start.width', index=0,
+-      number=1, type=13, cpp_type=3, label=1,
+-      has_default_value=False, default_value=0,
+-      message_type=None, enum_type=None, containing_type=None,
+-      is_extension=False, extension_scope=None,
+-      options=None),
+-    _descriptor.FieldDescriptor(
+-      name='height', full_name='Start.height', index=1,
+-      number=2, type=13, cpp_type=3, label=1,
+-      has_default_value=False, default_value=0,
+-      message_type=None, enum_type=None, containing_type=None,
+-      is_extension=False, extension_scope=None,
+-      options=None),
+-  ],
+-  extensions=[
+-  ],
+-  nested_types=[],
+-  enum_types=[
+-  ],
+-  options=None,
+-  is_extendable=False,
+-  syntax='proto3',
+-  extension_ranges=[],
+-  oneofs=[
+-  ],
+-  serialized_start=271,
+-  serialized_end=309,
+-)
+-
+-
+-_STOP = _descriptor.Descriptor(
+-  name='Stop',
+-  full_name='Stop',
+-  filename=None,
+-  file=DESCRIPTOR,
+-  containing_type=None,
+-  fields=[
+-  ],
+-  extensions=[
+-  ],
+-  nested_types=[],
+-  enum_types=[
+-  ],
+-  options=None,
+-  is_extendable=False,
+-  syntax='proto3',
+-  extension_ranges=[],
+-  oneofs=[
+-  ],
+-  serialized_start=311,
+-  serialized_end=317,
+-)
+-
+-
+-_VIDEO = _descriptor.Descriptor(
+-  name='Video',
+-  full_name='Video',
+-  filename=None,
+-  file=DESCRIPTOR,
+-  containing_type=None,
+-  fields=[
+-    _descriptor.FieldDescriptor(
+-      name='data', full_name='Video.data', index=0,
+-      number=1, type=12, cpp_type=9, label=1,
+-      has_default_value=False, default_value=_b(""),
+-      message_type=None, enum_type=None, containing_type=None,
+-      is_extension=False, extension_scope=None,
+-      options=None),
+-  ],
+-  extensions=[
+-  ],
+-  nested_types=[],
+-  enum_types=[
+-  ],
+-  options=None,
+-  is_extendable=False,
+-  syntax='proto3',
+-  extension_ranges=[],
+-  oneofs=[
+-  ],
+-  serialized_start=319,
+-  serialized_end=340,
+-)
+-
+-
+-_OVERLAY = _descriptor.Descriptor(
+-  name='Overlay',
+-  full_name='Overlay',
+-  filename=None,
+-  file=DESCRIPTOR,
+-  containing_type=None,
+-  fields=[
+-    _descriptor.FieldDescriptor(
+-      name='svg', full_name='Overlay.svg', index=0,
+-      number=1, type=9, cpp_type=9, label=1,
+-      has_default_value=False, default_value=_b("").decode('utf-8'),
+-      message_type=None, enum_type=None, containing_type=None,
+-      is_extension=False, extension_scope=None,
+-      options=None),
+-  ],
+-  extensions=[
+-  ],
+-  nested_types=[],
+-  enum_types=[
+-  ],
+-  options=None,
+-  is_extendable=False,
+-  syntax='proto3',
+-  extension_ranges=[],
+-  oneofs=[
+-  ],
+-  serialized_start=342,
+-  serialized_end=364,
+-)
+-
+-_SERVERBOUND.fields_by_name['stream_control'].message_type = _STREAMCONTROL
+-_SERVERBOUND.oneofs_by_name['message'].fields.append(
+-  _SERVERBOUND.fields_by_name['stream_control'])
+-_SERVERBOUND.fields_by_name['stream_control'].containing_oneof = _SERVERBOUND.oneofs_by_name['message']
+-_CLIENTBOUND.fields_by_name['start'].message_type = _START
+-_CLIENTBOUND.fields_by_name['stop'].message_type = _STOP
+-_CLIENTBOUND.fields_by_name['video'].message_type = _VIDEO
+-_CLIENTBOUND.fields_by_name['overlay'].message_type = _OVERLAY
+-_CLIENTBOUND.oneofs_by_name['message'].fields.append(
+-  _CLIENTBOUND.fields_by_name['start'])
+-_CLIENTBOUND.fields_by_name['start'].containing_oneof = _CLIENTBOUND.oneofs_by_name['message']
+-_CLIENTBOUND.oneofs_by_name['message'].fields.append(
+-  _CLIENTBOUND.fields_by_name['stop'])
+-_CLIENTBOUND.fields_by_name['stop'].containing_oneof = _CLIENTBOUND.oneofs_by_name['message']
+-_CLIENTBOUND.oneofs_by_name['message'].fields.append(
+-  _CLIENTBOUND.fields_by_name['video'])
+-_CLIENTBOUND.fields_by_name['video'].containing_oneof = _CLIENTBOUND.oneofs_by_name['message']
+-_CLIENTBOUND.oneofs_by_name['message'].fields.append(
+-  _CLIENTBOUND.fields_by_name['overlay'])
+-_CLIENTBOUND.fields_by_name['overlay'].containing_oneof = _CLIENTBOUND.oneofs_by_name['message']
+-DESCRIPTOR.message_types_by_name['ServerBound'] = _SERVERBOUND
+-DESCRIPTOR.message_types_by_name['StreamControl'] = _STREAMCONTROL
+-DESCRIPTOR.message_types_by_name['ClientBound'] = _CLIENTBOUND
+-DESCRIPTOR.message_types_by_name['Start'] = _START
+-DESCRIPTOR.message_types_by_name['Stop'] = _STOP
+-DESCRIPTOR.message_types_by_name['Video'] = _VIDEO
+-DESCRIPTOR.message_types_by_name['Overlay'] = _OVERLAY
+-
+-ServerBound = _reflection.GeneratedProtocolMessageType('ServerBound', (_message.Message,), dict(
+-  DESCRIPTOR = _SERVERBOUND,
+-  __module__ = 'messages_pb2'
+-  # @@protoc_insertion_point(class_scope:ServerBound)
+-  ))
+-_sym_db.RegisterMessage(ServerBound)
+-
+-StreamControl = _reflection.GeneratedProtocolMessageType('StreamControl', (_message.Message,), dict(
+-  DESCRIPTOR = _STREAMCONTROL,
+-  __module__ = 'messages_pb2'
+-  # @@protoc_insertion_point(class_scope:StreamControl)
+-  ))
+-_sym_db.RegisterMessage(StreamControl)
+-
+-ClientBound = _reflection.GeneratedProtocolMessageType('ClientBound', (_message.Message,), dict(
+-  DESCRIPTOR = _CLIENTBOUND,
+-  __module__ = 'messages_pb2'
+-  # @@protoc_insertion_point(class_scope:ClientBound)
+-  ))
+-_sym_db.RegisterMessage(ClientBound)
+-
+-Start = _reflection.GeneratedProtocolMessageType('Start', (_message.Message,), dict(
+-  DESCRIPTOR = _START,
+-  __module__ = 'messages_pb2'
+-  # @@protoc_insertion_point(class_scope:Start)
+-  ))
+-_sym_db.RegisterMessage(Start)
+-
+-Stop = _reflection.GeneratedProtocolMessageType('Stop', (_message.Message,), dict(
+-  DESCRIPTOR = _STOP,
+-  __module__ = 'messages_pb2'
+-  # @@protoc_insertion_point(class_scope:Stop)
+-  ))
+-_sym_db.RegisterMessage(Stop)
+-
+-Video = _reflection.GeneratedProtocolMessageType('Video', (_message.Message,), dict(
+-  DESCRIPTOR = _VIDEO,
+-  __module__ = 'messages_pb2'
+-  # @@protoc_insertion_point(class_scope:Video)
+-  ))
+-_sym_db.RegisterMessage(Video)
+-
+-Overlay = _reflection.GeneratedProtocolMessageType('Overlay', (_message.Message,), dict(
+-  DESCRIPTOR = _OVERLAY,
+-  __module__ = 'messages_pb2'
+-  # @@protoc_insertion_point(class_scope:Overlay)
+-  ))
+-_sym_db.RegisterMessage(Overlay)
++DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0emessages.proto\"B\n\x0bServerBound\x12(\n\x0estream_control\x18\x01 \x01(\x0b\x32\x0e.StreamControlH\x00\x42\t\n\x07message\" \n\rStreamControl\x12\x0f\n\x07\x65nabled\x18\x01 \x01(\x08\"\x94\x01\n\x0b\x43lientBound\x12\x17\n\x05start\x18\x01 \x01(\x0b\x32\x06.StartH\x00\x12\x15\n\x04stop\x18\x02 \x01(\x0b\x32\x05.StopH\x00\x12\x17\n\x05video\x18\x03 \x01(\x0b\x32\x06.VideoH\x00\x12\x1b\n\x07overlay\x18\x04 \x01(\x0b\x32\x08.OverlayH\x00\x12\x14\n\x0ctimestamp_us\x18\n \x01(\x04\x42\t\n\x07message\"&\n\x05Start\x12\r\n\x05width\x18\x01 \x01(\r\x12\x0e\n\x06height\x18\x02 \x01(\r\"\x06\n\x04Stop\"\x15\n\x05Video\x12\x0c\n\x04\x64\x61ta\x18\x01 \x01(\x0c\"\x16\n\x07Overlay\x12\x0b\n\x03svg\x18\x01 \x01(\tb\x06proto3')
+ 
++_builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, globals())
++_builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'messages_pb2', globals())
++if _descriptor._USE_C_DESCRIPTORS == False:
+ 
++  DESCRIPTOR._options = None
++  _SERVERBOUND._serialized_start=18
++  _SERVERBOUND._serialized_end=84
++  _STREAMCONTROL._serialized_start=86
++  _STREAMCONTROL._serialized_end=118
++  _CLIENTBOUND._serialized_start=121
++  _CLIENTBOUND._serialized_end=269
++  _START._serialized_start=271
++  _START._serialized_end=309
++  _STOP._serialized_start=311
++  _STOP._serialized_end=317
++  _VIDEO._serialized_start=319
++  _VIDEO._serialized_end=340
++  _OVERLAY._serialized_start=342
++  _OVERLAY._serialized_end=364
+ # @@protoc_insertion_point(module_scope)
+diff --git a/edgetpuvision/svg.py b/edgetpuvision/svg.py
+index ae891da..c9c357f 100644
+--- a/edgetpuvision/svg.py
++++ b/edgetpuvision/svg.py
+@@ -12,7 +12,7 @@
+ # See the License for the specific language governing permissions and
+ # limitations under the License.
+ 
+-from collections import Sequence
++from collections.abc import Sequence
+ 
+ def _clean(k):
+     k = k[1:] if k.startswith('_') else k
+diff --git a/plugins/python/glbox.py b/plugins/python/glbox.py
+index 5458a02..0ef260c 100644
+--- a/plugins/python/glbox.py
++++ b/plugins/python/glbox.py
+@@ -224,11 +224,8 @@ class GlBox(GstGL.GLFilter):
+         self.vbo_indices_buffer = None
+ 
+     def do_gst_gl_filter_set_caps(self, in_caps, out_caps):
+-        in_info = GstVideo.VideoInfo()
+-        in_info.from_caps(in_caps)
+-
+-        out_info = GstVideo.VideoInfo()
+-        out_info.from_caps(out_caps)
++        in_info = GstVideo.VideoInfo.new_from_caps(in_caps)
++        out_info = GstVideo.VideoInfo.new_from_caps(out_caps)
+ 
+         in_ratio = in_info.width / in_info.height
+         out_ratio = out_info.width / out_info.height

@@ -41,7 +41,12 @@ chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-instal
   systemd-sysv systemd-timesyncd udev e2fsprogs openssh-server network-manager wpasupplicant \
   avahi-daemon dnsmasq python3 python3-venv python3-requests python3-netifaces sudo kmod iproute2 ca-certificates rsync \
   libusb-1.0-0 git vim less patch v4l-utils \
-  libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube weston seatd
+  libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube weston seatd \
+  gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+  gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-gl \
+  gstreamer1.0-python3-plugin-loader libpython3.13-dev \
+  python3-gst-1.0 python3-gi python3-gi-cairo python3-cairo python3-opengl python3-pil \
+  gir1.2-gtk-3.0 gir1.2-gst-plugins-base-1.0 gir1.2-gst-plugins-bad-1.0 gir1.2-rsvg-2.0
 chroot "$root" useradd -m -u 1000 -s /bin/bash -G sudo,plugdev,netdev,video mendel
 chroot "$root" usermod -p "$(getent shadow mendel | cut -d: -f2)" mendel
 chroot "$root" groupadd -f apex
