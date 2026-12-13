@@ -1426,6 +1426,14 @@ Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and 
 </tbody>
 </table>
 <p>The driver has only these three modes; others such as 640x480 are rejected (<code>pipeline start failed with -32</code>). The output is UYVY. A loop that captures 1280x960 with OpenCV (<code>cv2.VideoCapture('/dev/video0', cv2.CAP_V4L2)</code>) and classifies on the built-in Edge TPU ran at 25.7 fps (3.2 ms of inference per frame).</p>
+<p>Writing to a file with <code>v4l2-ctl --stream-to=&lt;file&gt;</code> loses frames in the 30 fps modes (13 to 14 out of 60). Neither the driver nor the sensor drops them; reading from the capture buffers is slow.</p>
+<ul>
+<li>Without a file, or writing to <code>/dev/null</code>, 600 consecutive frames arrive with no gap in the sequence numbers.</li>
+<li>Frames are lost the same way on tmpfs and on the SD card, so storage speed is not the cause.</li>
+<li>The loss starts once the buffers are used up. With the default 4 buffers, about one frame in 4.5 is lost from around frame 10; with 8 buffers it starts at frame 27; with 16 (<code>--stream-mmap=16</code>) none of 60 frames is lost.</li>
+<li>Copying one 1280x960 frame (2.46 MB) out of a capture buffer takes 18.8 ms (131 MB/s). Ordinary memory of the same size takes 1.2 ms (1980 MB/s).</li>
+</ul>
+<p>The capture buffers are DMA memory, which arm64 maps into user space as non-cacheable (<code>MT_NORMAL_NC</code>). Reading from it is slow, and copy plus write takes longer than one frame period (33 ms), so the driver runs out of free buffers and skips frames. A single copy per frame keeps up with 30 fps (an OpenCV loop that takes raw frames runs at 30.0 fps), but avoid reading the buffer repeatedly: copy the frame to ordinary memory first, then process it. For short recordings, more buffers prevent the loss.</p>
 <h3 id="reboot-hangs">Reboot hangs<a class="headerlink" href="#reboot-hangs" title="Permanent link">&para;</a></h3>
 <p>Mainline stops right after <code>reboot: Restarting system</code> because PSCI SYSTEM_RESET never returns.
 The Mendel kernel also uses PSCI, but there imx2-wdt is still running at shutdown (<code>Device shutdown: Expect reboot!</code>) and the WDOG resets the board one second later, which hides the problem.
