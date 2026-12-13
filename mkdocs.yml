@@ -57,6 +57,7 @@ nav:
       - development/coremark.md
       - development/pycoral_benchmark.md
       - development/pycoral_examples.md
+      - development/camera_detect_stream.md
   - 技術情報:
       - technical/display_image.md
       - technical/linux_mainline_port.md
