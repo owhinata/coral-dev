@@ -8,6 +8,13 @@
         <xhtml:link rel="alternate" hreflang="en" href="https://owhinata.github.io/coral-dev/en/"/>
     </url>
     <url>
+        <loc>https://owhinata.github.io/coral-dev/development/camera_detect_stream/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://owhinata.github.io/coral-dev/development/camera_detect_stream/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://owhinata.github.io/coral-dev/en/development/camera_detect_stream/"/>
+    </url>
+    <url>
         <loc>https://owhinata.github.io/coral-dev/development/coremark/</loc>
         <lastmod>2026-12-13</lastmod>
         <changefreq>daily</changefreq>
@@ -83,6 +90,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://owhinata.github.io/coral-dev/en/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://owhinata.github.io/coral-dev/"/>
+    </url>
+    <url>
+        <loc>https://owhinata.github.io/coral-dev/en/development/camera_detect_stream/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://owhinata.github.io/coral-dev/en/development/camera_detect_stream/"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://owhinata.github.io/coral-dev/development/camera_detect_stream/"/>
     </url>
     <url>
         <loc>https://owhinata.github.io/coral-dev/en/development/coremark/</loc>
