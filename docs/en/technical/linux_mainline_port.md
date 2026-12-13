@@ -226,6 +226,18 @@ Checked:
 - 1280x720 is fine, 720x480 flickers (also when the EDID was read correctly)
 - Unplugging and replugging the cable, connecting a monitor after booting without one, and switching the monitor on after booting with it off all end up at 1920x1080
 
+**720x480 flicker (open)**: only 720x480 (27 MHz) flickers. The following were checked and ruled out.
+
+| Checked | Result |
+|---|---|
+| How the pixel clock is made. 27 MHz equals the reference clock, so the SSCG PLL is bypassed and never locks | Still flickers with the PLL synthesising 27 MHz and locked |
+| Video format code in the AVI InfoFrame. The monitor's EDID lists only VIC 3 (16:9); VIC 2 (4:3) was sent | Still flickers with VIC 3 |
+| Sync polarity. 720x480 is the only tested mode with negative sync | Still flickers with positive sync in both DCSS and the bridge (no picture with positive sync in DCSS only) |
+| HDMI PHY settings for 27 MHz | Same as the table in the NXP vendor kernel (lf-6.6.y) |
+| DCSS timing setup, bridge mode setup | Same as the vendor kernel |
+
+What is left is the analog configuration of the HDMI PHY at low TMDS rates, or how the monitor used here handles 720x480. No other display was tried. The driver fixes the colour depth at 8 bits, so the same mode cannot be tried at another TMDS rate (10 / 12 bit).
+
 Not checked: compositors such as Weston, HDMI audio, CEC, modes above 1920x1080, DisplayPort.
 
 ### Reboot hangs
