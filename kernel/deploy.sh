@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# deploy.sh — Copy the mainline kernel build to the Coral Dev Board WITHOUT
-# touching the existing Mendel kernel. Files are installed under new names:
+# deploy.sh — Copy the mainline kernel build to the Coral Dev Board. Files are
+# installed under versioned names, so the Mendel kernel files in /boot are
+# left untouched:
 #   /boot/Image-<ver>            kernel image
-#   /boot/imx8mq-phanbell-<ver>.dtb
+#   /boot/imx8mq-phanbell*-<ver>.dtb
 #   /lib/modules/<ver>/          modules (incl. gasket/apex)
-# The stock /boot/Image symlink and boot.scr are left unchanged; the new kernel
-# is booted manually from U-Boot (see uboot-boot.py).
+# boot.scr is left unchanged; see uboot-boot.py and install-bootscr.sh.
+#
+# Environment variables:
+#   CORAL_IP             IP address (optional, auto-detected via mdt if empty)
+#   CORAL_SUDO_PASSWORD  Board sudo password (optional, prompted if empty)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -34,14 +38,23 @@ CORAL_DEPLOY_DIR="$REMOTE_DIR" "$ROOT/scripts/deploy.sh" \
     "$DTB_TPUONLY:imx8mq-phanbell-tpuonly.dtb" \
     "$TARBALL:modules.tar.gz"
 
-"$ROOT/scripts/run.sh" "set -e; cd $REMOTE_DIR; \
-  sudo install -m 644 Image /boot/Image-$VER; \
-  sudo install -m 644 imx8mq-phanbell.dtb /boot/imx8mq-phanbell-$VER.dtb; \
-  sudo install -m 644 imx8mq-phanbell-nopcie.dtb /boot/imx8mq-phanbell-nopcie-$VER.dtb; \
-  sudo install -m 644 imx8mq-phanbell-tpuonly.dtb /boot/imx8mq-phanbell-tpuonly-$VER.dtb; \
-  sudo rm -rf /lib/modules/$VER; sudo tar -C /lib/modules -xzf modules.tar.gz; \
-  sudo depmod -a $VER; \
-  ls -l /boot/Image-$VER /boot/imx8mq-phanbell*-$VER.dtb; ls /lib/modules/$VER | head; df -h /boot | tail -1"
+if [ -z "${CORAL_SUDO_PASSWORD:-}" ]; then
+    read -r -s -p 'Board sudo password: ' CORAL_SUDO_PASSWORD < /dev/tty
+    printf '\n' > /dev/tty
+fi
+# /boot is small: the old image is removed before the new one is written.
+printf '%s\n' "$CORAL_SUDO_PASSWORD" | "$ROOT/scripts/run.sh" "sudo -S -p '' sh -c 'set -e; cd $REMOTE_DIR
+install -m 644 Image /boot/Image-$VER
+install -m 644 imx8mq-phanbell.dtb /boot/imx8mq-phanbell-$VER.dtb
+install -m 644 imx8mq-phanbell-nopcie.dtb /boot/imx8mq-phanbell-nopcie-$VER.dtb
+install -m 644 imx8mq-phanbell-tpuonly.dtb /boot/imx8mq-phanbell-tpuonly-$VER.dtb
+rm -rf /lib/modules/$VER
+tar -C /lib/modules --no-same-owner -xzf modules.tar.gz
+depmod -a $VER
+sync
+cmp Image /boot/Image-$VER
+ls -l /boot/Image-$VER /boot/imx8mq-phanbell*-$VER.dtb; ls /lib/modules/$VER | head; df -h /boot | tail -1'"
+"$ROOT/scripts/run.sh" "rm -rf $REMOTE_DIR"
 echo
 echo "U-Boot one-shot boot commands (via serial console):"
 echo "  ext2load mmc 0:1 0x40480000 Image-$VER"

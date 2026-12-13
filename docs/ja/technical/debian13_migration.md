@@ -39,7 +39,11 @@ python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
 
     - その後、移行前の eMMC バックアップから取り出した Mendel の rootfs を試験用 SD から起動し（eMMC を参照する `fstab` の行と U-Boot 書き込みサービスだけ無効化）、その上で無改変の `prepare-rootfs.sh` を実行して成功。`git` `vim` `less` `patch` を apt 一覧に追加した版で、生成した rootfs にこれらが入り、chroot での Edge TPU 分類が動作（Scarlet Macaw 0.78516、2 回目 2.84 ms）、`write-sd.sh` のアーカイブ検査も通過。
 
-    この Mendel 上で作った rootfs での SD 書き込み以降の手順と、`backup-emmc.sh` は再実行していません。SD 書き込み以降を通した rootfs との違いは、追加した 4 パッケージとその依存だけです。
+    - カメラ対応（`v4l-utils`、`video` グループ、カーネルのカメラ用モジュール）を足したあと、同じ方法で Mendel を試験用 SD から起動し、無改変の `prepare-rootfs.sh` を実行。その rootfs を `write-sd.sh` で試験用 SD に書き込んで起動し、`running`、Wi-Fi、`/dev/apex_0`、分類（Scarlet Macaw 0.78516、2.9 ms）、`mendel` ユーザーでのカメラ撮影と、カメラ映像の Edge TPU 分類（25.0 fps）を確認。
+
+    - 続けて、その SD から `install-emmc.sh` を実行して eMMC の rootfs を書き直し、eMMC から起動。`restore-home.sh` で `/home` 用 SD をマウントし、再起動後に `/home` のマウント、`running`、分類・検出（Scarlet Macaw 0.78516、tie 0.840 / person 0.805）、カメラ撮影とカメラ映像の Edge TPU 分類（25.0 fps）を確認。
+
+    `backup-emmc.sh` は再実行していません。
 
 ## 前提
 
