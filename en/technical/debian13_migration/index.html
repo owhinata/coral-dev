@@ -1077,8 +1077,14 @@
 <li>
 <p>Later, the Mendel rootfs taken from the pre-migration eMMC backup was booted from the trial SD card (only the <code>fstab</code> lines that refer to the eMMC and the U-Boot install service were disabled), and the unmodified <code>prepare-rootfs.sh</code> ran successfully on it. This was the version with <code>git</code>, <code>vim</code>, <code>less</code>, and <code>patch</code> in the apt list: the generated rootfs contains them, Edge TPU classification works in a chroot (Scarlet Macaw 0.78516, 2nd inference 2.84 ms), and the archive passes the checks in <code>write-sd.sh</code>.</p>
 </li>
+<li>
+<p>After adding camera support (<code>v4l-utils</code>, the <code>video</code> group, the camera kernel modules), Mendel was booted from the trial SD card the same way and the unmodified <code>prepare-rootfs.sh</code> was run. That rootfs was written to the trial SD card with <code>write-sd.sh</code> and booted: <code>running</code>, Wi-Fi, <code>/dev/apex_0</code>, classification (Scarlet Macaw 0.78516, 2.9 ms), camera capture as the <code>mendel</code> user, and Edge TPU classification of camera frames (25.0 fps) were verified.</p>
+</li>
+<li>
+<p><code>install-emmc.sh</code> was then run from that SD card to rewrite the eMMC rootfs, and the board was booted from eMMC. <code>restore-home.sh</code> mounted the <code>/home</code> SD card; after a reboot, the <code>/home</code> mount, <code>running</code>, classification and detection (Scarlet Macaw 0.78516, tie 0.840 / person 0.805), camera capture, and Edge TPU classification of camera frames (25.0 fps) were verified.</p>
+</li>
 </ul>
-<p>The steps from writing the SD card onward were not rerun with the rootfs built on Mendel, and <code>backup-emmc.sh</code> was not rerun. That rootfs differs from the one used for those steps only by the four added packages and their dependencies.</p>
+<p><code>backup-emmc.sh</code> was not rerun.</p>
 </div>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>

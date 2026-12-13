@@ -1003,6 +1003,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#csi-coral-cameraov5645" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CSI カメラ（Coral Camera、OV5645）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1192,6 +1203,11 @@ Mendel Linux 5.3 (Eagle) の rootfs と U-Boot はそのまま使い、カーネ
 <td>OK（マウス、USB Accelerator を SuperSpeed で確認。要パッチ）</td>
 </tr>
 <tr>
+<td>CSI カメラ (OV5645)</td>
+<td>未確認</td>
+<td>OK（1280x960 / 1920x1080 は 30 fps、2592x1944 は 15 fps。要パッチ）</td>
+</tr>
+<tr>
 <td>eMMC</td>
 <td>HS400</td>
 <td>HS200（HS400 チューニングが不安定なため固定）</td>
@@ -1264,6 +1280,7 @@ Mendel Linux 5.3 (Eagle) の rootfs と U-Boot はそのまま使い、カーネ
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>kernel/deploy.sh
 </code></pre></div>
 <p><code>/boot/Image-&lt;ver&gt;</code>、<code>/boot/imx8mq-phanbell-&lt;ver&gt;.dtb</code>、<code>/lib/modules/&lt;ver&gt;/</code> に配置します。
+ボードの sudo のパスワードは端末から入力します（環境変数 <code>CORAL_SUDO_PASSWORD</code> でも指定できます）。<code>/boot</code> は空きが少ないため、古いカーネルイメージを消してから新しいものを書き込みます。
 <code>/boot/Image</code> のシンボリックリンク（Mendel カーネル）と Mendel の DTB はそのまま残します。</p>
 <h3 id="3-73">3. 既定のカーネルを 7.3 にする<a class="headerlink" href="#3-73" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>kernel/install-bootscr.sh
@@ -1368,6 +1385,47 @@ Mainline の <code>imx8mq_pcie_init_phy()</code> は外部オシレータ前提�
 <p>OTG ポートと同じく、dwc3 が USB3 PHY をサスペンドさせる設定（GUSB3PIPECTL.SUSPHY）が原因でした。DTS の <code>&amp;usb_dwc3_1</code> に <code>snps,dis_u3_susphy_quirk</code> を追加すると、マウスも USB Accelerator（SuperSpeed）も認識されます。候補を 1 つずつ入れた DTB で再起動して確認しており、<code>snps,dis_enblslpm_quirk</code> と <code>snps,dis_u2_susphy_quirk</code> は単独では効きませんでした。前者を入れると GUSB2PHYCFG が Mendel と同じ値になりますが、それでも動きません。Mendel カーネルは SUSPHY を立てたままで動くので、dwc3 ドライバの挙動が新旧で違うことになります。</p>
 <p>Mendel カーネルの PHY ドライバは SSC range を 4003 ppm に設定し、Mainline の i.MX8MQ 向け初期化は設定しません（既定の 4980 ppm）。この設定を足したカーネルも試しましたが、なくても USB Accelerator は SuperSpeed で動いたので、パッチには含めていません。</p>
 <p>調査中、USB Accelerator がどちらのカーネルでも認識されない時間がありました。原因は USB-C プラグの向きで、手元のケーブルと USB Accelerator の組み合わせでは片方の向きでしか SuperSpeed の信号が通りません。Mendel カーネルでも再現するので、カーネルとは無関係です。</p>
+<h3 id="csi-coral-cameraov5645">CSI カメラ（Coral Camera、OV5645）<a class="headerlink" href="#csi-coral-cameraov5645" title="Permanent link">&para;</a></h3>
+<p>Mainline の DTS にはカメラの記述がなく、<code>/dev/video*</code> には VPU のデコーダしか出ていませんでした（<code>patches/0009</code>）。</p>
+<ul>
+<li><strong>DTS</strong>: <code>i2c2</code> と、<code>mipi_csi1</code>（MIPI CSI-2 レシーバ）、<code>csi1</code>（CSI ブリッジ）を有効にし、<code>i2c2</code> の 0x3c に <code>ovti,ov5645</code> を追加しました。ピンと GPIO は Google 版 DT から取りました。</li>
+<li><strong>カーネル設定</strong>: <code>CONFIG_VIDEO_IMX8MQ_MIPI_CSI2</code> が無効でした。<code>coral.config</code> で <code>CONFIG_VIDEO_OV5645</code>、<code>CONFIG_VIDEO_IMX7_CSI</code> とともにモジュールとして有効にしています。</li>
+<li><strong>電源制御ピンの極性</strong>: Google 版 DT が <code>pwn-gpios</code> と呼ぶ GPIO3_IO8 は、High でセンサーが動きます。Low のままだとセンサーが I2C に応答せず、ドライバは <code>ov5645_write_reg: write reg error -6</code> で失敗します。GPIO を手で 4 通りに動かし、GPIO3_IO8 と RESET（GPIO1_IO12）がともに High のときだけ 0x3c が応答してチップ ID 0x5645 が読めることを確かめました。DTS では <code>enable-gpios</code> を <code>GPIO_ACTIVE_HIGH</code>、<code>reset-gpios</code> を <code>GPIO_ACTIVE_LOW</code> にしています。</li>
+<li><strong>クロック</strong>: カメラモジュール上の発振器を 24 MHz の <code>fixed-clock</code> として記述しました。SoC からクロックは出していません。実測のフレームレートがドライバの想定どおり（30.0 fps）なので、24 MHz で合っています。</li>
+<li><strong>CMA</strong>: 既定の 32 MiB では、2592x1944（1 フレーム約 10 MiB）のバッファを確保できず <code>dma alloc of size 10080256 failed</code> になります。DTS の <code>reserved-memory</code> で 128 MiB にしました。</li>
+</ul>
+<p>Mainline のドライバはメディアコントローラ方式なので、撮影前に各段のフォーマットを揃えます。<code>v4l-utils</code> が必要で、ユーザーは <code>video</code> グループに入っている必要があります（どちらも <code>prepare-rootfs.sh</code> が設定します）。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">M</span><span class="o">=</span>/dev/media0
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nv">F</span><span class="o">=</span><span class="s1">'UYVY8_1X16/1280x960'</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>media-ctl<span class="w"> </span>-d<span class="w"> </span><span class="nv">$M</span><span class="w"> </span>-V<span class="w"> </span><span class="s2">"'ov5645 1-003c':0 [fmt:</span><span class="nv">$F</span><span class="s2"> field:none]"</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>media-ctl<span class="w"> </span>-d<span class="w"> </span><span class="nv">$M</span><span class="w"> </span>-V<span class="w"> </span><span class="s2">"'imx8mq-mipi-csi2 30a70000.csi':0 [fmt:</span><span class="nv">$F</span><span class="s2"> field:none]"</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>media-ctl<span class="w"> </span>-d<span class="w"> </span><span class="nv">$M</span><span class="w"> </span>-V<span class="w"> </span><span class="s2">"'csi':0 [fmt:</span><span class="nv">$F</span><span class="s2"> field:none]"</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>v4l2-ctl<span class="w"> </span>-d<span class="w"> </span>/dev/video0<span class="w"> </span>--set-fmt-video<span class="o">=</span><span class="nv">width</span><span class="o">=</span><span class="m">1280</span>,height<span class="o">=</span><span class="m">960</span>,pixelformat<span class="o">=</span>UYVY
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>v4l2-ctl<span class="w"> </span>-d<span class="w"> </span>/dev/video0<span class="w"> </span>--stream-mmap<span class="w"> </span>--stream-count<span class="o">=</span><span class="m">30</span><span class="w"> </span>--stream-to<span class="o">=</span>/tmp/cam.raw
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>解像度</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1280x960</td>
+<td>30.0 fps</td>
+</tr>
+<tr>
+<td>1920x1080</td>
+<td>30.0 fps</td>
+</tr>
+<tr>
+<td>2592x1944</td>
+<td>15.0 fps</td>
+</tr>
+</tbody>
+</table>
+<p>ドライバが持つモードはこの 3 つだけで、640x480 などは指定できません（<code>pipeline start failed with -32</code>）。出力は UYVY です。OpenCV（<code>cv2.VideoCapture('/dev/video0', cv2.CAP_V4L2)</code>）で 1280x960 を取り込み、内蔵 Edge TPU で分類するループは 25.7 fps でした（推論 3.2 ms/フレーム）。</p>
 <h3 id="_5">再起動が固まる<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
 <p>Mainline では <code>reboot: Restarting system</code> の直後で停止します。PSCI SYSTEM_RESET が戻ってこないためです。
 Mendel カーネルでも PSCI を使いますが、シャットダウン時に imx2-wdt が稼働中（<code>Device shutdown: Expect reboot!</code>）で 1 秒後に WDOG がリセットするため問題が見えません。
