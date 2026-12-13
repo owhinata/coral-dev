@@ -1564,6 +1564,7 @@ Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and 
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># be explicit in non-login shells and scripts</span>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nv">XDG_RUNTIME_DIR</span><span class="o">=</span>/run/weston<span class="w"> </span><span class="nv">WAYLAND_DISPLAY</span><span class="o">=</span>wayland-1<span class="w"> </span>weston-simple-egl
 </code></pre></div>
+<p>USB mouse and keyboard input work, and so does switching the monitor on after booting with it off.</p>
 <p>On an existing board, run <code>apt-get install weston seatd</code>, create the three files above with the same contents as in <code>prepare-rootfs.sh</code>, and run <code>systemctl enable --now seatd weston</code>. To stop starting it at boot, run <code>sudo systemctl disable --now weston</code> (the text console comes back). While Weston runs it owns the display, so <code>kmscube</code> cannot be run directly.</p>
 <p><strong>720x480 flicker (open)</strong>: only 720x480 (27 MHz) flickers. The following were checked and ruled out.</p>
 <table>
@@ -1597,7 +1598,7 @@ Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and 
 </tbody>
 </table>
 <p>What is left is the analog configuration of the HDMI PHY at low TMDS rates, or how the monitor used here handles 720x480. No other display was tried. The driver fixes the colour depth at 8 bits, so the same mode cannot be tried at another TMDS rate (10 / 12 bit).</p>
-<p>Not checked: USB mouse / keyboard input and ordinary GUI applications under Weston, HDMI audio, CEC, modes above 1920x1080, DisplayPort.</p>
+<p>Not checked: ordinary GUI applications under Weston, HDMI audio, CEC, modes above 1920x1080, DisplayPort.</p>
 <h3 id="reboot-hangs">Reboot hangs<a class="headerlink" href="#reboot-hangs" title="Permanent link">&para;</a></h3>
 <p>Mainline stops right after <code>reboot: Restarting system</code> because PSCI SYSTEM_RESET never returns.
 The Mendel kernel also uses PSCI, but there imx2-wdt is still running at shutdown (<code>Device shutdown: Expect reboot!</code>) and the WDOG resets the board one second later, which hides the problem.

@@ -1564,6 +1564,7 @@ Mainline の <code>imx8mq_pcie_init_phy()</code> は外部オシレータ前提�
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># 非ログインシェルやスクリプトからは明示する</span>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nv">XDG_RUNTIME_DIR</span><span class="o">=</span>/run/weston<span class="w"> </span><span class="nv">WAYLAND_DISPLAY</span><span class="o">=</span>wayland-1<span class="w"> </span>weston-simple-egl
 </code></pre></div>
+<p>USB マウスとキーボードでの操作、モニターの電源を切った状態で起動してからの電源投入も確認済みです。</p>
 <p>既存のボードでは、<code>apt-get install weston seatd</code> のあと上の 3 ファイルを <code>prepare-rootfs.sh</code> と同じ内容で置き、<code>systemctl enable --now seatd weston</code> を実行します。自動起動をやめるには <code>sudo systemctl disable --now weston</code> です（テキストコンソールに戻ります）。Weston が動いている間は画面を Weston が占有するので、<code>kmscube</code> を直接は実行できません。</p>
 <p><strong>720x480 のちらつき（未解決）</strong>: 720x480（27 MHz）だけがちらつきます。次の点は調べて、原因ではないと確認しました。</p>
 <table>
@@ -1597,7 +1598,7 @@ Mainline の <code>imx8mq_pcie_init_phy()</code> は外部オシレータ前提�
 </tbody>
 </table>
 <p>残る候補は、低い TMDS レートでの HDMI PHY のアナログ設定か、使用したモニター側の 720x480 の扱いです。別の表示機器での確認はしていません。なお、ドライバは色深度を 8 ビットに固定しているため、同じモードを別の TMDS レート（10 / 12 ビット）で試すことはできません。</p>
-<p>未確認: Weston での USB マウス / キーボード操作と一般の GUI アプリ、HDMI 音声、CEC、1920x1080 を超える解像度、DisplayPort。</p>
+<p>未確認: Weston での一般の GUI アプリ、HDMI 音声、CEC、1920x1080 を超える解像度、DisplayPort。</p>
 <h3 id="_5">再起動が固まる<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
 <p>Mainline では <code>reboot: Restarting system</code> の直後で停止します。PSCI SYSTEM_RESET が戻ってこないためです。
 Mendel カーネルでも PSCI を使いますが、シャットダウン時に imx2-wdt が稼働中（<code>Device shutdown: Expect reboot!</code>）で 1 秒後に WDOG がリセットするため問題が見えません。
