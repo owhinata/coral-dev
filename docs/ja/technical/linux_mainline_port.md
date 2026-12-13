@@ -17,7 +17,9 @@ Mendel Linux 5.3 (Eagle) の rootfs と U-Boot はそのまま使い、カーネ
 | CSI カメラ (OV5645) | 未確認 | OK（1280x960 / 1920x1080 は 30 fps、2592x1944 は 15 fps。要パッチ） |
 | eMMC | HS400 | HS200（HS400 チューニングが不安定なため固定） |
 | 再起動 (`reboot`) | OK | OK（WDOG 経由。要パッチ） |
-| GPU / VPU / HDMI | OK | 未対応（Weston 起動失敗） |
+| GPU (GC7000) | OK | OK（etnaviv + Mesa、OpenGL ES 2.0。`kmscube` 1920x1080 で 60 fps。要パッチ） |
+| HDMI 出力 | OK | OK（1920x1080 / 1280x720。720x480 はちらつく。要パッチ） |
+| VPU | OK | 未対応 |
 
 ## 作業ディレクトリ
 
@@ -189,6 +191,43 @@ v4l2-ctl -d /dev/video0 --stream-mmap --stream-count=30 --stream-to=/tmp/cam.raw
 
 キャプチャバッファは DMA 用のメモリで、arm64 ではキャッシュを使わない属性（`MT_NORMAL_NC`）でユーザー空間にマップされます。そこからの読み出しが遅く、コピーと書き込みを合わせると 1 フレームの周期（33 ms）を超えるため、ドライバ側で空きバッファがなくなってフレームが飛びます。フレームを 1 回コピーするだけなら 30 fps に間に合いますが（OpenCV で raw のまま取り出すループは 30.0 fps）、バッファ上のデータを何度も読む処理は避け、先に通常のメモリへコピーしてから処理してください。短い録画なら、バッファ枚数を増やすと欠けを防げます。
 
+### GPU と HDMI 出力
+
+**HDMI**: i.MX 8M Quad の HDMI は、表示コントローラ DCSS → Cadence MHDP8501 ブリッジ → HDMI コネクタという構成です。v7.3 には DCSS のドライバはありますが、MHDP8501 と HDMI PHY のドライバがありません。NXP が上流に投稿中の [v23 シリーズ](https://lore.kernel.org/all/20260519-dcss-hdmi-upstreaming-v23-0-5615524a9c63@oss.nxp.com/)（2026 年 5 月）を取り込みました（`patches/0010`〜`0016`。8 本のうち別ボード用の 1 本は除外）。
+
+- デバイスツリーのパッチ（`0016`）は v7.3 にそのままは当たらないため、既存の `dcss` ノードに `port` を足す形で当て直しています。
+- v7.3 ではブリッジの `atomic_reset` が `atomic_create_state` に置き換わっているため、ドライバを 1 か所直しています（`0017`）。
+- ボード側は `dcss` と `mhdp` を有効にし、`hdmi-connector` を追加しました（`0019`）。
+- MHDP8501 のファームウェアはブートイメージ（`u-boot.imx`）に含まれていて、ブート ROM が起動します。カーネルからの読み込みは不要です（`/sys/kernel/debug/32c00000.bridge/firmware_version` で確認できます）。
+
+**GPU の電源**: etnaviv は以前から GPU を認識していましたが、最初の描画でボードが無応答になりました（カーネルのメッセージなし、シリアルも無反応）。GPU の電源である BUCK3 に消費者が登録されておらず、regulator core が起動 30 秒後に「未使用」として切っていたためです（`buck3: disabling`）。GPU の電源ドメイン `pgc_gpu` の `power-supply` に BUCK3 を指定しました（`0019`）。GPU を使う間だけ電源が入ります。
+
+**モニターの電源が切れているとき**: 電源の切れたモニターは接続（HPD）は示しますが、EDID に応答しません。そのままだと予備の解像度（720x480）でテキストコンソールが作られます。fbdev のコンソールはあとから画面サイズを広げられないので、モニターの電源を入れても 720x480 のままになり、しかもこのボードでは 720x480（ピクセルクロック 27 MHz）の出力がちらつきます。そこで、EDID が読めるまでは接続済みとして通知せず、2 秒ごとに読み直すようにしました（`0018`）。副作用として、EDID を返さない表示機器には出力しません。
+
+**ユーザー空間**: Mesa が必要です。`prepare-rootfs.sh` は `libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube` を入れ、`mendel` を `render` グループに加えます。既存のボードでは次を実行します。
+
+```bash
+sudo apt-get install -y --no-install-recommends libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube
+sudo usermod -aG render mendel
+```
+
+確認には `kmscube` を使います。HDMI は `card1`（`imx-dcss`）、GPU は `card0`（`etnaviv`）です。
+
+```bash
+kmscube -D /dev/dri/card1              # 回転する立方体。Ctrl-C で終了
+kmscube -D /dev/dri/card1 -v 1280x720  # 解像度を指定
+```
+
+`kmscube` は標準入力が読めると終了するので、SSH 越しにコマンドとして実行する場合は `tail -f /dev/null | kmscube ...` のように入力を開いたままにします。
+
+確認した内容:
+
+- 1920x1080 60 Hz でコンソール表示、`kmscube` が 60.0 fps（レンダラ `Vivante GC7000 rev 6214`、OpenGL ES 2.0）
+- 1280x720 は正常、720x480 はちらつく（EDID が読めている状態でも同じ）
+- ケーブルの抜き挿し、モニターなしで起動してからの接続、モニターの電源を切った状態で起動してからの電源投入で、いずれも 1920x1080 で表示
+
+未確認: Weston などのコンポジタ、HDMI 音声、CEC、1920x1080 を超える解像度、DisplayPort。
+
 ### 再起動が固まる
 
 Mainline では `reboot: Restarting system` の直後で停止します。PSCI SYSTEM_RESET が戻ってこないためです。
@@ -201,7 +240,9 @@ HS400 のチューニングが起動ごとに成功・失敗（`mmc_select_hs400
 
 ## 未解決の課題
 
-- GPU (etnaviv)・VPU・HDMI 出力（Weston）
+- VPU、HDMI 音声、Weston などのコンポジタ
+- HDMI の 720x480（27 MHz）出力がちらつく
+- MHDP8501 / HDMI PHY ドライバは上流でレビュー中のパッチ（v23）。マージされたら置き換える
 - snvs RTC の probe 失敗 (-110)
 - eMMC HS400
 - `fsl,refclk-pad-mode`、PTN5150 のポートモード設定、WDOG 優先度変更の upstream 向け整理
