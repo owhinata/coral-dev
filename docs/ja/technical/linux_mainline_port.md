@@ -226,6 +226,24 @@ kmscube -D /dev/dri/card1 -v 1280x720  # 解像度を指定
 - 1280x720 は正常、720x480 はちらつく（EDID が読めている状態でも同じ）
 - ケーブルの抜き挿し、モニターなしで起動してからの接続、モニターの電源を切った状態で起動してからの電源投入で、いずれも 1920x1080 で表示
 
+**Weston**: Wayland コンポジタの Weston（Debian 13 の 14.0.2）が動きます。レンダラは GPU（`Vivante GC7000`）で、`weston-simple-egl` が 1920x1080 で 60 fps です。`prepare-rootfs.sh` は `weston` と `seatd` を入れ、起動時に Weston を自動起動します。
+
+| ファイル | 内容 |
+|---|---|
+| `/etc/systemd/system/weston.service` | `mendel` で `weston --backend=drm` を起動。画面と入力機器は seatd 経由で取得（`LIBSEAT_BACKEND=seatd`）。DRM のカード番号は固定でないため、`/dev/dri/by-path/platform-32e00000.display-controller-card` から求める |
+| `/etc/xdg/weston/weston.ini` | `require-outputs=none`。モニターがなくても起動したままにし、接続されたら出力を有効にする |
+| `/etc/profile.d/weston.sh` | ログインシェルで `XDG_RUNTIME_DIR=/run/weston` と `WAYLAND_DISPLAY` を設定 |
+
+この環境では SSH ログイン時に `XDG_RUNTIME_DIR` が作られないため、サービスが `/run/weston` を用意します。SSH から Wayland のアプリを起動する例:
+
+```bash
+weston-terminal &          # ログインシェル（ssh でログインした状態）ならそのまま
+# 非ログインシェルやスクリプトからは明示する
+XDG_RUNTIME_DIR=/run/weston WAYLAND_DISPLAY=wayland-1 weston-simple-egl
+```
+
+既存のボードでは、`apt-get install weston seatd` のあと上の 3 ファイルを `prepare-rootfs.sh` と同じ内容で置き、`systemctl enable --now seatd weston` を実行します。自動起動をやめるには `sudo systemctl disable --now weston` です（テキストコンソールに戻ります）。Weston が動いている間は画面を Weston が占有するので、`kmscube` を直接は実行できません。
+
 **720x480 のちらつき（未解決）**: 720x480（27 MHz）だけがちらつきます。次の点は調べて、原因ではないと確認しました。
 
 | 調べたこと | 結果 |
@@ -238,7 +256,7 @@ kmscube -D /dev/dri/card1 -v 1280x720  # 解像度を指定
 
 残る候補は、低い TMDS レートでの HDMI PHY のアナログ設定か、使用したモニター側の 720x480 の扱いです。別の表示機器での確認はしていません。なお、ドライバは色深度を 8 ビットに固定しているため、同じモードを別の TMDS レート（10 / 12 ビット）で試すことはできません。
 
-未確認: Weston などのコンポジタ、HDMI 音声、CEC、1920x1080 を超える解像度、DisplayPort。
+未確認: Weston での USB マウス / キーボード操作と一般の GUI アプリ、HDMI 音声、CEC、1920x1080 を超える解像度、DisplayPort。
 
 ### 再起動が固まる
 
@@ -252,7 +270,7 @@ HS400 のチューニングが起動ごとに成功・失敗（`mmc_select_hs400
 
 ## 未解決の課題
 
-- VPU、HDMI 音声、Weston などのコンポジタ
+- VPU、HDMI 音声
 - HDMI の 720x480（27 MHz）出力がちらつく
 - MHDP8501 / HDMI PHY ドライバは上流でレビュー中のパッチ（v23）。マージされたら置き換える
 - snvs RTC の probe 失敗 (-110)

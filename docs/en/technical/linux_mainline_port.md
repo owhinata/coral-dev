@@ -226,6 +226,24 @@ Checked:
 - 1280x720 is fine, 720x480 flickers (also when the EDID was read correctly)
 - Unplugging and replugging the cable, connecting a monitor after booting without one, and switching the monitor on after booting with it off all end up at 1920x1080
 
+**Weston**: the Weston Wayland compositor (14.0.2 from Debian 13) works. It renders on the GPU (`Vivante GC7000`), and `weston-simple-egl` runs at 60 fps at 1920x1080. `prepare-rootfs.sh` installs `weston` and `seatd` and starts Weston at boot.
+
+| File | Purpose |
+|---|---|
+| `/etc/systemd/system/weston.service` | Runs `weston --backend=drm` as `mendel`. The display and input devices come from seatd (`LIBSEAT_BACKEND=seatd`). The DRM card number is not fixed, so it is looked up from `/dev/dri/by-path/platform-32e00000.display-controller-card` |
+| `/etc/xdg/weston/weston.ini` | `require-outputs=none`: keep running without a monitor and enable the output when one is connected |
+| `/etc/profile.d/weston.sh` | Sets `XDG_RUNTIME_DIR=/run/weston` and `WAYLAND_DISPLAY` in login shells |
+
+No `XDG_RUNTIME_DIR` is created for SSH logins in this setup, so the service provides `/run/weston`. Starting Wayland applications over SSH:
+
+```bash
+weston-terminal &          # as is in a login shell (logged in with ssh)
+# be explicit in non-login shells and scripts
+XDG_RUNTIME_DIR=/run/weston WAYLAND_DISPLAY=wayland-1 weston-simple-egl
+```
+
+On an existing board, run `apt-get install weston seatd`, create the three files above with the same contents as in `prepare-rootfs.sh`, and run `systemctl enable --now seatd weston`. To stop starting it at boot, run `sudo systemctl disable --now weston` (the text console comes back). While Weston runs it owns the display, so `kmscube` cannot be run directly.
+
 **720x480 flicker (open)**: only 720x480 (27 MHz) flickers. The following were checked and ruled out.
 
 | Checked | Result |
@@ -238,7 +256,7 @@ Checked:
 
 What is left is the analog configuration of the HDMI PHY at low TMDS rates, or how the monitor used here handles 720x480. No other display was tried. The driver fixes the colour depth at 8 bits, so the same mode cannot be tried at another TMDS rate (10 / 12 bit).
 
-Not checked: compositors such as Weston, HDMI audio, CEC, modes above 1920x1080, DisplayPort.
+Not checked: USB mouse / keyboard input and ordinary GUI applications under Weston, HDMI audio, CEC, modes above 1920x1080, DisplayPort.
 
 ### Reboot hangs
 
@@ -252,7 +270,7 @@ HS400 tuning succeeds or fails depending on the boot (`mmc_select_hs400 failed, 
 
 ## Open Issues
 
-- VPU, HDMI audio, compositors such as Weston
+- VPU, HDMI audio
 - HDMI 720x480 (27 MHz) output flickers
 - The MHDP8501 / HDMI PHY drivers are patches under review upstream (v23); replace them once merged
 - snvs RTC probe failure (-110)
