@@ -711,6 +711,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/edgetpuvision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    edgetpuvision
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1551,7 +1579,7 @@ Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and 
 </tr>
 <tr>
 <td><code>/etc/xdg/weston/weston.ini</code></td>
-<td><code>require-outputs=none</code>: keep running without a monitor and enable the output when one is connected</td>
+<td><code>require-outputs=none</code>: keep running without a monitor and enable the output when one is connected. <code>idle-time=0</code>: never blank the screen. By default the output is turned off after 300 s without input; the monitor, left without a signal, then toggles hot-plug every few seconds and nothing is shown until a key or the mouse is used</td>
 </tr>
 <tr>
 <td><code>/etc/profile.d/weston.sh</code></td>

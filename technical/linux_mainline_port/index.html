@@ -711,6 +711,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/edgetpuvision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    edgetpuvision
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1551,7 +1579,7 @@ Mainline の <code>imx8mq_pcie_init_phy()</code> は外部オシレータ前提�
 </tr>
 <tr>
 <td><code>/etc/xdg/weston/weston.ini</code></td>
-<td><code>require-outputs=none</code>。モニターがなくても起動したままにし、接続されたら出力を有効にする</td>
+<td><code>require-outputs=none</code>: モニターがなくても起動したままにし、接続されたら出力を有効にする。<code>idle-time=0</code>: 画面を消さない。既定では無操作が 300 秒続くと出力を止め、信号がなくなったモニターが数秒おきにホットプラグを繰り返して、キーかマウスを操作するまで何も映らなくなる</td>
 </tr>
 <tr>
 <td><code>/etc/profile.d/weston.sh</code></td>

@@ -709,6 +709,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/edgetpuvision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    edgetpuvision
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1027,7 +1055,7 @@
   <a href="#_4" class="md-nav__link">
     <span class="md-ellipsis">
       
-        このリポジトリの構成で動かない理由
+        このリポジトリの構成でそのまま動かない理由
       
     </span>
   </a>
@@ -1083,10 +1111,10 @@
 
 <h1 id="edgetpuvision">edgetpuvision の調査<a class="headerlink" href="#edgetpuvision" title="Permanent link">&para;</a></h1>
 <p><code>edgetpuvision</code> は、Mendel Linux に入っている Coral 公式のカメラ用 Python パッケージです。カメラや動画の映像を Edge TPU で分類・検出し、結果を画面に表示するか、ブラウザに配信します。<a href="../../development/camera_detect_stream/">カメラ物体検出のストリーミング</a> のサンプルを作る際に、流用できるかを調べました。</p>
-<p>結論として、GStreamer と GPU（OpenGL ES）に強く依存しており、このリポジトリの構成（Mainline カーネル、Debian 13）ではそのままは動きません。</p>
+<p>結論として、GStreamer と GPU（OpenGL ES）に強く依存しており、このリポジトリの構成（Mainline カーネル、Debian 13）ではそのままは動きません。その後 GPU と HDMI が動くようになったので、パッチを当てて動かせるようにしました。使い方は <a href="../../development/edgetpuvision/">edgetpuvision</a> を参照してください。</p>
 <div class="admonition note">
 <p class="admonition-title">調査の対象と範囲</p>
-<p>移行前の eMMC バックアップから取り出した Mendel の rootfs に入っている実物（Debian パッケージ <code>python3-edgetpuvision</code> 8-1、Python パッケージとしては 7.0）のソースを読んだ結果です。実際に動かしてはいません。配布元のリポジトリは確認していません（パッケージの <code>copyright</code> の Source は <code>https://coral.ai</code>、GitHub の <code>google-coral</code> 配下にはありません）。ライセンスは Apache 2.0 です。</p>
+<p>移行前の eMMC バックアップから取り出した Mendel の rootfs に入っている実物（Debian パッケージ <code>python3-edgetpuvision</code> 8-1、Python パッケージとしては 7.0）のソースを読んだ結果です。「構成」「仕組み」「比較」の各節は、この元の実装（Mendel 上では動かしていません）について書いています。配布元のリポジトリは <a href="https://coral.googlesource.com/edgetpuvision">coral.googlesource.com/edgetpuvision</a> で、コミット <code>d17d7fdf</code>（2021-10-04）が Mendel のものと同じ内容です（GitHub の <code>google-coral</code> 配下にはありません）。ライセンスは Apache 2.0 です。</p>
 </div>
 <h2 id="_1">構成<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <table>
@@ -1185,14 +1213,17 @@
 </tr>
 </tbody>
 </table>
-<h2 id="_4">このリポジトリの構成で動かない理由<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<h2 id="_4">このリポジトリの構成でそのまま動かない理由<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<p>調査した時点では GPU と HDMI が未対応でした。その後どちらも動くようになり（<a href="../linux_mainline_port/">Mainline Linux 7.3 への移植</a>）、次の点に手を入れて移植しました。変更の一覧は <a href="../../development/edgetpuvision/">edgetpuvision</a> にあります。</p>
 <ul>
-<li><strong>GPU が未対応</strong>: Mainline カーネルへの移植では GPU と HDMI が動いていません（<a href="../linux_mainline_port/">Mainline Linux 7.3 への移植</a>）。推論側のパイプラインは <code>glupload</code> と <code>glbox</code> が前提で、配信だけを使う場合でも GPU が必要です。</li>
-<li><strong>依存パッケージが入っていない</strong>: <code>python3-edgetpuvision</code> は GStreamer 一式（<code>gstreamer1.0-gl</code>、<code>-plugins-good</code> / <code>-bad</code> / <code>-ugly</code>、<code>python3-gst-1.0</code>、Python プラグインローダー）、<code>python3-gi</code>、<code>python3-opengl</code>、<code>python3-cairo</code>、<code>python3-protobuf</code>、<code>weston</code> に依存します。今の rootfs にはどれも入れていません。</li>
-<li><strong>カメラの形式が違う</strong>: 既定の <code>--source</code> は YUY2 の 640x480 または 1280x720 です。Mainline の ov5645 ドライバは UYVY で、解像度は 1280x960、1920x1080、2592x1944 の 3 つだけです。また、撮影前に <code>media-ctl</code> で各段のフォーマットを揃える必要があります。</li>
-<li><strong>PyCoral の版</strong>: <code>pycoral&gt;=1.0.0</code> を要求します。API は今の PyCoral 2.0.3 にもありますが、動作は確認していません。</li>
+<li><strong>OpenGL ES 3 が必要</strong>: <code>glsvgoverlaysink</code> は頂点配列オブジェクトなど ES 3 の機能を使います。etnaviv（GC7000）は ES 2.0 までです。また、クエリの参照カウントを直接書き換えるなど PyGObject の内部動作に依存していて、今の PyGObject では動きません。表示は GStreamer 標準の <code>overlaycomposition</code> と <code>glimagesink</code> に置き換えました。</li>
+<li><strong>RGB での読み出しができない</strong>: 推論側は GPU のテクスチャを RGB で読み出します。etnaviv で読み出せるのは RGBA だけなので、RGBA で読んで CPU でアルファを落とします。</li>
+<li><strong>依存パッケージが入っていない</strong>: GStreamer 一式（<code>gstreamer1.0-gl</code>、<code>-plugins-good</code> / <code>-bad</code> / <code>-ugly</code>、<code>python3-gst-1.0</code>、Python プラグインローダー）、<code>python3-gi</code>、<code>python3-opengl</code>、<code>python3-cairo</code>、<code>gir1.2-gtk-3.0</code>、<code>gir1.2-rsvg-2.0</code> が必要です。<code>prepare-rootfs.sh</code> に追加しました。これらはシステムの <code>python3</code> 用なので、PyCoral の venv からはシステムのパッケージのパスを後ろに追加して使います。</li>
+<li><strong>カメラの形式が違う</strong>: 既定の <code>--source</code> は YUY2 の 640x480 または 1280x720 です。Mainline の ov5645 ドライバは UYVY で、解像度は 1280x960、1920x1080、2592x1944 の 3 つだけです。また、取り込みの前に <code>media-ctl</code> で各エンティティに形式を設定する必要があります。</li>
+<li><strong>API の変更</strong>: <code>GstVideo.VideoInfo.from_caps()</code>、<code>collections.Sequence</code> など、GStreamer 1.26 と Python 3.13 でなくなった API を使っています。Protocol Buffers の生成済みファイルも今の protobuf では読み込めません。</li>
 </ul>
-<p>移植するなら、<code>glupload</code> と <code>glbox</code> をソフトウェアの <code>videoconvert</code> と <code>videoscale</code> に置き換えることになります。その場合、<a href="../linux_mainline_port/">キャプチャバッファの読み出しの遅さ</a>が GStreamer の中で同じように効くはずですが、試していません。</p>
+<p>PyCoral の API（<code>pycoral.adapters</code>、<code>pycoral.utils.edgetpu</code>）は 2.0.3 でそのまま使えました。</p>
+<p><a href="../linux_mainline_port/">キャプチャバッファの読み出しが遅い問題</a> は、推論と画面表示では避けられます。<code>v4l2src</code> を <code>io-mode=dmabuf</code> にすると <code>glupload</code> がバッファを GPU に直接取り込み、CPU はフル解像度の映像を読みません（1280x960、表示なしで検出 約 22〜23 fps、分類 30 fps。全画面表示では検出 約 17.5 fps、分類 約 25 fps）。ブラウザ配信は x264 が CPU でバッファを読むので、約 14 fps にとどまります。</p>
 <h2 id="_5">参考にできる点<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>重畳をブラウザ側で行う</strong>: 映像に描き込まないので、描画と再圧縮の負荷がボードにかかりません。camera-detect-stream では 1280x960 の JPEG 圧縮に約 25 ms かかり、これが律速になっています。</li>

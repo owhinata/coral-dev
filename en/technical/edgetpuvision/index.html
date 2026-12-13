@@ -709,6 +709,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/edgetpuvision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    edgetpuvision
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1024,10 +1052,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#why-it-does-not-run-with-this-repositorys-setup" class="md-nav__link">
+  <a href="#why-it-does-not-run-as-it-is-with-this-repositorys-setup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Why it does not run with this repository's setup
+        Why it does not run as it is with this repository's setup
       
     </span>
   </a>
@@ -1083,10 +1111,10 @@
 
 <h1 id="notes-on-edgetpuvision">Notes on edgetpuvision<a class="headerlink" href="#notes-on-edgetpuvision" title="Permanent link">&para;</a></h1>
 <p><code>edgetpuvision</code> is Coral's official Python package for cameras, shipped with Mendel Linux. It classifies or detects objects in camera or video frames on the Edge TPU and either shows the result on a display or streams it to a browser. It was examined while writing the <a href="../../development/camera_detect_stream/">camera object detection streaming</a> sample, to see whether it could be reused.</p>
-<p>In short: it depends heavily on GStreamer and the GPU (OpenGL ES), and does not run as it is with this repository's setup (mainline kernel, Debian 13).</p>
+<p>In short: it depends heavily on GStreamer and the GPU (OpenGL ES), and does not run as it is with this repository's setup (mainline kernel, Debian 13). Now that the GPU and HDMI work, it has been patched to run; see <a href="../../development/edgetpuvision/">edgetpuvision</a> for how to use it.</p>
 <div class="admonition note">
 <p class="admonition-title">What was examined</p>
-<p>These notes come from reading the source of the copy in the Mendel rootfs taken from the pre-migration eMMC backup (Debian package <code>python3-edgetpuvision</code> 8-1, Python package version 7.0). It was not run. The upstream repository was not checked (the package's <code>copyright</code> gives <code>https://coral.ai</code> as Source; it is not under <code>google-coral</code> on GitHub). The license is Apache 2.0.</p>
+<p>These notes come from reading the source of the copy in the Mendel rootfs taken from the pre-migration eMMC backup (Debian package <code>python3-edgetpuvision</code> 8-1, Python package version 7.0). The "Layout", "How it works" and "Comparison" sections describe this original implementation, which was not run on Mendel. The upstream repository is <a href="https://coral.googlesource.com/edgetpuvision">coral.googlesource.com/edgetpuvision</a>; its commit <code>d17d7fdf</code> (2021-10-04) has the same contents as the Mendel copy (it is not under <code>google-coral</code> on GitHub). The license is Apache 2.0.</p>
 </div>
 <h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">&para;</a></h2>
 <table>
@@ -1185,14 +1213,17 @@
 </tr>
 </tbody>
 </table>
-<h2 id="why-it-does-not-run-with-this-repositorys-setup">Why it does not run with this repository's setup<a class="headerlink" href="#why-it-does-not-run-with-this-repositorys-setup" title="Permanent link">&para;</a></h2>
+<h2 id="why-it-does-not-run-as-it-is-with-this-repositorys-setup">Why it does not run as it is with this repository's setup<a class="headerlink" href="#why-it-does-not-run-as-it-is-with-this-repositorys-setup" title="Permanent link">&para;</a></h2>
+<p>When these notes were written the GPU and HDMI were not supported. Both work now (<a href="../linux_mainline_port/">Porting to mainline Linux 7.3</a>), and it was ported by addressing the points below. The list of changes is in <a href="../../development/edgetpuvision/">edgetpuvision</a>.</p>
 <ul>
-<li><strong>No GPU support</strong>: the mainline port has no working GPU or HDMI (<a href="../linux_mainline_port/">Porting to mainline Linux 7.3</a>). The inference branch is built on <code>glupload</code> and <code>glbox</code>, so the GPU is needed even for streaming only.</li>
-<li><strong>Dependencies are not installed</strong>: <code>python3-edgetpuvision</code> depends on GStreamer (<code>gstreamer1.0-gl</code>, <code>-plugins-good</code> / <code>-bad</code> / <code>-ugly</code>, <code>python3-gst-1.0</code>, the Python plugin loader), <code>python3-gi</code>, <code>python3-opengl</code>, <code>python3-cairo</code>, <code>python3-protobuf</code> and <code>weston</code>. None of them are in the current rootfs.</li>
-<li><strong>Different camera formats</strong>: the default <code>--source</code> is YUY2 at 640x480 or 1280x720. The mainline ov5645 driver delivers UYVY in only three sizes: 1280x960, 1920x1080 and 2592x1944. The format also has to be set on every stage with <code>media-ctl</code> before capturing.</li>
-<li><strong>PyCoral version</strong>: it requires <code>pycoral&gt;=1.0.0</code>. The API still exists in PyCoral 2.0.3, but this was not tested.</li>
+<li><strong>OpenGL ES 3 is required</strong>: <code>glsvgoverlaysink</code> uses ES 3 features such as vertex array objects. etnaviv (GC7000) only goes up to ES 2.0. It also depends on PyGObject internals, such as rewriting a query's reference count, and fails with the current PyGObject. The display now uses GStreamer's own <code>overlaycomposition</code> and <code>glimagesink</code>.</li>
+<li><strong>No RGB read-back</strong>: the inference branch reads the GPU texture back as RGB. etnaviv can only read back RGBA, so the frame is read as RGBA and the alpha channel is dropped on the CPU.</li>
+<li><strong>Dependencies are not installed</strong>: it needs GStreamer (<code>gstreamer1.0-gl</code>, <code>-plugins-good</code> / <code>-bad</code> / <code>-ugly</code>, <code>python3-gst-1.0</code>, the Python plugin loader), <code>python3-gi</code>, <code>python3-opengl</code>, <code>python3-cairo</code>, <code>gir1.2-gtk-3.0</code> and <code>gir1.2-rsvg-2.0</code>. They were added to <code>prepare-rootfs.sh</code>. These are packages for the system <code>python3</code>, so the PyCoral venv uses them by appending the system package path.</li>
+<li><strong>Different camera formats</strong>: the default <code>--source</code> is YUY2 at 640x480 or 1280x720. The mainline ov5645 driver delivers UYVY in only three sizes: 1280x960, 1920x1080 and 2592x1944. The format also has to be set on every entity with <code>media-ctl</code> before capturing.</li>
+<li><strong>API changes</strong>: it uses APIs that are gone in GStreamer 1.26 and Python 3.13, such as <code>GstVideo.VideoInfo.from_caps()</code> and <code>collections.Sequence</code>. The generated Protocol Buffers file cannot be loaded by the current protobuf either.</li>
 </ul>
-<p>A port would replace <code>glupload</code> and <code>glbox</code> with the software <code>videoconvert</code> and <code>videoscale</code>. The <a href="../linux_mainline_port/">slow reads from the capture buffers</a> should then apply inside GStreamer in the same way; this was not tried.</p>
+<p>The PyCoral API (<code>pycoral.adapters</code>, <code>pycoral.utils.edgetpu</code>) works unchanged with 2.0.3.</p>
+<p>The <a href="../linux_mainline_port/">slow reads from the capture buffers</a> are avoided for inference and the display: with <code>io-mode=dmabuf</code> on <code>v4l2src</code>, <code>glupload</code> imports the buffers straight into the GPU and the CPU never reads the full-resolution frames (at 1280x960 without a display: detection about 22-23 fps, classification 30 fps; full screen: detection about 17.5 fps, classification about 25 fps). Browser streaming still has x264 reading the buffers on the CPU and stays at about 14 fps.</p>
 <h2 id="ideas-worth-borrowing">Ideas worth borrowing<a class="headerlink" href="#ideas-worth-borrowing" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Overlay in the browser</strong>: nothing is drawn into the video, so the board does not pay for drawing and re-encoding. In camera-detect-stream, JPEG encoding at 1280x960 takes about 25 ms and is the bottleneck.</li>
