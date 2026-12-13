@@ -1,4 +1,4 @@
-From 4996a9a49148b8c6a39dbebb08b8ecbb89bd5484 Mon Sep 17 00:00:00 2001
+From 091f3a984b6ca08bed73225ce3f04259c0b6a6a4 Mon Sep 17 00:00:00 2001
 From: coral-dev <coral-dev@localhost>
 Date: Sun, 13 Dec 2026 19:01:38 +0900
 Subject: [PATCH] Port to Debian 13 (GStreamer 1.26, Python 3.13, Mesa GLES 2,
@@ -7,7 +7,12 @@ Subject: [PATCH] Port to Debian 13 (GStreamer 1.26, Python 3.13, Mesa GLES 2,
 - glbox: GstVideo.VideoInfo.from_caps() was removed.
 - collections.Sequence moved to collections.abc.
 - Read the inference frames as RGBA (etnaviv can only read back RGBA) and
-  drop the alpha channel on the CPU.
+  let videoconvert drop the alpha channel.
+- Run the appsink callback (inference, overlay) in a thread of its own, on
+  frames that are ordinary memory, so that it overlaps with the GPU scaling
+  of the next frame.
+- Streaming: a leaky queue in front of the inference branch, so that
+  inference never holds back the video.
 - Capture with io-mode=dmabuf so that glupload imports the buffers.
 - Replace glsvgoverlaysink (GLES 3, PyGObject internals) with
   overlaycomposition + glimagesink; the SVG is rendered with Rsvg/cairo.
@@ -21,12 +26,12 @@ Subject: [PATCH] Port to Debian 13 (GStreamer 1.26, Python 3.13, Mesa GLES 2,
 ---
  edgetpuvision/apps.py                         |  13 +-
  edgetpuvision/gst.py                          |   4 +-
- edgetpuvision/gstreamer.py                    | 245 ++++++++----
- edgetpuvision/pipelines.py                    |  20 +-
+ edgetpuvision/gstreamer.py                    | 242 ++++++++----
+ edgetpuvision/pipelines.py                    |  31 +-
  edgetpuvision/streaming/proto/messages_pb2.py | 366 ++----------------
  edgetpuvision/svg.py                          |   2 +-
  plugins/python/glbox.py                       |   7 +-
- 7 files changed, 226 insertions(+), 431 deletions(-)
+ 7 files changed, 232 insertions(+), 433 deletions(-)
 
 diff --git a/edgetpuvision/apps.py b/edgetpuvision/apps.py
 index bef82e7..70bbff6 100644
@@ -95,7 +100,7 @@ index ffbedc2..e9ba1a7 100644
      else:
          return str(arg)
 diff --git a/edgetpuvision/gstreamer.py b/edgetpuvision/gstreamer.py
-index afed6ea..93f8c86 100644
+index afed6ea..28b9237 100644
 --- a/edgetpuvision/gstreamer.py
 +++ b/edgetpuvision/gstreamer.py
 @@ -14,6 +14,7 @@
@@ -165,7 +170,7 @@ index afed6ea..93f8c86 100644
          return Gst.FlowReturn.OK
      return callback
  
-@@ -193,23 +201,154 @@ def on_bus_message(bus, message, pipeline, loop):
+@@ -193,23 +201,150 @@ def on_bus_message(bus, message, pipeline, loop):
          if loop and seek_element:
              flags = Gst.SeekFlags.FLUSH | Gst.SeekFlags.KEY_UNIT
              if not seek_element.seek_simple(Gst.Format.TIME, flags, 0):
@@ -182,10 +187,6 @@ index afed6ea..93f8c86 100644
          sys.stderr.write('Error: %s: %s\n' % (err, debug))
 -        Gtk.main_quit()
 +        quit()
-+
-+def rgba_to_rgb(data):
-+    """Drops the alpha channel of the RGBA frame from the inference appsink."""
-+    return np.frombuffer(data, dtype=np.uint8).reshape(-1, 4)[:, :3].tobytes()
 +
 +class OverlayRenderer:
 +    """Draws SVG overlays for the 'overlay' (overlaycomposition) element.
@@ -327,7 +328,7 @@ index afed6ea..93f8c86 100644
      with pull_sample(sink) as (sample, data):
          custom_command = None
          save_frame = False
-@@ -222,15 +361,15 @@ def on_new_sample(sink, pipeline, render_overlay, layout, images, get_command):
+@@ -222,18 +357,17 @@ def on_new_sample(sink, pipeline, render_overlay, layout, images, get_command):
              print('Render size: %d x %d' % layout.render_size)
              print('Inference size: %d x %d' % layout.inference_size)
          elif  command == COMMAND_QUIT:
@@ -336,7 +337,6 @@ index afed6ea..93f8c86 100644
          else:
              custom_command = command
  
-+        data = rgba_to_rgb(data)
          svg = render_overlay(np.frombuffer(data, dtype=np.uint8),
                               command=custom_command)
 -        glsink = pipeline.get_by_name('glsink')
@@ -346,8 +346,12 @@ index afed6ea..93f8c86 100644
 +            overlay_renderer.set_svg(svg)
  
          if save_frame:
-             images.put((data, layout.inference_size, svg))
-@@ -291,7 +430,7 @@ def file_pipline(is_image, filename, layout, display):
+-            images.put((data, layout.inference_size, svg))
++            images.put((bytes(data), layout.inference_size, svg))
+ 
+     return Gst.FlowReturn.OK
+ 
+@@ -291,7 +425,7 @@ def file_pipline(is_image, filename, layout, display):
              return video_display_pipeline(filename, layout)
  
  def quit():
@@ -356,7 +360,7 @@ index afed6ea..93f8c86 100644
  
  def run_pipeline(pipeline, layout, loop, render_overlay, display, handle_sigint=True, signals=None):
      # Create pipeline
-@@ -304,59 +443,14 @@ def run_pipeline(pipeline, layout, loop, render_overlay, display, handle_sigint=
+@@ -304,59 +438,14 @@ def run_pipeline(pipeline, layout, loop, render_overlay, display, handle_sigint=
      bus.add_signal_watch()
      bus.connect('message', on_bus_message, pipeline, loop)
  
@@ -423,7 +427,7 @@ index afed6ea..93f8c86 100644
  
      with Worker(save_frame) as images, Commands() as get_command:
          signals = {'appsink':
-@@ -364,7 +458,8 @@ def run_pipeline(pipeline, layout, loop, render_overlay, display, handle_sigint=
+@@ -364,7 +453,8 @@ def run_pipeline(pipeline, layout, loop, render_overlay, display, handle_sigint=
                  render_overlay=functools.partial(render_overlay, layout=layout),
                  layout=layout,
                  images=images,
@@ -433,7 +437,7 @@ index afed6ea..93f8c86 100644
               'eos' : on_sink_eos},
              **(signals or {})
          }
-@@ -377,15 +472,17 @@ def run_pipeline(pipeline, layout, loop, render_overlay, display, handle_sigint=
+@@ -377,15 +467,17 @@ def run_pipeline(pipeline, layout, loop, render_overlay, display, handle_sigint=
  
          # Handle signals.
          if handle_sigint:
@@ -454,7 +458,7 @@ index afed6ea..93f8c86 100644
  
          # Process all pending MainContext operations.
 diff --git a/edgetpuvision/pipelines.py b/edgetpuvision/pipelines.py
-index 95eaa50..3a0bdc3 100644
+index 95eaa50..ce76618 100644
 --- a/edgetpuvision/pipelines.py
 +++ b/edgetpuvision/pipelines.py
 @@ -22,13 +22,25 @@ def decoded_file_src(filename):
@@ -485,17 +489,35 @@ index 95eaa50..3a0bdc3 100644
  
  def h264_sink():
      return Sink('app', name='h264sink', emit_signals=True, max_buffers=1, drop=False, sync=False)
-@@ -37,7 +49,9 @@ def inference_pipeline(layout, stillimage=False):
+@@ -37,7 +49,17 @@ def inference_pipeline(layout, stillimage=False):
      size = max_inner_size(layout.render_size, layout.inference_size)
      return [
          Filter('glfilterbin', filter='glbox'),
 -        Caps('video/x-raw', format='RGB', width=layout.inference_size.width, height=layout.inference_size.height),
-+        # Mesa/etnaviv (GLES 2.0) can only read back RGBA; the alpha channel is
-+        # dropped in gstreamer.rgba_to_rgb().
++        # Mesa/etnaviv (GLES 2.0) can only read back RGBA. videoconvert reads
++        # the frame back from the GPU and drops the alpha channel.
 +        Caps('video/x-raw', format='RGBA', width=layout.inference_size.width, height=layout.inference_size.height),
++        Filter('videoconvert'),
++        Caps('video/x-raw', format='RGB'),
++        # A thread of its own for the appsink callback (inference and overlay),
++        # so that the GPU scales the next frame while this one is processed.
++        # The frame is ordinary memory by now: touching a GL buffer from the
++        # Python callback would wait for the GL thread, which in turn waits
++        # for the Python lock to run glbox.
++        Queue(max_size_buffers=1, leaky='downstream'),
          Sink('app', name='appsink', emit_signals=True, max_buffers=1, drop=True, sync=False),
      ]
  
+@@ -141,7 +163,8 @@ def camera_streaming_pipeline(fmt, profile, bitrate, layout):
+           Filter('h264parse'),
+           Caps('video/x-h264', stream_format='byte-stream', alignment='nal'),
+           h264_sink()],
++        # Leaky, so that inference never holds back the video stream.
+         [Pad('t'),
+-         Queue(),
++         Queue(max_size_buffers=1, leaky='downstream'),
+          inference_pipeline(layout)],
+     )
 diff --git a/edgetpuvision/streaming/proto/messages_pb2.py b/edgetpuvision/streaming/proto/messages_pb2.py
 index a48ebb7..3950fee 100644
 --- a/edgetpuvision/streaming/proto/messages_pb2.py
@@ -912,3 +934,6 @@ index 5458a02..0ef260c 100644
  
          in_ratio = in_info.width / in_info.height
          out_ratio = out_info.width / out_info.height
+-- 
+2.43.0
+
