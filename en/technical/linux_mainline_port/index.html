@@ -1536,6 +1536,36 @@ Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and 
 <li>1280x720 is fine, 720x480 flickers (also when the EDID was read correctly)</li>
 <li>Unplugging and replugging the cable, connecting a monitor after booting without one, and switching the monitor on after booting with it off all end up at 1920x1080</li>
 </ul>
+<p><strong>Weston</strong>: the Weston Wayland compositor (14.0.2 from Debian 13) works. It renders on the GPU (<code>Vivante GC7000</code>), and <code>weston-simple-egl</code> runs at 60 fps at 1920x1080. <code>prepare-rootfs.sh</code> installs <code>weston</code> and <code>seatd</code> and starts Weston at boot.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/etc/systemd/system/weston.service</code></td>
+<td>Runs <code>weston --backend=drm</code> as <code>mendel</code>. The display and input devices come from seatd (<code>LIBSEAT_BACKEND=seatd</code>). The DRM card number is not fixed, so it is looked up from <code>/dev/dri/by-path/platform-32e00000.display-controller-card</code></td>
+</tr>
+<tr>
+<td><code>/etc/xdg/weston/weston.ini</code></td>
+<td><code>require-outputs=none</code>: keep running without a monitor and enable the output when one is connected</td>
+</tr>
+<tr>
+<td><code>/etc/profile.d/weston.sh</code></td>
+<td>Sets <code>XDG_RUNTIME_DIR=/run/weston</code> and <code>WAYLAND_DISPLAY</code> in login shells</td>
+</tr>
+</tbody>
+</table>
+<p>No <code>XDG_RUNTIME_DIR</code> is created for SSH logins in this setup, so the service provides <code>/run/weston</code>. Starting Wayland applications over SSH:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>weston-terminal<span class="w"> </span><span class="p">&amp;</span><span class="w">          </span><span class="c1"># as is in a login shell (logged in with ssh)</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># be explicit in non-login shells and scripts</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nv">XDG_RUNTIME_DIR</span><span class="o">=</span>/run/weston<span class="w"> </span><span class="nv">WAYLAND_DISPLAY</span><span class="o">=</span>wayland-1<span class="w"> </span>weston-simple-egl
+</code></pre></div>
+<p>USB mouse and keyboard input work, and so does switching the monitor on after booting with it off.</p>
+<p>On an existing board, run <code>apt-get install weston seatd</code>, create the three files above with the same contents as in <code>prepare-rootfs.sh</code>, and run <code>systemctl enable --now seatd weston</code>. To stop starting it at boot, run <code>sudo systemctl disable --now weston</code> (the text console comes back). While Weston runs it owns the display, so <code>kmscube</code> cannot be run directly.</p>
 <p><strong>720x480 flicker (open)</strong>: only 720x480 (27 MHz) flickers. The following were checked and ruled out.</p>
 <table>
 <thead>
@@ -1568,7 +1598,7 @@ Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and 
 </tbody>
 </table>
 <p>What is left is the analog configuration of the HDMI PHY at low TMDS rates, or how the monitor used here handles 720x480. No other display was tried. The driver fixes the colour depth at 8 bits, so the same mode cannot be tried at another TMDS rate (10 / 12 bit).</p>
-<p>Not checked: compositors such as Weston, HDMI audio, CEC, modes above 1920x1080, DisplayPort.</p>
+<p>Not checked: ordinary GUI applications under Weston, HDMI audio, CEC, modes above 1920x1080, DisplayPort.</p>
 <h3 id="reboot-hangs">Reboot hangs<a class="headerlink" href="#reboot-hangs" title="Permanent link">&para;</a></h3>
 <p>Mainline stops right after <code>reboot: Restarting system</code> because PSCI SYSTEM_RESET never returns.
 The Mendel kernel also uses PSCI, but there imx2-wdt is still running at shutdown (<code>Device shutdown: Expect reboot!</code>) and the WDOG resets the board one second later, which hides the problem.
@@ -1577,7 +1607,7 @@ The imx2-wdt restart handler priority was raised to 192, above PSCI (129), so th
 <p>HS400 tuning succeeds or fails depending on the boot (<code>mmc_select_hs400 failed, error -84</code>); on failure the rootfs is never found and boot stalls in <code>rootwait</code>. <code>usdhc1</code> carries <code>no-mmc-hs400</code> to pin HS200.</p>
 <h2 id="open-issues">Open Issues<a class="headerlink" href="#open-issues" title="Permanent link">&para;</a></h2>
 <ul>
-<li>VPU, HDMI audio, compositors such as Weston</li>
+<li>VPU, HDMI audio</li>
 <li>HDMI 720x480 (27 MHz) output flickers</li>
 <li>The MHDP8501 / HDMI PHY drivers are patches under review upstream (v23); replace them once merged</li>
 <li>snvs RTC probe failure (-110)</li>

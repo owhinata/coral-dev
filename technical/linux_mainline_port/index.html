@@ -1536,6 +1536,36 @@ Mainline の <code>imx8mq_pcie_init_phy()</code> は外部オシレータ前提�
 <li>1280x720 は正常、720x480 はちらつく（EDID が読めている状態でも同じ）</li>
 <li>ケーブルの抜き挿し、モニターなしで起動してからの接続、モニターの電源を切った状態で起動してからの電源投入で、いずれも 1920x1080 で表示</li>
 </ul>
+<p><strong>Weston</strong>: Wayland コンポジタの Weston（Debian 13 の 14.0.2）が動きます。レンダラは GPU（<code>Vivante GC7000</code>）で、<code>weston-simple-egl</code> が 1920x1080 で 60 fps です。<code>prepare-rootfs.sh</code> は <code>weston</code> と <code>seatd</code> を入れ、起動時に Weston を自動起動します。</p>
+<table>
+<thead>
+<tr>
+<th>ファイル</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/etc/systemd/system/weston.service</code></td>
+<td><code>mendel</code> で <code>weston --backend=drm</code> を起動。画面と入力機器は seatd 経由で取得（<code>LIBSEAT_BACKEND=seatd</code>）。DRM のカード番号は固定でないため、<code>/dev/dri/by-path/platform-32e00000.display-controller-card</code> から求める</td>
+</tr>
+<tr>
+<td><code>/etc/xdg/weston/weston.ini</code></td>
+<td><code>require-outputs=none</code>。モニターがなくても起動したままにし、接続されたら出力を有効にする</td>
+</tr>
+<tr>
+<td><code>/etc/profile.d/weston.sh</code></td>
+<td>ログインシェルで <code>XDG_RUNTIME_DIR=/run/weston</code> と <code>WAYLAND_DISPLAY</code> を設定</td>
+</tr>
+</tbody>
+</table>
+<p>この環境では SSH ログイン時に <code>XDG_RUNTIME_DIR</code> が作られないため、サービスが <code>/run/weston</code> を用意します。SSH から Wayland のアプリを起動する例:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>weston-terminal<span class="w"> </span><span class="p">&amp;</span><span class="w">          </span><span class="c1"># ログインシェル（ssh でログインした状態）ならそのまま</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># 非ログインシェルやスクリプトからは明示する</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nv">XDG_RUNTIME_DIR</span><span class="o">=</span>/run/weston<span class="w"> </span><span class="nv">WAYLAND_DISPLAY</span><span class="o">=</span>wayland-1<span class="w"> </span>weston-simple-egl
+</code></pre></div>
+<p>USB マウスとキーボードでの操作、モニターの電源を切った状態で起動してからの電源投入も確認済みです。</p>
+<p>既存のボードでは、<code>apt-get install weston seatd</code> のあと上の 3 ファイルを <code>prepare-rootfs.sh</code> と同じ内容で置き、<code>systemctl enable --now seatd weston</code> を実行します。自動起動をやめるには <code>sudo systemctl disable --now weston</code> です（テキストコンソールに戻ります）。Weston が動いている間は画面を Weston が占有するので、<code>kmscube</code> を直接は実行できません。</p>
 <p><strong>720x480 のちらつき（未解決）</strong>: 720x480（27 MHz）だけがちらつきます。次の点は調べて、原因ではないと確認しました。</p>
 <table>
 <thead>
@@ -1568,7 +1598,7 @@ Mainline の <code>imx8mq_pcie_init_phy()</code> は外部オシレータ前提�
 </tbody>
 </table>
 <p>残る候補は、低い TMDS レートでの HDMI PHY のアナログ設定か、使用したモニター側の 720x480 の扱いです。別の表示機器での確認はしていません。なお、ドライバは色深度を 8 ビットに固定しているため、同じモードを別の TMDS レート（10 / 12 ビット）で試すことはできません。</p>
-<p>未確認: Weston などのコンポジタ、HDMI 音声、CEC、1920x1080 を超える解像度、DisplayPort。</p>
+<p>未確認: Weston での一般の GUI アプリ、HDMI 音声、CEC、1920x1080 を超える解像度、DisplayPort。</p>
 <h3 id="_5">再起動が固まる<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
 <p>Mainline では <code>reboot: Restarting system</code> の直後で停止します。PSCI SYSTEM_RESET が戻ってこないためです。
 Mendel カーネルでも PSCI を使いますが、シャットダウン時に imx2-wdt が稼働中（<code>Device shutdown: Expect reboot!</code>）で 1 秒後に WDOG がリセットするため問題が見えません。
@@ -1577,7 +1607,7 @@ imx2-wdt の restart ハンドラ優先度を PSCI (129) より高い 192 にし
 <p>HS400 のチューニングが起動ごとに成功・失敗（<code>mmc_select_hs400 failed, error -84</code>）し、失敗時は rootfs が見つからず <code>rootwait</code> で止まります。<code>usdhc1</code> に <code>no-mmc-hs400</code> を付けて HS200 に固定しています。</p>
 <h2 id="_6">未解決の課題<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
 <ul>
-<li>VPU、HDMI 音声、Weston などのコンポジタ</li>
+<li>VPU、HDMI 音声</li>
 <li>HDMI の 720x480（27 MHz）出力がちらつく</li>
 <li>MHDP8501 / HDMI PHY ドライバは上流でレビュー中のパッチ（v23）。マージされたら置き換える</li>
 <li>snvs RTC の probe 失敗 (-110)</li>
