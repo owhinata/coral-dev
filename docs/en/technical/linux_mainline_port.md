@@ -17,7 +17,9 @@ The Mendel Linux 5.3 (Eagle) rootfs and U-Boot are kept as they are; only the ke
 | CSI camera (OV5645) | Not checked | OK (30 fps at 1280x960 and 1920x1080, 15 fps at 2592x1944; patch required) |
 | eMMC | HS400 | HS200 (HS400 tuning is intermittent, so pinned) |
 | Reboot (`reboot`) | OK | OK (via WDOG, patch required) |
-| GPU / VPU / HDMI | OK | Not supported yet (Weston fails) |
+| GPU (GC7000) | OK | OK (etnaviv + Mesa, OpenGL ES 2.0; `kmscube` at 1920x1080 runs at 60 fps; patch required) |
+| HDMI output | OK | OK (1920x1080 / 1280x720; 720x480 flickers; patch required) |
+| VPU | OK | Not supported yet |
 
 ## Working Directory
 
@@ -189,6 +191,43 @@ Writing to a file with `v4l2-ctl --stream-to=<file>` loses frames in the 30 fps 
 
 The capture buffers are DMA memory, which arm64 maps into user space as non-cacheable (`MT_NORMAL_NC`). Reading from it is slow, and copy plus write takes longer than one frame period (33 ms), so the driver runs out of free buffers and skips frames. A single copy per frame keeps up with 30 fps (an OpenCV loop that takes raw frames runs at 30.0 fps), but avoid reading the buffer repeatedly: copy the frame to ordinary memory first, then process it. For short recordings, more buffers prevent the loss.
 
+### GPU and HDMI output
+
+**HDMI**: on the i.MX 8M Quad, HDMI goes from the DCSS display controller through the Cadence MHDP8501 bridge to the HDMI connector. v7.3 has the DCSS driver but neither the MHDP8501 nor the HDMI PHY driver. We carry the [v23 series](https://lore.kernel.org/all/20260519-dcss-hdmi-upstreaming-v23-0-5615524a9c63@oss.nxp.com/) (May 2026) that NXP is upstreaming (`patches/0010`–`0016`; of its eight patches, the one for another board is left out).
+
+- The device tree patch (`0016`) does not apply to v7.3 as posted, so it is re-applied by adding the `port` to the existing `dcss` node.
+- v7.3 replaced the bridge `atomic_reset` hook with `atomic_create_state`, so the driver is adjusted in one place (`0017`).
+- The board enables `dcss` and `mhdp` and adds an `hdmi-connector` (`0019`).
+- The MHDP8501 firmware is part of the boot image (`u-boot.imx`) and is started by the boot ROM. The kernel does not load it (check with `/sys/kernel/debug/32c00000.bridge/firmware_version`).
+
+**GPU supply**: etnaviv had always detected the GPU, but the board locked up on the first rendering (no kernel message, serial console dead). BUCK3, the GPU supply, had no consumer, so the regulator core switched it off as unused 30 s after boot (`buck3: disabling`). BUCK3 is now the `power-supply` of the GPU power domain `pgc_gpu` (`0019`), so it is on only while the GPU is in use.
+
+**Monitor switched off**: a monitor that is switched off still signals a connection (HPD) but does not answer EDID requests. The text console would then be created with a fallback mode (720x480). The fbdev console cannot grow its framebuffer afterwards, so it stays at 720x480 after the monitor is switched on, and on this board 720x480 (27 MHz pixel clock) flickers. The driver therefore reports the monitor as connected only once the EDID can be read, and retries every two seconds (`0018`). As a side effect, displays that provide no EDID get no output.
+
+**User space**: Mesa is required. `prepare-rootfs.sh` installs `libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube` and adds `mendel` to the `render` group. On an existing board run:
+
+```bash
+sudo apt-get install -y --no-install-recommends libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube
+sudo usermod -aG render mendel
+```
+
+Use `kmscube` to check. HDMI is `card1` (`imx-dcss`) and the GPU is `card0` (`etnaviv`).
+
+```bash
+kmscube -D /dev/dri/card1              # spinning cube, Ctrl-C to quit
+kmscube -D /dev/dri/card1 -v 1280x720  # pick a mode
+```
+
+`kmscube` quits as soon as its standard input is readable, so when it is run as a command over SSH keep the input open, for example `tail -f /dev/null | kmscube ...`.
+
+Checked:
+
+- Console at 1920x1080 60 Hz; `kmscube` at 60.0 fps (renderer `Vivante GC7000 rev 6214`, OpenGL ES 2.0)
+- 1280x720 is fine, 720x480 flickers (also when the EDID was read correctly)
+- Unplugging and replugging the cable, connecting a monitor after booting without one, and switching the monitor on after booting with it off all end up at 1920x1080
+
+Not checked: compositors such as Weston, HDMI audio, CEC, modes above 1920x1080, DisplayPort.
+
 ### Reboot hangs
 
 Mainline stops right after `reboot: Restarting system` because PSCI SYSTEM_RESET never returns.
@@ -201,7 +240,9 @@ HS400 tuning succeeds or fails depending on the boot (`mmc_select_hs400 failed, 
 
 ## Open Issues
 
-- GPU (etnaviv), VPU and HDMI output (Weston)
+- VPU, HDMI audio, compositors such as Weston
+- HDMI 720x480 (27 MHz) output flickers
+- The MHDP8501 / HDMI PHY drivers are patches under review upstream (v23); replace them once merged
 - snvs RTC probe failure (-110)
 - eMMC HS400
 - Upstream-ready form of `fsl,refclk-pad-mode`, the PTN5150 port-mode setting and the WDOG priority change

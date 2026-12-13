@@ -40,10 +40,14 @@ chroot "$root" apt-get update
 chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
   systemd-sysv systemd-timesyncd udev e2fsprogs openssh-server network-manager wpasupplicant \
   avahi-daemon dnsmasq python3 python3-venv python3-requests python3-netifaces sudo kmod iproute2 ca-certificates rsync \
-  libusb-1.0-0 git vim less patch v4l-utils
+  libusb-1.0-0 git vim less patch v4l-utils \
+  libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube
 chroot "$root" useradd -m -u 1000 -s /bin/bash -G sudo,plugdev,netdev,video mendel
 chroot "$root" usermod -p "$(getent shadow mendel | cut -d: -f2)" mendel
 chroot "$root" groupadd -f apex
+# GPU render node (/dev/dri/renderD*) is owned by the render group
+chroot "$root" groupadd -f -r render
+chroot "$root" usermod -aG render mendel
 chroot "$root" usermod -aG apex mendel
 install -d -m 700 -o 1000 -g 1000 "$root/home/mendel/.ssh"
 install -m 600 -o 1000 -g 1000 /home/mendel/.ssh/authorized_keys "$root/home/mendel/.ssh/authorized_keys"

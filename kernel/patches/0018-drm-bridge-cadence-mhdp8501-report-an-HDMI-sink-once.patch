@@ -1,0 +1,217 @@
+From e727e17475f7c87eeb9569c5e7051f6c87f05366 Mon Sep 17 00:00:00 2001
+From: "Katsumi.Ouwa" <d2p.yggdrasill@gmail.com>
+Date: Sun, 13 Dec 2026 17:39:07 +0900
+Subject: [PATCH 18/19] drm: bridge: cadence: mhdp8501: report an HDMI sink
+ once its EDID reads
+
+A monitor that is switched off keeps HPD asserted but does not answer on
+DDC. The EDID read then fails and the connector only gets fallback modes.
+The fbdev console is created with the fallback size and cannot grow its
+framebuffer afterwards, so it stays at 720x480 even after the monitor is
+switched on and the EDID becomes readable. 720x480 (27 MHz) also does not
+give a stable picture with this PHY on the Coral Dev Board.
+
+Report the sink as connected only once EDID block 0 can be read, and poll
+for that every two seconds while HPD stays asserted. The console is then
+created with the monitor's real modes. Sinks that never provide an EDID
+are no longer shown.
+
+The firmware answers a failed EDID read with a short reply, which the
+mailbox helper logged as an error on every attempt; make that a debug
+message, the caller reports the failure.
+---
+ .../drm/bridge/cadence/cdns-mhdp8501-core.c   |  8 +-
+ .../drm/bridge/cadence/cdns-mhdp8501-core.h   |  3 +
+ .../drm/bridge/cadence/cdns-mhdp8501-hdmi.c   | 75 +++++++++++++++++--
+ drivers/soc/cadence/cdns-mhdp-helper.c        |  2 +-
+ 4 files changed, 81 insertions(+), 7 deletions(-)
+
+diff --git a/drivers/gpu/drm/bridge/cadence/cdns-mhdp8501-core.c b/drivers/gpu/drm/bridge/cadence/cdns-mhdp8501-core.c
+index 6e05e96ad..664a89b6f 100644
+--- a/drivers/gpu/drm/bridge/cadence/cdns-mhdp8501-core.c
++++ b/drivers/gpu/drm/bridge/cadence/cdns-mhdp8501-core.c
+@@ -115,7 +115,10 @@ static void hotplug_work_func(struct work_struct *work)
+ 	if (status == connector_status_connected) {
+ 		/* Cable connected  */
+ 		dev_dbg(mhdp->dev, "HDMI/DP Cable Plug In\n");
+-		drm_bridge_hpd_notify(&mhdp->bridge, status);
++		/* The HDMI .detect holds "connected" back until the EDID reads */
++		drm_bridge_hpd_notify(&mhdp->bridge,
++				      mhdp->bridge.funcs->detect(&mhdp->bridge,
++								 NULL));
+ 		if (!READ_ONCE(mhdp->removing))
+ 			enable_irq(mhdp->irq[IRQ_OUT]);
+ 
+@@ -127,6 +130,7 @@ static void hotplug_work_func(struct work_struct *work)
+ 	} else if (status == connector_status_disconnected) {
+ 		/* Cable Disconnected  */
+ 		dev_dbg(mhdp->dev, "HDMI/DP Cable Plug Out\n");
++		cancel_delayed_work(&mhdp->edid_retry_work);
+ 		drm_bridge_hpd_notify(&mhdp->bridge, status);
+ 		if (!READ_ONCE(mhdp->removing))
+ 			enable_irq(mhdp->irq[IRQ_IN]);
+@@ -261,6 +265,7 @@ static int cdns_mhdp8501_probe(struct platform_device *pdev)
+ 				     "failed to get next bridge\n");
+ 
+ 	INIT_DELAYED_WORK(&mhdp->hotplug_work, hotplug_work_func);
++	INIT_DELAYED_WORK(&mhdp->edid_retry_work, cdns_hdmi_edid_retry_work_func);
+ 
+ 	res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
+ 	if (!res)
+@@ -411,6 +416,7 @@ static void cdns_mhdp8501_remove(struct platform_device *pdev)
+ 	disable_irq(mhdp->irq[IRQ_OUT]);
+ 
+ 	cancel_delayed_work_sync(&mhdp->hotplug_work);
++	cancel_delayed_work_sync(&mhdp->edid_retry_work);
+ 
+ 	drm_bridge_remove(&mhdp->bridge);
+ 
+diff --git a/drivers/gpu/drm/bridge/cadence/cdns-mhdp8501-core.h b/drivers/gpu/drm/bridge/cadence/cdns-mhdp8501-core.h
+index f74e7b4cc..4b7f73ffb 100644
+--- a/drivers/gpu/drm/bridge/cadence/cdns-mhdp8501-core.h
++++ b/drivers/gpu/drm/bridge/cadence/cdns-mhdp8501-core.h
+@@ -262,6 +262,7 @@
+ 
+ /* HPD Debounce */
+ #define HOTPLUG_DEBOUNCE_MS		200
++#define EDID_RETRY_MS			2000
+ 
+ /* HPD IRQ Index */
+ #define IRQ_IN    0
+@@ -347,6 +348,7 @@ struct cdns_mhdp8501_device {
+ 
+ 	int irq[IRQ_NUM];
+ 	struct delayed_work hotplug_work;
++	struct delayed_work edid_retry_work;
+ 	bool removing;
+ 	int bridge_type;
+ 	u32 lane_mapping;
+@@ -387,5 +389,6 @@ ssize_t cdns_dp_aux_transfer(struct drm_dp_aux *aux, struct drm_dp_aux_msg *msg)
+ void cdns_dp_check_link_state(struct cdns_mhdp8501_device *mhdp);
+ 
+ void cdns_hdmi_handle_hotplug(struct cdns_mhdp8501_device *mhdp);
++void cdns_hdmi_edid_retry_work_func(struct work_struct *work);
+ struct i2c_adapter *cdns_hdmi_i2c_adapter(struct cdns_mhdp8501_device *mhdp);
+ #endif
+diff --git a/drivers/gpu/drm/bridge/cadence/cdns-mhdp8501-hdmi.c b/drivers/gpu/drm/bridge/cadence/cdns-mhdp8501-hdmi.c
+index 3d80926df..c188a5736 100644
+--- a/drivers/gpu/drm/bridge/cadence/cdns-mhdp8501-hdmi.c
++++ b/drivers/gpu/drm/bridge/cadence/cdns-mhdp8501-hdmi.c
+@@ -84,10 +84,10 @@ static void cdns_hdmi_config_infoframe(struct cdns_mhdp8501_device *mhdp,
+ 	writel(F_PKT_ALLOC_WR_EN(1), mhdp->regs + SOURCE_PIF_PKT_ALLOC_WR_EN);
+ }
+ 
+-static int cdns_hdmi_get_edid_block(void *data, u8 *edid,
+-				    u32 block, size_t length)
++static int __cdns_hdmi_get_edid_block(struct cdns_mhdp8501_device *mhdp,
++				      u8 *edid, u32 block, size_t length,
++				      bool quiet)
+ {
+-	struct cdns_mhdp8501_device *mhdp = data;
+ 	u8 msg[2], reg[5], i;
+ 	int ret;
+ 
+@@ -120,12 +120,77 @@ static int cdns_hdmi_get_edid_block(void *data, u8 *edid,
+ 			reg[3] << 8 | reg[4], length);
+ 	}
+ 
+-	if (ret)
++	if (ret && !quiet)
+ 		dev_err(mhdp->dev, "get block[%d] edid failed: %d\n", block, ret);
+ 
+ 	return ret;
+ }
+ 
++static int cdns_hdmi_get_edid_block(void *data, u8 *edid,
++				    u32 block, size_t length)
++{
++	return __cdns_hdmi_get_edid_block(data, edid, block, length, false);
++}
++
++/*
++ * A sink can assert HPD while its DDC is not answering yet (a monitor that is
++ * plugged in or left connected while switched off, for example). Without the
++ * EDID the connector only gets fallback modes, and the fbdev console, which
++ * cannot grow its framebuffer afterwards, stays at a small size for good. So
++ * report the sink as connected only once its EDID can be read, and poll for
++ * that while HPD stays asserted. Sinks without any EDID are not supported.
++ */
++void cdns_hdmi_edid_retry_work_func(struct work_struct *work)
++{
++	struct cdns_mhdp8501_device *mhdp = container_of(work,
++						     struct cdns_mhdp8501_device,
++						     edid_retry_work.work);
++	enum drm_connector_status status;
++	u8 edid[EDID_LENGTH];
++	int ret = -EAGAIN;
++
++	if (READ_ONCE(mhdp->removing))
++		return;
++
++	status = cdns_mhdp8501_detect(&mhdp->bridge, NULL);
++	if (status == connector_status_disconnected)
++		return;
++
++	if (status == connector_status_connected)
++		ret = __cdns_hdmi_get_edid_block(mhdp, edid, 0, EDID_LENGTH,
++						 true);
++	if (ret) {
++		schedule_delayed_work(&mhdp->edid_retry_work,
++				      msecs_to_jiffies(EDID_RETRY_MS));
++		return;
++	}
++
++	dev_dbg(mhdp->dev, "EDID is readable now, reporting the sink\n");
++	drm_bridge_hpd_notify(&mhdp->bridge, connector_status_connected);
++}
++
++static enum drm_connector_status
++cdns_hdmi_bridge_detect(struct drm_bridge *bridge,
++			struct drm_connector *connector)
++{
++	struct cdns_mhdp8501_device *mhdp = bridge_to_mhdp(bridge);
++	enum drm_connector_status status;
++	u8 edid[EDID_LENGTH];
++
++	status = cdns_mhdp8501_detect(bridge, connector);
++	if (status != connector_status_connected)
++		return status;
++
++	if (!__cdns_hdmi_get_edid_block(mhdp, edid, 0, EDID_LENGTH, true))
++		return status;
++
++	if (!READ_ONCE(mhdp->removing))
++		schedule_delayed_work(&mhdp->edid_retry_work,
++				      msecs_to_jiffies(EDID_RETRY_MS));
++
++	return connector_status_disconnected;
++}
++
+ static int cdns_hdmi_set_hdmi_mode_type(struct cdns_mhdp8501_device *mhdp,
+ 					unsigned long long tmds_char_rate)
+ {
+@@ -786,7 +851,7 @@ static int cdns_hdmi_bridge_atomic_check(struct drm_bridge *bridge,
+ 
+ const struct drm_bridge_funcs cdns_hdmi_bridge_funcs = {
+ 	.attach = cdns_hdmi_bridge_attach,
+-	.detect = cdns_mhdp8501_detect,
++	.detect = cdns_hdmi_bridge_detect,
+ 	.edid_read = cdns_hdmi_bridge_edid_read,
+ 	.mode_valid = cdns_mhdp8501_mode_valid,
+ 	.atomic_enable = cdns_hdmi_bridge_atomic_enable,
+diff --git a/drivers/soc/cadence/cdns-mhdp-helper.c b/drivers/soc/cadence/cdns-mhdp-helper.c
+index 217107c3b..44756c3a5 100644
+--- a/drivers/soc/cadence/cdns-mhdp-helper.c
++++ b/drivers/soc/cadence/cdns-mhdp-helper.c
+@@ -278,7 +278,7 @@ int cdns_mhdp_mailbox_send_recv_multi(struct cdns_mhdp_base *base,
+ 	ret = mhdp_mailbox_recv_header(base, module_id, opcode_resp,
+ 				       resp1_size + resp2_size, false);
+ 	if (ret) {
+-		dev_err(base->dev, "ModuleID=%d, Resp_CMD=%d recv header failed: %d\n",
++		dev_dbg(base->dev, "ModuleID=%d, Resp_CMD=%d recv header failed: %d\n",
+ 			module_id, opcode_resp, ret);
+ 		return ret;
+ 	}
+-- 
+2.43.0
+
