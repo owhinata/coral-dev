@@ -231,7 +231,7 @@ Checked:
 | File | Purpose |
 |---|---|
 | `/etc/systemd/system/weston.service` | Runs `weston --backend=drm` as `mendel`. The display and input devices come from seatd (`LIBSEAT_BACKEND=seatd`). The DRM card number is not fixed, so it is looked up from `/dev/dri/by-path/platform-32e00000.display-controller-card` |
-| `/etc/xdg/weston/weston.ini` | `require-outputs=none`: keep running without a monitor and enable the output when one is connected |
+| `/etc/xdg/weston/weston.ini` | `require-outputs=none`: keep running without a monitor and enable the output when one is connected. `idle-time=0`: never blank the screen. By default the output is turned off after 300 s without input; the monitor, left without a signal, then toggles hot-plug every few seconds and nothing is shown until a key or the mouse is used |
 | `/etc/profile.d/weston.sh` | Sets `XDG_RUNTIME_DIR=/run/weston` and `WAYLAND_DISPLAY` in login shells |
 
 No `XDG_RUNTIME_DIR` is created for SSH logins in this setup, so the service provides `/run/weston`. Starting Wayland applications over SSH:

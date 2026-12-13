@@ -2,10 +2,10 @@
 
 `edgetpuvision` is Coral's official Python package for cameras, shipped with Mendel Linux. It classifies or detects objects in camera or video frames on the Edge TPU and either shows the result on a display or streams it to a browser. It was examined while writing the [camera object detection streaming](../development/camera_detect_stream.md) sample, to see whether it could be reused.
 
-In short: it depends heavily on GStreamer and the GPU (OpenGL ES), and does not run as it is with this repository's setup (mainline kernel, Debian 13).
+In short: it depends heavily on GStreamer and the GPU (OpenGL ES), and does not run as it is with this repository's setup (mainline kernel, Debian 13). Now that the GPU and HDMI work, it has been patched to run; see [edgetpuvision](../development/edgetpuvision.md) for how to use it.
 
 !!! note "What was examined"
-    These notes come from reading the source of the copy in the Mendel rootfs taken from the pre-migration eMMC backup (Debian package `python3-edgetpuvision` 8-1, Python package version 7.0). It was not run. The upstream repository was not checked (the package's `copyright` gives `https://coral.ai` as Source; it is not under `google-coral` on GitHub). The license is Apache 2.0.
+    These notes come from reading the source of the copy in the Mendel rootfs taken from the pre-migration eMMC backup (Debian package `python3-edgetpuvision` 8-1, Python package version 7.0). The "Layout", "How it works" and "Comparison" sections describe this original implementation, which was not run on Mendel. The upstream repository is [coral.googlesource.com/edgetpuvision](https://coral.googlesource.com/edgetpuvision); its commit `d17d7fdf` (2021-10-04) has the same contents as the Mendel copy (it is not under `google-coral` on GitHub). The license is Apache 2.0.
 
 ## Layout
 
@@ -59,14 +59,19 @@ v4l2src → videoconvert → x264enc (ultrafast, zerolatency, key-int-max=5) →
 | Dependencies | GStreamer, PyGObject, PyOpenGL, cairo, librsvg, protobuf, Weston | OpenCV, v4l-utils |
 | Code size | about 3500 lines plus JavaScript | about 420 lines |
 
-## Why it does not run with this repository's setup
+## Why it does not run as it is with this repository's setup
 
-- **No GPU support**: the mainline port has no working GPU or HDMI ([Porting to mainline Linux 7.3](linux_mainline_port.md)). The inference branch is built on `glupload` and `glbox`, so the GPU is needed even for streaming only.
-- **Dependencies are not installed**: `python3-edgetpuvision` depends on GStreamer (`gstreamer1.0-gl`, `-plugins-good` / `-bad` / `-ugly`, `python3-gst-1.0`, the Python plugin loader), `python3-gi`, `python3-opengl`, `python3-cairo`, `python3-protobuf` and `weston`. None of them are in the current rootfs.
-- **Different camera formats**: the default `--source` is YUY2 at 640x480 or 1280x720. The mainline ov5645 driver delivers UYVY in only three sizes: 1280x960, 1920x1080 and 2592x1944. The format also has to be set on every stage with `media-ctl` before capturing.
-- **PyCoral version**: it requires `pycoral>=1.0.0`. The API still exists in PyCoral 2.0.3, but this was not tested.
+When these notes were written the GPU and HDMI were not supported. Both work now ([Porting to mainline Linux 7.3](linux_mainline_port.md)), and it was ported by addressing the points below. The list of changes is in [edgetpuvision](../development/edgetpuvision.md).
 
-A port would replace `glupload` and `glbox` with the software `videoconvert` and `videoscale`. The [slow reads from the capture buffers](linux_mainline_port.md) should then apply inside GStreamer in the same way; this was not tried.
+- **OpenGL ES 3 is required**: `glsvgoverlaysink` uses ES 3 features such as vertex array objects. etnaviv (GC7000) only goes up to ES 2.0. It also depends on PyGObject internals, such as rewriting a query's reference count, and fails with the current PyGObject. The display now uses GStreamer's own `overlaycomposition` and `glimagesink`.
+- **No RGB read-back**: the inference branch reads the GPU texture back as RGB. etnaviv can only read back RGBA, so the frame is read as RGBA and the alpha channel is dropped on the CPU.
+- **Dependencies are not installed**: it needs GStreamer (`gstreamer1.0-gl`, `-plugins-good` / `-bad` / `-ugly`, `python3-gst-1.0`, the Python plugin loader), `python3-gi`, `python3-opengl`, `python3-cairo`, `gir1.2-gtk-3.0` and `gir1.2-rsvg-2.0`. They were added to `prepare-rootfs.sh`. These are packages for the system `python3`, so the PyCoral venv uses them by appending the system package path.
+- **Different camera formats**: the default `--source` is YUY2 at 640x480 or 1280x720. The mainline ov5645 driver delivers UYVY in only three sizes: 1280x960, 1920x1080 and 2592x1944. The format also has to be set on every entity with `media-ctl` before capturing.
+- **API changes**: it uses APIs that are gone in GStreamer 1.26 and Python 3.13, such as `GstVideo.VideoInfo.from_caps()` and `collections.Sequence`. The generated Protocol Buffers file cannot be loaded by the current protobuf either.
+
+The PyCoral API (`pycoral.adapters`, `pycoral.utils.edgetpu`) works unchanged with 2.0.3.
+
+The [slow reads from the capture buffers](linux_mainline_port.md) are avoided for inference and the display: with `io-mode=dmabuf` on `v4l2src`, `glupload` imports the buffers straight into the GPU and the CPU never reads the full-resolution frames (at 1280x960 without a display: detection about 22-23 fps, classification 30 fps; full screen: detection about 17.5 fps, classification about 25 fps). Browser streaming still has x264 reading the buffers on the CPU and stays at about 14 fps.
 
 ## Ideas worth borrowing
 
