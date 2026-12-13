@@ -6,6 +6,7 @@
 
 - **ブランチ**: `feat/`, `docs/`, `style/`, `fix/`, `build/`, `refactor/`, `chore/` prefix。ベースは常に `main`
 - **コミット**: conventional commits 形式 `type: short description`
+- **言語**: コミットメッセージと PR タイトルは英語。PR 本文と PR コメントは日本語（`## Summary` / `## Test plan` などの見出しはそのまま）
 
 ### PR作成
 
