@@ -1,0 +1,80 @@
+From 213ea393821d0e259bfe5e3fc112f34d3c0650ba Mon Sep 17 00:00:00 2001
+From: "Katsumi.Ouwa" <d2p.yggdrasill@gmail.com>
+Date: Sun, 13 Dec 2026 17:39:08 +0900
+Subject: [PATCH 19/19] arm64: dts: imx8mq-phanbell: enable HDMI output and the
+ GPU supply
+
+Enable the DCSS display controller and the Cadence MHDP8501 HDMI bridge
+and describe the HDMI connector.
+
+Make BUCK3 the supply of the GPU power domain. BUCK3 had no consumer, so
+the regulator core switched it off 30 s after boot and the board locked
+up as soon as etnaviv touched the GPU.
+---
+ .../boot/dts/freescale/imx8mq-phanbell.dts    | 43 +++++++++++++++++++
+ 1 file changed, 43 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts b/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts
+index 8ff6b6521..d4f9a818b 100644
+--- a/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts
++++ b/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts
+@@ -53,6 +53,18 @@ linux,cma {
+ 		};
+ 	};
+ 
++	hdmi_connector: connector {
++		compatible = "hdmi-connector";
++		label = "HDMI";
++		type = "a";
++
++		port {
++			hdmi_connector_in: endpoint {
++				remote-endpoint = <&mhdp_out>;
++			};
++		};
++	};
++
+ 	/* Oscillator on the Coral Camera module */
+ 	camera_xclk: clock-camera-xclk {
+ 		compatible = "fixed-clock";
+@@ -491,6 +503,37 @@ &csi1 {
+ 	status = "okay";
+ };
+ 
++/*
++ * BUCK3 is the GPU supply. Without this the regulator core turns it off as
++ * unused 30 s after boot and the board locks up on the first GPU job.
++ */
++&pgc_gpu {
++	power-supply = <&buck3>;
++};
++
++/*
++ * HDMI output: DCSS -> Cadence MHDP8501 -> HDMI connector. The MHDP firmware
++ * is part of the boot image and is started by the boot ROM.
++ */
++&dcss {
++	status = "okay";
++};
++
++&mhdp {
++	status = "okay";
++
++	ports {
++		port@1 {
++			reg = <1>;
++
++			mhdp_out: endpoint {
++				remote-endpoint = <&hdmi_connector_in>;
++				data-lanes = <0 1 2 3>;
++			};
++		};
++	};
++};
++
+ /* Type-C CC logic on the OTG port drives dwc3 host/peripheral role switching */
+ &i2c3 {
+ 	clock-frequency = <100000>;
+-- 
+2.43.0
+
