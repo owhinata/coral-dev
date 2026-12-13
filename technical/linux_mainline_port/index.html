@@ -1536,6 +1536,38 @@ Mainline の <code>imx8mq_pcie_init_phy()</code> は外部オシレータ前提�
 <li>1280x720 は正常、720x480 はちらつく（EDID が読めている状態でも同じ）</li>
 <li>ケーブルの抜き挿し、モニターなしで起動してからの接続、モニターの電源を切った状態で起動してからの電源投入で、いずれも 1920x1080 で表示</li>
 </ul>
+<p><strong>720x480 のちらつき（未解決）</strong>: 720x480（27 MHz）だけがちらつきます。次の点は調べて、原因ではないと確認しました。</p>
+<table>
+<thead>
+<tr>
+<th>調べたこと</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ピクセルクロックの作り方。27 MHz は基準クロックと同じ周波数なので、SSCG PLL が迂回（bypass）されてロックしない</td>
+<td>PLL で 27 MHz を作ってロックさせても、ちらつく</td>
+</tr>
+<tr>
+<td>AVI InfoFrame の映像形式コード。モニターの EDID は VIC 3（16:9）だけを申告し、送っていたのは VIC 2（4:3）</td>
+<td>VIC 3 で送っても、ちらつく</td>
+</tr>
+<tr>
+<td>同期信号の極性。試したモードで負極性なのは 720x480 だけ</td>
+<td>DCSS とブリッジの両方を正極性にしても、ちらつく（DCSS だけ正極性にすると映らない）</td>
+</tr>
+<tr>
+<td>HDMI PHY の 27 MHz 用の設定値</td>
+<td>NXP のベンダーカーネル（lf-6.6.y）の表と同じ</td>
+</tr>
+<tr>
+<td>DCSS のタイミング設定、ブリッジのモード設定</td>
+<td>ベンダーカーネルと同じ</td>
+</tr>
+</tbody>
+</table>
+<p>残る候補は、低い TMDS レートでの HDMI PHY のアナログ設定か、使用したモニター側の 720x480 の扱いです。別の表示機器での確認はしていません。なお、ドライバは色深度を 8 ビットに固定しているため、同じモードを別の TMDS レート（10 / 12 ビット）で試すことはできません。</p>
 <p>未確認: Weston などのコンポジタ、HDMI 音声、CEC、1920x1080 を超える解像度、DisplayPort。</p>
 <h3 id="_5">再起動が固まる<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
 <p>Mainline では <code>reboot: Restarting system</code> の直後で停止します。PSCI SYSTEM_RESET が戻ってこないためです。
