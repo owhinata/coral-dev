@@ -1,0 +1,83 @@
+From 3403d36e221f8b2817f6966952067fe9862be834 Mon Sep 17 00:00:00 2001
+From: "Katsumi.Ouwa" <d2p.yggdrasill@gmail.com>
+Date: Sun, 13 Dec 2026 22:14:01 +0900
+Subject: [PATCH] media: imx7-media-csi: use cached (non-coherent) capture
+ buffers
+
+Coherent DMA memory is mapped uncached on arm64. Reading a captured
+frame on the CPU is then more than ten times slower than reading normal
+memory: copying one 1280x960 UYVY frame (2.46 MB) takes 18.8 ms on the
+i.MX 8M Quad, and converting it with GStreamer's videoconvert 41 ms,
+which keeps software H.264 streaming at about 15 fps.
+
+vb2-dma-contig can allocate cached buffers and synchronise the CPU cache
+when a buffer is queued and dequeued, but only when user space asks for
+V4L2_MEMORY_FLAG_NON_COHERENT, which GStreamer and OpenCV do not do.
+Add vb2_queue.prefer_non_coherent_mem to make that the default for a
+queue, and set it for the i.MX7/8 CSI bridge.
+
+The same copy now takes 2.9 ms and videoconvert 3.9 ms.
+---
+ drivers/media/common/videobuf2/videobuf2-v4l2.c | 2 ++
+ drivers/media/platform/nxp/imx7-media-csi.c     | 8 ++++++++
+ include/media/videobuf2-core.h                  | 5 +++++
+ 3 files changed, 15 insertions(+)
+
+diff --git a/drivers/media/common/videobuf2/videobuf2-v4l2.c b/drivers/media/common/videobuf2/videobuf2-v4l2.c
+index 5a1ee5eb9..d76738a97 100644
+--- a/drivers/media/common/videobuf2/videobuf2-v4l2.c
++++ b/drivers/media/common/videobuf2/videobuf2-v4l2.c
+@@ -670,6 +670,8 @@ static void vb2_set_flags_and_caps(struct vb2_queue *q, u32 memory,
+ 	} else {
+ 		/* Clear all unknown flags. */
+ 		*flags &= V4L2_MEMORY_FLAG_NON_COHERENT;
++		if (q->prefer_non_coherent_mem)
++			*flags |= V4L2_MEMORY_FLAG_NON_COHERENT;
+ 	}
+ 
+ 	*caps |= V4L2_BUF_CAP_SUPPORTS_ORPHANED_BUFS;
+diff --git a/drivers/media/platform/nxp/imx7-media-csi.c b/drivers/media/platform/nxp/imx7-media-csi.c
+index 7ddc7ba06..650d39111 100644
+--- a/drivers/media/platform/nxp/imx7-media-csi.c
++++ b/drivers/media/platform/nxp/imx7-media-csi.c
+@@ -1691,6 +1691,14 @@ static int imx7_csi_video_init(struct imx7_csi *csi)
+ 	vq->lock = &csi->vdev_mutex;
+ 	vq->min_queued_buffers = 2;
+ 	vq->dev = csi->dev;
++	/*
++	 * Coherent DMA memory is mapped uncached on arm64, which makes reading
++	 * a captured frame on the CPU more than ten times slower than normal
++	 * memory. Use cached (non-coherent) buffers with explicit cache
++	 * synchronisation instead.
++	 */
++	vq->allow_cache_hints = 1;
++	vq->prefer_non_coherent_mem = 1;
+ 
+ 	ret = vb2_queue_init(vq);
+ 	if (ret) {
+diff --git a/include/media/videobuf2-core.h b/include/media/videobuf2-core.h
+index 4b4f4c15c..9655f0466 100644
+--- a/include/media/videobuf2-core.h
++++ b/include/media/videobuf2-core.h
+@@ -508,6 +508,10 @@ struct vb2_buf_ops {
+  * @allow_cache_hints: when set user-space can pass cache management hints in
+  *		order to skip cache flush/invalidation on ->prepare() or/and
+  *		->finish().
++ * @prefer_non_coherent_mem: when set together with @allow_cache_hints, MMAP
++ *		buffers are allocated from non-coherent memory even if user-space
++ *		does not pass %V4L2_MEMORY_FLAG_NON_COHERENT. For devices whose
++ *		coherent memory is uncached and therefore slow to read on the CPU.
+  * @non_coherent_mem: when set queue will attempt to allocate buffers using
+  *		non-coherent memory.
+  * @lock:	pointer to a mutex that protects the &struct vb2_queue. The
+@@ -614,6 +618,7 @@ struct vb2_queue {
+ 	unsigned int			uses_requests:1;
+ 	unsigned int			allow_cache_hints:1;
+ 	unsigned int			non_coherent_mem:1;
++	unsigned int			prefer_non_coherent_mem:1;
+ 
+ 	struct mutex			*lock;
+ 	void				*owner;
+-- 
+2.43.0
+
