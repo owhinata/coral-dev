@@ -45,7 +45,7 @@ chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-instal
   gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
   gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-gl \
   gstreamer1.0-python3-plugin-loader libpython3.13-dev \
-  python3-gst-1.0 python3-gi python3-gi-cairo python3-cairo python3-opengl python3-pil \
+  python3-gst-1.0 python3-gi python3-gi-cairo python3-cairo python3-opengl python3-pil python3-numpy \
   gir1.2-gtk-3.0 gir1.2-gst-plugins-base-1.0 gir1.2-gst-plugins-bad-1.0 gir1.2-rsvg-2.0
 chroot "$root" useradd -m -u 1000 -s /bin/bash -G sudo,plugdev,netdev,video mendel
 chroot "$root" usermod -p "$(getent shadow mendel | cut -d: -f2)" mendel
