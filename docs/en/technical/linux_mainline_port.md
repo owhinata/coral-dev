@@ -182,6 +182,8 @@ v4l2-ctl -d /dev/video0 --stream-mmap --stream-count=30 --stream-to=/tmp/cam.raw
 
 The driver has only these three modes; others such as 640x480 are rejected (`pipeline start failed with -32`). The output is UYVY. A loop that captures 1280x960 with OpenCV (`cv2.VideoCapture('/dev/video0', cv2.CAP_V4L2)`) and classifies on the built-in Edge TPU ran at 25.7 fps (3.2 ms of inference per frame).
 
+**Read speed of the capture buffers**: with the mainline driver as is, the CPU reads a capture buffer about 15 times slower than ordinary memory. `kernel/patches/0020` fixes that. The behaviour below is without the patch.
+
 Writing to a file with `v4l2-ctl --stream-to=<file>` loses frames in the 30 fps modes (13 to 14 out of 60). Neither the driver nor the sensor drops them; reading from the capture buffers is slow.
 
 - Without a file, or writing to `/dev/null`, 600 consecutive frames arrive with no gap in the sequence numbers.
@@ -189,7 +191,25 @@ Writing to a file with `v4l2-ctl --stream-to=<file>` loses frames in the 30 fps 
 - The loss starts once the buffers are used up. With the default 4 buffers, about one frame in 4.5 is lost from around frame 10; with 8 buffers it starts at frame 27; with 16 (`--stream-mmap=16`) none of 60 frames is lost.
 - Copying one 1280x960 frame (2.46 MB) out of a capture buffer takes 18.8 ms (131 MB/s). Ordinary memory of the same size takes 1.2 ms (1980 MB/s).
 
-The capture buffers are DMA memory, which arm64 maps into user space as non-cacheable (`MT_NORMAL_NC`). Reading from it is slow, and copy plus write takes longer than one frame period (33 ms), so the driver runs out of free buffers and skips frames. A single copy per frame keeps up with 30 fps (an OpenCV loop that takes raw frames runs at 30.0 fps), but avoid reading the buffer repeatedly: copy the frame to ordinary memory first, then process it. For short recordings, more buffers prevent the loss.
+The capture buffers are DMA memory, which arm64 maps into user space as non-cacheable (`MT_NORMAL_NC`). Reading from it is slow, and copy plus write takes longer than one frame period (33 ms), so the driver runs out of free buffers and skips frames. A single copy per frame keeps up with 30 fps (an OpenCV loop that takes raw frames runs at 30.0 fps), but reading the buffer repeatedly had to be avoided: the frame had to be copied to ordinary memory first and processed there.
+
+`0020` turns these buffers into cached memory. videobuf2 already has the mechanism (non-coherent memory): it synchronises the CPU cache when a buffer is handed to the driver (`QBUF`) and when it comes back (`DQBUF`). It is only used when user space passes `V4L2_MEMORY_FLAG_NON_COHERENT` to `REQBUFS`, though, and neither GStreamer nor OpenCV does. The patch adds a per-queue flag to videobuf2 that makes it the default (`prefer_non_coherent_mem`) and sets it for the CSI bridge (`imx7-media-csi`).
+
+| One 1280x960 frame | Without the patch | With the patch |
+|---|---|---|
+| Copy out of the buffer | 18.8 ms (131 MB/s) | 2.9 ms (860 MB/s) |
+| GStreamer `videoconvert` (UYVY → I420) | 41 ms | 3.9 ms |
+| 60 frames with `v4l2-ctl --stream-to` | 13 to 14 frames lost | none lost |
+
+Cached buffers carry the risk of reading stale data if a synchronisation is missed. The following checks show that it takes place.
+
+- Only the first 8 rows of the `mmap`ed buffers were read for every frame, and each row was compared byte for byte with the same row of all earlier frames, over 120 frames (4 buffers, 30 times each). With sensor noise, fresh data never matches. No row matched.
+- As a control, passing `V4L2_BUF_FLAG_NO_CACHE_INVALIDATE` and `V4L2_BUF_FLAG_NO_CACHE_CLEAN` to `QBUF` to turn the synchronisation off made 250 to 391 of 960 rows match an earlier frame. So the check does detect stale data, and by default the synchronisation is done.
+- The check reads just 8 rows because reading a whole frame (2.46 MB) pushes it out of the L2 cache (1 MB), which hides stale data even with the synchronisation off.
+
+The path where the GPU imports the buffers (`io-mode=dmabuf` with `glupload`) does not go through the CPU cache and is not affected.
+
+`imx7-media-csi` and `videobuf2-v4l2` are modules, so replacing these two and rebooting is enough to apply the change.
 
 ### GPU and HDMI output
 
