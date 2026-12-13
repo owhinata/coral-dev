@@ -71,7 +71,7 @@ When these notes were written the GPU and HDMI were not supported. Both work now
 
 The PyCoral API (`pycoral.adapters`, `pycoral.utils.edgetpu`) works unchanged with 2.0.3.
 
-The [slow reads from the capture buffers](linux_mainline_port.md) are avoided for inference and the display: with `io-mode=dmabuf` on `v4l2src`, `glupload` imports the buffers straight into the GPU and the CPU never reads the full-resolution frames (detection about 23.7 fps, classification 30 fps at 1280x960). Browser streaming still has x264 reading the buffers on the CPU and stays at about 14 fps.
+The [slow reads from the capture buffers](linux_mainline_port.md) are avoided for inference and the display: with `io-mode=dmabuf` on `v4l2src`, `glupload` imports the buffers straight into the GPU and the CPU never reads the full-resolution frames (at 1280x960 without a display: detection about 22-23 fps, classification 30 fps; full screen: detection about 17.5 fps, classification about 25 fps). Browser streaming still has x264 reading the buffers on the CPU and stays at about 14 fps.
 
 ## Ideas worth borrowing
 

@@ -11,12 +11,12 @@ Scaling and colour conversion run on the GPU (etnaviv); only an image of the mod
 
 | App | Output | Measured (1280x960) |
 |---|---|---|
-| `detect` | HDMI (Weston) | inference about 23.7 fps |
-| `classify` | HDMI (Weston) | inference 30 fps |
+| `detect` | HDMI (Weston) | inference about 17.5 fps (full screen), about 19 fps (window), about 22-23 fps (no display) |
+| `classify` | HDMI (Weston) | inference about 25 fps (full screen), 30 fps (no display) |
 | `detect_server` | browser (`http://<board IP>:4664/`) | stream about 14 fps, CPU about 180 % |
 | `classify_server` | browser | stream about 14 fps, CPU about 170 % |
 
-The stream does not reach 30 fps because the i.MX 8M Quad has no hardware H.264 encoder, so 1280x960 is encoded in software with x264.
+Inference is slower with the display on because the display and the scaling for inference share the GPU. The stream does not reach 30 fps because the i.MX 8M Quad has no hardware H.264 encoder, so 1280x960 is encoded in software with x264.
 
 ## Layout
 

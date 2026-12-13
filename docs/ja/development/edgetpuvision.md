@@ -11,12 +11,12 @@ OV5645 → v4l2src (UYVY 1280x960, DMABUF) → glupload ─┬→ overlaycomposi
 
 | アプリ | 出力先 | 実測（1280x960） |
 |---|---|---|
-| `detect` | HDMI（Weston） | 推論 約 23.7 fps |
-| `classify` | HDMI（Weston） | 推論 30 fps |
+| `detect` | HDMI（Weston） | 推論 約 17.5 fps（全画面）、約 19 fps（ウィンドウ）、約 22〜23 fps（表示なし） |
+| `classify` | HDMI（Weston） | 推論 約 25 fps（全画面）、30 fps（表示なし） |
 | `detect_server` | ブラウザ（`http://<ボードの IP>:4664/`） | 配信 約 14 fps、CPU 約 180 % |
 | `classify_server` | ブラウザ | 配信 約 14 fps、CPU 約 170 % |
 
-配信が 30 fps に届かないのは、i.MX 8M Quad にハードウェアの H.264 エンコーダがなく、1280x960 を x264 でソフトウェアエンコードするためです。
+画面に表示すると推論が遅くなるのは、表示と推論用の縮小が同じ GPU を使うためです。配信が 30 fps に届かないのは、i.MX 8M Quad にハードウェアの H.264 エンコーダがなく、1280x960 を x264 でソフトウェアエンコードするためです。
 
 ## 構成
 

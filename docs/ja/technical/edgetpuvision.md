@@ -71,7 +71,7 @@ v4l2src → videoconvert → x264enc (ultrafast, zerolatency, key-int-max=5) →
 
 PyCoral の API（`pycoral.adapters`、`pycoral.utils.edgetpu`）は 2.0.3 でそのまま使えました。
 
-[キャプチャバッファの読み出しが遅い問題](linux_mainline_port.md) は、推論と画面表示では避けられます。`v4l2src` を `io-mode=dmabuf` にすると `glupload` がバッファを GPU に直接取り込み、CPU はフル解像度の映像を読みません（1280x960 で検出 約 23.7 fps、分類 30 fps）。ブラウザ配信は x264 が CPU でバッファを読むので、約 14 fps にとどまります。
+[キャプチャバッファの読み出しが遅い問題](linux_mainline_port.md) は、推論と画面表示では避けられます。`v4l2src` を `io-mode=dmabuf` にすると `glupload` がバッファを GPU に直接取り込み、CPU はフル解像度の映像を読みません（1280x960、表示なしで検出 約 22〜23 fps、分類 30 fps。全画面表示では検出 約 17.5 fps、分類 約 25 fps）。ブラウザ配信は x264 が CPU でバッファを読むので、約 14 fps にとどまります。
 
 ## 参考にできる点
 
