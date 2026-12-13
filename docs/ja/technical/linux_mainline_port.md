@@ -242,6 +242,8 @@ weston-terminal &          # ログインシェル（ssh でログインした�
 XDG_RUNTIME_DIR=/run/weston WAYLAND_DISPLAY=wayland-1 weston-simple-egl
 ```
 
+USB マウスとキーボードでの操作、モニターの電源を切った状態で起動してからの電源投入も確認済みです。
+
 既存のボードでは、`apt-get install weston seatd` のあと上の 3 ファイルを `prepare-rootfs.sh` と同じ内容で置き、`systemctl enable --now seatd weston` を実行します。自動起動をやめるには `sudo systemctl disable --now weston` です（テキストコンソールに戻ります）。Weston が動いている間は画面を Weston が占有するので、`kmscube` を直接は実行できません。
 
 **720x480 のちらつき（未解決）**: 720x480（27 MHz）だけがちらつきます。次の点は調べて、原因ではないと確認しました。
@@ -256,7 +258,7 @@ XDG_RUNTIME_DIR=/run/weston WAYLAND_DISPLAY=wayland-1 weston-simple-egl
 
 残る候補は、低い TMDS レートでの HDMI PHY のアナログ設定か、使用したモニター側の 720x480 の扱いです。別の表示機器での確認はしていません。なお、ドライバは色深度を 8 ビットに固定しているため、同じモードを別の TMDS レート（10 / 12 ビット）で試すことはできません。
 
-未確認: Weston での USB マウス / キーボード操作と一般の GUI アプリ、HDMI 音声、CEC、1920x1080 を超える解像度、DisplayPort。
+未確認: Weston での一般の GUI アプリ、HDMI 音声、CEC、1920x1080 を超える解像度、DisplayPort。
 
 ### 再起動が固まる
 

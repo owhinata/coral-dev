@@ -242,6 +242,8 @@ weston-terminal &          # as is in a login shell (logged in with ssh)
 XDG_RUNTIME_DIR=/run/weston WAYLAND_DISPLAY=wayland-1 weston-simple-egl
 ```
 
+USB mouse and keyboard input work, and so does switching the monitor on after booting with it off.
+
 On an existing board, run `apt-get install weston seatd`, create the three files above with the same contents as in `prepare-rootfs.sh`, and run `systemctl enable --now seatd weston`. To stop starting it at boot, run `sudo systemctl disable --now weston` (the text console comes back). While Weston runs it owns the display, so `kmscube` cannot be run directly.
 
 **720x480 flicker (open)**: only 720x480 (27 MHz) flickers. The following were checked and ruled out.
@@ -256,7 +258,7 @@ On an existing board, run `apt-get install weston seatd`, create the three files
 
 What is left is the analog configuration of the HDMI PHY at low TMDS rates, or how the monitor used here handles 720x480. No other display was tried. The driver fixes the colour depth at 8 bits, so the same mode cannot be tried at another TMDS rate (10 / 12 bit).
 
-Not checked: USB mouse / keyboard input and ordinary GUI applications under Weston, HDMI audio, CEC, modes above 1920x1080, DisplayPort.
+Not checked: ordinary GUI applications under Weston, HDMI audio, CEC, modes above 1920x1080, DisplayPort.
 
 ### Reboot hangs
 
