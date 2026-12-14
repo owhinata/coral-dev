@@ -43,6 +43,10 @@ python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
 
     - 続けて、その SD から `install-emmc.sh` を実行して eMMC の rootfs を書き直し、eMMC から起動。`restore-home.sh` で `/home` 用 SD をマウントし、再起動後に `/home` のマウント、`running`、分類・検出（Scarlet Macaw 0.78516、tie 0.840 / person 0.805）、カメラ撮影とカメラ映像の Edge TPU 分類（25.0 fps）を確認。
 
+    - Wi-Fi の規制データベース（`wireless-regdb`）、カメラの画素クロック修正（パッチ `0021`）、edgetpuvision 用のパッケージ、max 版の libedgetpu を足したあと、移行済みの Debian ボード上で `prepare-rootfs.sh` を max 版として通し実行（`/lib/firmware/bdwlan30.bin` の存在チェックだけ外して実行）。`export-rootfs.sh` と `write-sd.sh` でその rootfs を試験用 SD に書き込んで起動し、`running`、5 GHz チャネル 100（DFS）への Wi-Fi 接続、`/dev/apex_0`、カメラ撮影（30.0 fps、120 フレームで古い行 0）、PyCoral サンプル 5 件、edgetpuvision の検出（画面なしで 30.0 fps、配信サーバーの応答）を確認。
+
+    - 続けて、その SD から `install-emmc.sh` を実行して eMMC の rootfs を書き直し、eMMC から起動。`restore-home.sh` で `/home` 用 SD をマウントし、再起動後に `/home` のマウント、`running`、チャネル 100 への Wi-Fi 接続、カメラ撮影、PyCoral サンプル 7 件（転移学習を含む）、edgetpuvision の検出（画面なしで 30.0 fps）を確認。この回は HDMI を外していたため、画面表示と `mdt devices` は確認していません。
+
     `backup-emmc.sh` は再実行していません。
 
 ## 前提
