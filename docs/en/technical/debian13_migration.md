@@ -18,10 +18,10 @@ This records the migration of an original i.MX 8MQ / Phanbell Coral Dev Board fr
 
 USB gadget services started, but mdt over USB was not tested. Debian's system `python3` is version 3.13.
 
-The Edge TPU is used through libedgetpu and PyCoral built for LiteRT. The migration script installs the `libedgetpu1-std` and `libedgetpu-dev` `.deb` packages system-wide, creates a venv in `/home/mendel/.venvs/litert`, and installs `ai-edge-litert` and PyCoral into it. See [PyCoral on LiteRT and Python 3.13](litert_pycoral.md) for the build and how it works. To use it on the board:
+The Edge TPU is used through libedgetpu and PyCoral built for LiteRT. The migration script installs the `libedgetpu1-std` and `libedgetpu-dev` `.deb` packages system-wide, creates a venv in `/home/mendel/.litert`, and installs `ai-edge-litert` and PyCoral into it. See [PyCoral on LiteRT and Python 3.13](litert_pycoral.md) for the build and how it works. To use it on the board:
 
 ```bash
-source ~/.venvs/litert/bin/activate
+source ~/.litert/bin/activate
 python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
 ```
 
@@ -29,7 +29,7 @@ python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
     When this migration was performed, the board used Python 3.7 and the old PyCoral / libedgetpu copied from Mendel in `~/.venvs/pycoral`. The board was later switched to the setup above and the scripts were changed to match. The changed scripts were checked as follows.
 
     - `prepare-rootfs.sh` was run end to end on the migrated Debian board and completed (with only the existence check for `/lib/firmware/bdwlan30.bin`, which identifies Mendel, removed). The pre-migration eMMC backup (Mendel) contains that file and every other file the script reads.
-    - In a chroot of the generated rootfs, classification and detection ran on the Edge TPU from its `~/.venvs/litert` (Scarlet Macaw 0.78516, 2nd inference 2.84 ms).
+    - In a chroot of the generated rootfs, classification and detection ran on the Edge TPU from its `~/.litert` (Scarlet Macaw 0.78516, 2nd inference 2.84 ms).
     - The rootfs was exported to the PC and passed the archive checks of `write-sd.sh`.
 
     - `write-sd.sh` wrote that rootfs to the trial SD card and the board booted from it. Wi-Fi, `mdt devices`, access to `/dev/apex_0` as a normal user, and Edge TPU classification and detection (Scarlet Macaw 0.78516, 2nd inference 2.95 ms) were verified.
@@ -140,7 +140,7 @@ CORAL_DEPLOY_DIR=/home/mendel/debian13-build scripts/deploy.sh \
   kernel/debian13/restore-home.sh:restore-home.sh
 ```
 
-Log into the board and run the commands below. Existing SD files are not overwritten; new files from the eMMC `/home` are copied. If a PyCoral venv (`~/.venvs/litert`) already exists on the SD, it is preserved without merging. If the SSH keys differ, the script stops so they can be reviewed and merged manually.
+Log into the board and run the commands below. Existing SD files are not overwritten; new files from the eMMC `/home` are copied. If a PyCoral venv (`~/.litert`) already exists on the SD, it is preserved without merging. If the SSH keys differ, the script stops so they can be reviewed and merged manually.
 
 ```bash
 sudo bash /home/mendel/debian13-build/restore-home.sh --mount-home

@@ -34,7 +34,7 @@ The upstream source is not kept in this repository; a pinned commit is fetched a
 
 - CMake 3.16 or later, git, and an internet connection (for the first fetch and the model download)
 - The board runs a kernel with GPU, HDMI and camera support, and Weston is running ([Porting to mainline Linux 7.3](../technical/linux_mainline_port.md)). Streaming to a browser also needs Weston's display for the GPU scaling
-- `~/.venvs/litert` (PyCoral) on the board
+- `~/.litert` (PyCoral) on the board
 - GStreamer and related packages. A rootfs made with `prepare-rootfs.sh` has them. On a board set up before that, run this once after deploying:
 
     ```bash

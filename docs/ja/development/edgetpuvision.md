@@ -34,7 +34,7 @@ OV5645 → v4l2src (UYVY 1280x960, DMABUF) → glupload ─┬→ overlaycomposi
 
 - CMake 3.16 以上、git、インターネット接続（初回の取得とモデルのダウンロード時）
 - ボードが GPU・HDMI・カメラ対応のカーネルで起動し、Weston が動いていること（[Mainline Linux 7.3 への移植](../technical/linux_mainline_port.md)）。ブラウザ配信だけを使う場合も、GPU での縮小に Weston の画面を使います
-- ボードに `~/.venvs/litert`（PyCoral）があること
+- ボードに `~/.litert`（PyCoral）があること
 - GStreamer などのパッケージ。`prepare-rootfs.sh` で作った rootfs には入っています。それ以前に作ったボードでは、デプロイ後に一度だけ次を実行します
 
     ```bash

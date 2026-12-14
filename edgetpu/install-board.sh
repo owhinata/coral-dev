@@ -4,7 +4,7 @@
 # 1. Installs libedgetpu1-<variant> and libedgetpu-dev system-wide with dpkg
 #    (needs the board's sudo password). The other variant is removed first:
 #    the two packages conflict.
-# 2. Creates the venv ~/.venvs/litert (system Python 3.13) and installs
+# 2. Creates the venv ~/.litert (system Python 3.13) and installs
 #    ai-edge-litert plus the PyCoral wheel of the same variant built by
 #    edgetpu/build.sh.
 #
@@ -29,7 +29,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
 DIST="$SCRIPT_DIR/out/dist"
-VENV='$HOME/.venvs/litert'
+VENV='$HOME/.litert'
 REMOTE_DIR=/home/mendel/work/edgetpu-dist
 
 system=1

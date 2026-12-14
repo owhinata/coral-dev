@@ -14,9 +14,9 @@ cleanup() { if mountpoint -q /mnt/home-inspect; then umount /mnt/home-inspect ||
 trap cleanup EXIT
 test "$(stat -c '%u:%g' /mnt/home-inspect/mendel)" = 1000:1000
 cmp /home/mendel/.ssh/authorized_keys /mnt/home-inspect/mendel/.ssh/authorized_keys
-if [[ -e /mnt/home-inspect/mendel/.venvs/litert ]]; then
+if [[ -e /mnt/home-inspect/mendel/.litert ]]; then
   echo 'Preserving the existing SD-card PyCoral venv without merging it.'
-  rsync -aHAX --numeric-ids --ignore-existing --exclude='/mendel/.venvs/litert/***' /home/ /mnt/home-inspect/
+  rsync -aHAX --numeric-ids --ignore-existing --exclude='/mendel/.litert/***' /home/ /mnt/home-inspect/
 else
   rsync -aHAX --numeric-ids --ignore-existing /home/ /mnt/home-inspect/
 fi
