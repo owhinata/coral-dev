@@ -56,6 +56,7 @@ nav:
       - development/hello_world.md
       - development/coremark.md
       - development/pycoral_benchmark.md
+      - development/litert_benchmark.md
       - development/pycoral_examples.md
       - development/camera_detect_stream.md
       - development/edgetpuvision.md
