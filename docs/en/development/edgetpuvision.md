@@ -11,8 +11,8 @@ Scaling and colour conversion run on the GPU (etnaviv); only an image of the mod
 
 | App | Output | Measured (1280x960) |
 |---|---|---|
-| `detect` | HDMI (Weston) | inference 30 fps (no display) |
-| `classify` | HDMI (Weston) | inference 30 fps (no display) |
+| `detect` | HDMI (Weston) | display 30 fps, inference 30 fps (about 29 fps in full screen) |
+| `classify` | HDMI (Weston) | display 30 fps, inference 30 fps |
 | `detect_server` | browser (`http://<board IP>:4664/`) | stream 30 fps, inference 30 fps, CPU about 210 % |
 | `classify_server` | browser | stream 30 fps, inference 30 fps, CPU about 175 % |
 
@@ -85,6 +85,9 @@ Runs detection without a display for 10 seconds and checks that inference took p
 | Display uses `overlaycomposition` + `glimagesink` instead of `glsvgoverlaysink` | The original element depends on OpenGL ES 3 and on PyGObject internals, and does not work with etnaviv (ES 2.0) and the current PyGObject. The SVG is drawn with librsvg and cairo, and the sink blends it on the GPU |
 | The inference image is read back as RGBA and `videoconvert` drops the alpha channel | etnaviv can only read back RGBA |
 | A `queue` in front of the appsink gives the inference callback a thread of its own | Scaling on the GPU and inference overlap, so detection reaches 30 fps |
+| The camera display pipeline converts to RGBA once, in front of the `tee` | A conversion in each of the display and inference branches is more than the GPU can do at 30 fps |
+| QoS is off on the display sink, which also shows late frames | When the GPU is busy frames miss their deadline, and QoS then skips frames upstream, leaving about 27 fps on screen |
+| The overlay is redrawn at most 15 times a second and only the area with content is uploaded | Every overlay update is a texture upload that waits for the GPU; one per frame keeps the display below 30 fps |
 | The `queue` of the inference branch in the streaming pipeline is leaky | Slow inference never holds back the video stream |
 | `v4l2src` uses `io-mode=dmabuf` | So the GPU imports the capture buffers without a CPU copy |
 | Full screen embeds `glimagesink` in a Gtk window and shares one GL display between all elements | `glimagesink` on Wayland has no full screen mode of its own |

@@ -11,8 +11,8 @@ OV5645 → v4l2src (UYVY 1280x960, DMABUF) → glupload ─┬→ overlaycomposi
 
 | アプリ | 出力先 | 実測（1280x960） |
 |---|---|---|
-| `detect` | HDMI（Weston） | 推論 30 fps（表示なし） |
-| `classify` | HDMI（Weston） | 推論 30 fps（表示なし） |
+| `detect` | HDMI（Weston） | 表示 30 fps、推論 30 fps（全画面では推論 約 29 fps） |
+| `classify` | HDMI（Weston） | 表示 30 fps、推論 30 fps |
 | `detect_server` | ブラウザ（`http://<ボードの IP>:4664/`） | 配信 30 fps、推論 30 fps、CPU 約 210 % |
 | `classify_server` | ブラウザ | 配信 30 fps、推論 30 fps、CPU 約 175 % |
 
@@ -85,6 +85,9 @@ cd build/edgetpuvision && ctest
 | 表示を `glsvgoverlaysink` から `overlaycomposition` + `glimagesink` に置き換え | 元のエレメントは OpenGL ES 3 と PyGObject の内部動作に依存しており、etnaviv（ES 2.0）と今の PyGObject では動かない。SVG は librsvg と cairo で描き、シンクが GPU で重ねる |
 | 推論用の画像を RGBA で読み出し、`videoconvert` でアルファを落とす | etnaviv で読み出せる形式が RGBA だけのため |
 | appsink の前に `queue` を入れ、推論のコールバックを別スレッドにする | GPU での縮小と推論を並行させ、検出を 30 fps にするため |
+| カメラ表示のパイプラインで、RGBA への色変換を `tee` の前で 1 回だけ行う | 表示側と推論側で別々に変換すると GPU が 30 fps に間に合わないため |
+| 表示シンクの QoS を無効にし、遅れたフレームも表示する | GPU が混むとフレームが期限に遅れ、QoS が上流でフレームを間引いて表示が約 27 fps になるため |
+| オーバーレイの更新を毎秒 15 回までにし、内容のある範囲だけを転送する | オーバーレイを更新するたびにテクスチャの転送で GPU 待ちが発生し、毎フレーム更新すると表示が 30 fps に届かないため |
 | 配信パイプラインの推論側の `queue` を、あふれたら捨てる設定にする | 推論が遅れても映像の配信を止めないため |
 | `v4l2src` を `io-mode=dmabuf` にする | キャプチャバッファを CPU でコピーせず GPU に取り込むため |
 | 全画面表示は Gtk のウィンドウに `glimagesink` を埋め込み、GL のディスプレイを全エレメントで共有 | Wayland の `glimagesink` 単体には全画面表示がないため |

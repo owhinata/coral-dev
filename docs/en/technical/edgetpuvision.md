@@ -97,6 +97,19 @@ A `queue` alone makes the app hang on exit, though. When the Python callback rel
     ! queue max-size-buffers=1 leaky=downstream ! appsink
 ```
 
+**Display: waiting for the GPU.** On HDMI, classification ran at 30 fps, but detection put only about 27 frames a second on the screen (inference 28-30 fps). All GL elements of GStreamer run on one GL thread. That thread spent about 75 % of its time waiting for the GPU (etnaviv `WAIT_FENCE` and `GEM_CPU_PREP`) and was idle for only 1.5 %.
+
+- **Frames skipped by QoS**: frames reached the display sink 12-42 ms after their deadline, and the GL elements upstream dropped frames in response to the sink's QoS events. The sink now has `qos` off and `max-lateness` -1, so late frames are shown too.
+- **Duplicate colour conversion**: the display branch and the inference branch each converted UYVY to RGBA (1280x960). The conversion now happens once, in front of the `tee`.
+- **Overlay upload**: every update of the image with the boxes is uploaded to the GPU as a new texture, and the GL thread waits for the GPU each time. With the overlay frozen the display ran at 30 fps, with an update per frame at 28.5 fps. The overlay is now redrawn at most 15 times a second, and only the area that holds content is uploaded. The boxes lag by one frame (33 ms) at most.
+
+| `detect` (1280x960, HDMI 1920x1080) | Before | After |
+|---|---|---|
+| Full screen: display / inference | 26.7 fps / about 29 fps | 29.8-30.0 fps / about 29 fps |
+| Window: display / inference | 27.1 fps / 30 fps | 30 fps / 30 fps |
+
+The display frame rate comes from the times at which the display sink rendered frames (`GST_DEBUG=basesink:5` log), without the first 3 seconds. Full-screen detection still leaves the GL thread no headroom, so inference stays slightly below 30 fps. Uploading the overlay as separate tiles with content was also tried: every rectangle costs a wait for the GPU, and the display dropped to 15 fps.
+
 ## Ideas worth borrowing
 
 - **Overlay in the browser**: nothing is drawn into the video, so the board does not pay for drawing and re-encoding. In camera-detect-stream, JPEG encoding at 1280x960 takes about 25 ms and is the bottleneck.
