@@ -850,6 +850,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#prebuilt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prebuilt models
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#prerequisites" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -921,6 +932,45 @@
     <span class="md-ellipsis">
       
         3. Conversion to TFLite and quantization
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#qat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quantization-aware training (QAT)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Quantization-aware training (QAT)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Steps
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#training-progress" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Training progress
       
     </span>
   </a>
@@ -1191,7 +1241,7 @@
 
 <h1 id="mobilenetv4-conv-s">MobileNetV4 Conv-S<a class="headerlink" href="#mobilenetv4-conv-s" title="Permanent link">&para;</a></h1>
 <p>An app for running Conv-S, the smallest <a href="https://arxiv.org/abs/2404.10518">MobileNetV4</a> model, on the Edge TPU. It converts the pretrained model from <a href="https://huggingface.co/timm/mobilenetv4_conv_small.e2400_r224_in1k">timm</a> to an int8 TFLite model on the PC, compiles it for the Edge TPU and copies it to the board.</p>
-<p>Inference on the Edge TPU takes 1.67 ms, about 1.7 times as fast as MobileNet v2 (2.90 ms). Accuracy is on par with MobileNet v2 (see <a href="#results">Results</a>).</p>
+<p>Inference on the Edge TPU takes 1.66 ms, about 1.7 times as fast as MobileNet v2 (2.90 ms). Accuracy is on par with MobileNet v2 with the training-free conversion, and about 2 points higher with quantization-aware training (QAT) added (see <a href="#results">Results</a>). The converted models are also checked in (see <a href="#prebuilt">Prebuilt models</a>).</p>
 <h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1202,42 +1252,87 @@
 </thead>
 <tbody>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/CMakeLists.txt">CMakeLists.txt</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/CMakeLists.txt">CMakeLists.txt</a></td>
 <td>Environment, data download, conversion, compilation, deploy, ctest</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/requirements.txt">requirements.txt</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/requirements.txt">requirements.txt</a></td>
 <td>Conversion environment on the PC (PyTorch, timm, onnx2tf, TensorFlow)</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/src/convert.py">src/convert.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/convert.py">src/convert.py</a></td>
 <td>Pretrained model → int8 TFLite</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/src/prepare_data.py">src/prepare_data.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/prepare_data.py">src/prepare_data.py</a></td>
 <td>ImageNetV2 → calibration and evaluation arrays</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/src/evaluate.py">src/evaluate.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/evaluate.py">src/evaluate.py</a></td>
 <td>Top-1 accuracy (used on both the PC and the board)</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/src/classify.py">src/classify.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/classify.py">src/classify.py</a></td>
 <td>Classifies one image on the board</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/qat.py">src/qat.py</a></td>
+<td>Quantization-aware training (optional, runs on a machine with a GPU)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/fetch_coco.py">src/fetch_coco.py</a></td>
+<td>Downloads the training images for QAT (COCO)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/requirements-qat.txt">requirements-qat.txt</a></td>
+<td>Training environment for QAT</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/models">models/</a></td>
+<td>Converted models</td>
 </tr>
 </tbody>
 </table>
+<h2 id="prebuilt">Prebuilt models<a class="headerlink" href="#prebuilt" title="Permanent link">&para;</a></h2>
+<p>The models in <a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/models">models/</a> can be used as they are, without running the conversion. Nothing like PyTorch is needed on the PC.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/mobilenetv4<span class="w"> </span>-S<span class="w"> </span>apps/mobilenetv4
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>deploy-prebuilt<span class="w">   </span><span class="c1"># copy the models and scripts to the board</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>run<span class="w">               </span><span class="c1"># classify the sample image on the Edge TPU</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mobilenetv4_conv_small_quant.tflite</code> / <code>_edgetpu.tflite</code></td>
+<td>Training-free conversion (<a href="#equalize">channel equalisation</a>)</td>
+</tr>
+<tr>
+<td><code>mobilenetv4_conv_small_qat_quant.tflite</code> / <code>_edgetpu.tflite</code></td>
+<td>Additionally fine-tuned with <a href="#qat">QAT</a></td>
+</tr>
+<tr>
+<td><code>imagenet_labels_1000.txt</code></td>
+<td>Labels (1000 classes)</td>
+</tr>
+</tbody>
+</table>
+<p>The original weights are timm's <code>mobilenetv4_conv_small.e2400_r224_in1k</code> (Apache-2.0). The following sections describe how to rebuild these models yourself.</p>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
 <li>CMake 3.16 or later, Python 3.12, git, curl</li>
 <li>An internet connection. The first build downloads PyTorch / TensorFlow (several GB) and ImageNetV2 (1.2 GB)</li>
 <li><code>~/.litert</code> (<code>ai-edge-litert</code> + PyCoral) on the board (see <a href="../../technical/litert_pycoral/">LiteRT + PyCoral</a>)</li>
 </ul>
-<p>No GPU is needed. The conversion takes a few minutes on the PC's CPU.</p>
+<p>The conversion needs no GPU and takes a few minutes on the PC's CPU (only the optional <a href="#qat">QAT</a> needs one).</p>
 <h2 id="build">Build<a class="headerlink" href="#build" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/mobilenetv4<span class="w"> </span>-S<span class="w"> </span>apps/mobilenetv4
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w">                    </span><span class="c1"># environment, data, conversion, compilation</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>evaluate<span class="w">  </span><span class="c1"># measure accuracy on the PC</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/mobilenetv4<span class="w"> </span>-S<span class="w"> </span>apps/mobilenetv4
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w">                    </span><span class="c1"># environment, data, conversion, compilation</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>evaluate<span class="w">  </span><span class="c1"># measure accuracy on the PC</span>
 </code></pre></div>
 <p>This produces two files in <code>build/mobilenetv4/</code>.</p>
 <ul>
@@ -1246,35 +1341,35 @@
 </ul>
 <p>The input is a 224×224 RGB image (uint8, raw pixel values) and the output is the 1000 ImageNet classes. Unlike the Coral models there is no leading <code>background</code> class; use <code>imagenet_labels_1000.txt</code> for the labels.</p>
 <h2 id="deploy-and-run">Deploy and run<a class="headerlink" href="#deploy-and-run" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">    </span><span class="c1"># copy the models and scripts to the board</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>run<span class="w">       </span><span class="c1"># classify the sample image on the Edge TPU</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nb">cd</span><span class="w"> </span>build/mobilenetv4<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-V<span class="w"> </span>-E<span class="w"> </span>accuracy<span class="w">       </span><span class="c1"># classify on the Edge TPU and the CPU</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">    </span><span class="c1"># copy the models and scripts to the board</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>run<span class="w">       </span><span class="c1"># classify the sample image on the Edge TPU</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">cd</span><span class="w"> </span>build/mobilenetv4<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-V<span class="w"> </span>-E<span class="w"> </span>accuracy<span class="w">       </span><span class="c1"># classify on the Edge TPU and the CPU</span>
 </code></pre></div>
 <p>Example output of <code>run</code>. The first inference is slower because the weights are written to the Edge TPU.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>12.98 ms
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>1.62 ms
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>1.59 ms
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>1.59 ms
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>1.59 ms
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>macaw: 0.88056
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>lorikeet: 0.02534
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>bee eater: 0.00282
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>12.98 ms
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>1.62 ms
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>1.59 ms
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>1.59 ms
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>1.59 ms
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>macaw: 0.88056
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>lorikeet: 0.02534
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>bee eater: 0.00282
 </code></pre></div>
 <p>To measure accuracy on the board, copy the evaluation images (2000 images, about 300 MB) as well.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>deploy-eval
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nb">cd</span><span class="w"> </span>build/mobilenetv4<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-V<span class="w"> </span>-R<span class="w"> </span>accuracy
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>deploy-eval
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">cd</span><span class="w"> </span>build/mobilenetv4<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-V<span class="w"> </span>-R<span class="w"> </span>accuracy
 </code></pre></div>
 <p>Inference time can be measured with the <a href="../litert_benchmark/">LiteRT benchmark</a>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># on the board</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>~/work/litert-benchmark/litert-benchmark.sh<span class="w"> </span>~/work/mobilenetv4/mobilenetv4_conv_small_quant_edgetpu.tflite
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># on the board</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>~/work/litert-benchmark/litert-benchmark.sh<span class="w"> </span>~/work/mobilenetv4/mobilenetv4_conv_small_quant_edgetpu.tflite
 </code></pre></div>
 <h2 id="what-the-conversion-does">What the conversion does<a class="headerlink" href="#what-the-conversion-does" title="Permanent link">&para;</a></h2>
-<p><a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/src/convert.py">convert.py</a> converts the model in three steps.</p>
+<p><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/convert.py">convert.py</a> converts the model in three steps.</p>
 <h3 id="1-fold-the-input-normalisation">1. Fold the input normalisation<a class="headerlink" href="#1-fold-the-input-normalisation" title="Permanent link">&para;</a></h3>
-<p>The timm model takes input normalised with a mean and a standard deviation. This normalisation is folded into the first convolution so that the model takes raw pixel values (0–255) (<a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/src/convert.py#L23"><code>fold_input_norm</code></a>). Zero padding then pads with black instead of the mean colour, which changes the computation at the image border only; float accuracy stays practically the same (60.61% → 60.52%).</p>
+<p>The timm model takes input normalised with a mean and a standard deviation. This normalisation is folded into the first convolution so that the model takes raw pixel values (0–255) (<a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/convert.py#L25"><code>fold_input_norm</code></a>). Zero padding then pads with black instead of the mean colour, which changes the computation at the image border only; float accuracy stays practically the same (60.61% → 60.52%).</p>
 <h3 id="equalize">2. Equalise the channels of the residual streams<a class="headerlink" href="#equalize" title="Permanent link">&para;</a></h3>
 <p>Quantized as it is, the model loses about 10 points of accuracy. The cause is the residual stream, the tensor that is accumulated across the blocks of a stage. A few of its channels span a far wider range than the rest (about 25 times the median), and because TFLite represents the whole tensor with a single 8-bit scale, the remaining channels lose their resolution.</p>
-<p>So a factor <code>s</code> is chosen per channel: the outputs of the layers that write to the stream (the output side of each block) are divided by <code>s</code>, and the weights of the layers that read from it (the input side of the following blocks) are multiplied by <code>s</code> (<a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/src/convert.py#L46"><code>equalize_streams</code></a>). There is no activation function in between, so the float result does not change. Only after quantization does every channel get enough resolution.</p>
+<p>So a factor <code>s</code> is chosen per channel: the outputs of the layers that write to the stream (the output side of each block) are divided by <code>s</code>, and the weights of the layers that read from it (the input side of the following blocks) are multiplied by <code>s</code> (<a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/convert.py#L48"><code>equalize_streams</code></a>). There is no activation function in between, so the float result does not change. Only after quantization does every channel get enough resolution.</p>
 <p>The factor is <code>s = (range of the channel / typical range) ^ alpha</code>. <code>alpha</code> is the strength of the equalisation; the default is 0.5.</p>
 <table>
 <thead>
@@ -1304,10 +1399,71 @@
 </table>
 <p><code>alpha</code> can be changed with <code>cmake -DEQ_ALPHA=&lt;value&gt;</code>. The same treatment was tried on the tensors inside the blocks, but it did not improve accuracy, so only the residual streams are equalised.</p>
 <h3 id="3-conversion-to-tflite-and-quantization">3. Conversion to TFLite and quantization<a class="headerlink" href="#3-conversion-to-tflite-and-quantization" title="Permanent link">&para;</a></h3>
-<p>The model goes PyTorch → ONNX → SavedModel (<a href="https://github.com/PINTO0309/onnx2tf">onnx2tf</a>) → TFLite and is fully integer-quantized by the TFLite converter (<a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/src/convert.py#L81"><code>to_tflite</code></a>). Calibration uses 500 of the images taken two per class from ImageNetV2.</p>
+<p>The model goes PyTorch → ONNX → SavedModel (<a href="https://github.com/PINTO0309/onnx2tf">onnx2tf</a>) → TFLite and is fully integer-quantized by the TFLite converter (<a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/convert.py#L83"><code>to_tflite</code></a>). Calibration uses 500 of the images taken two per class from ImageNetV2.</p>
 <p>The quantized model consists only of <code>CONV_2D</code>, <code>DEPTHWISE_CONV_2D</code>, <code>ADD</code>, <code>PAD</code>, <code>MEAN</code>, <code>FULLY_CONNECTED</code>, and <code>QUANTIZE</code>; all 65 operations are mapped to the Edge TPU. The weights take 4.02 MiB and fit in the Edge TPU's SRAM.</p>
+<h2 id="qat">Quantization-aware training (QAT)<a class="headerlink" href="#qat" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/qat.py">qat.py</a> fine-tunes the model to win back more of the accuracy lost in the conversion. It is optional and runs on a machine with a GPU.</p>
+<ul>
+<li><strong>Starting point</strong>: the same model <code>convert.py</code> quantizes (normalisation folded, residual streams equalised), with BatchNorm folded into the convolutions.</li>
+<li><strong>Simulated quantization</strong>: the forward pass applies the same quantization as the TFLite converter (per-channel symmetric int8 weights, one 8-bit min/max range per activation tensor) (<a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/qat.py#L106"><code>Net</code></a>). The backward pass goes straight through it.</li>
+<li><strong>Distillation</strong>: the model is trained to reproduce the outputs of the original float model. No labels are needed, so the training images are COCO train2017 (about 117,000 images); ImageNet training data is not required.</li>
+<li><strong>Output</strong>: ordinary float weights. The quantization itself is done by <code>convert.py</code>, as in the training-free case.</li>
+</ul>
+<h3 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h3>
+<p>Put the three scripts from <code>src/</code> and the arrays made by <code>prepare_data.py</code> on the training machine.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># from the PC to the training machine</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>scp<span class="w"> </span>apps/mobilenetv4/src/<span class="o">{</span>qat,convert,fetch_coco<span class="o">}</span>.py<span class="w"> </span>apps/mobilenetv4/requirements-qat.txt<span class="w"> </span>&lt;host&gt;:mnv4/
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>scp<span class="w"> </span>build/mobilenetv4/data/<span class="o">{</span>calib_uint8,eval_uint8,eval_labels<span class="o">}</span>.npy<span class="w"> </span>&lt;host&gt;:mnv4/data/
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="c1"># on the training machine (install PyTorch for the GPU first)</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="nb">cd</span><span class="w"> </span>mnv4
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-qat.txt
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>python<span class="w"> </span>fetch_coco.py<span class="w"> </span>coco<span class="w">                       </span><span class="c1"># COCO train2017, 18 GB</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>python<span class="w"> </span>qat.py<span class="w"> </span>--images<span class="w"> </span>coco<span class="w"> </span>--data<span class="w"> </span>data<span class="w"> </span>--out<span class="w"> </span>qat.pt
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="c1"># back on the PC: convert, compile, deploy</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>scp<span class="w"> </span>&lt;host&gt;:mnv4/qat.pt<span class="w"> </span>build/mobilenetv4/qat.pt
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/mobilenetv4<span class="w"> </span>-S<span class="w"> </span>apps/mobilenetv4<span class="w"> </span>-DQAT_WEIGHTS<span class="o">=</span><span class="nv">$PWD</span>/build/mobilenetv4/qat.pt
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>evaluate
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>deploy
+</code></pre></div>
+<p>With <code>QAT_WEIGHTS</code> set, <code>mobilenetv4_conv_small_qat_quant.tflite</code> and <code>_edgetpu.tflite</code> are built as well and become part of the deploy and of ctest (<code>classify-qat-edgetpu</code>, <code>accuracy-qat-edgetpu</code>).</p>
+<h3 id="training-progress">Training progress<a class="headerlink" href="#training-progress" title="Permanent link">&para;</a></h3>
+<p>An example on a Ryzen AI Max+ 395 (Radeon 8060S, ROCm). The default two epochs (1832 steps, batch 128) took about 14 minutes at about 290 images per second.</p>
+<table>
+<thead>
+<tr>
+<th>Point</th>
+<th>Top-1 with simulated quantization</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Before training</td>
+<td>58.94%</td>
+</tr>
+<tr>
+<td>400 steps</td>
+<td>59.67%</td>
+</tr>
+<tr>
+<td>800 steps</td>
+<td>59.84%</td>
+</tr>
+<tr>
+<td>1832 steps (end)</td>
+<td>60.17%</td>
+</tr>
+</tbody>
+</table>
+<p>Converting the final weights to TFLite gives 60.50%, close to the simulated value inside <code>qat.py</code>.</p>
+<div class="admonition note">
+<p class="admonition-title">PyTorch on Strix Halo (Radeon 8060S)</p>
+<p>The <code>rocm6.4</code> wheels from pytorch.org and AMD's ROCm 6.4.4 wheels do not contain kernels for this GPU and did not work. What was verified to work are the Strix Halo nightly (<code>pip install --index-url https://rocm.nightlies.amd.com/v2/gfx1151/ torch torchvision</code>) and AMD's ROCm 7.2.4 wheels. The latter do not bundle ROCm itself, so the ROCm 7.2.4 runtime is needed separately.</p>
+</div>
 <h2 id="edge-tpu-compiler">Edge TPU compiler<a class="headerlink" href="#edge-tpu-compiler" title="Permanent link">&para;</a></h2>
-<p>As of December 2026 the Coral apt repository (<code>coral-edgetpu-stable</code> at <code>packages.cloud.google.com/apt</code>) returns 404, so the <code>edgetpu-compiler</code> package cannot be installed. This app fetches the version 14.1 binary that remains in the archived <a href="https://github.com/google-coral/edgetpu">google-coral/edgetpu</a> repository, at a pinned commit (<a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/CMakeLists.txt#L23">CMakeLists.txt</a>). It is older than the 16.0 that apt used to distribute, but it compiles this model without problems and the result runs with the board's libedgetpu (runtime version 14).</p>
+<p>As of December 2026 the Coral apt repository (<code>coral-edgetpu-stable</code> at <code>packages.cloud.google.com/apt</code>) returns 404, so the <code>edgetpu-compiler</code> package cannot be installed. This app fetches the version 14.1 binary that remains in the archived <a href="https://github.com/google-coral/edgetpu">google-coral/edgetpu</a> repository, at a pinned commit (<a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/CMakeLists.txt#L30">CMakeLists.txt</a>). It is older than the 16.0 that apt used to distribute, but it compiles this model without problems and the result runs with the board's libedgetpu (runtime version 14).</p>
 <h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
 <p>Measured on the Coral Dev Board (Debian 13, kernel 7.3, LiteRT 2.4.2). Inference time is the <code>benchmark_model</code> average; accuracy is Top-1 on ImageNetV2.</p>
 <table>
@@ -1322,8 +1478,15 @@
 </thead>
 <tbody>
 <tr>
-<td>MobileNetV4 Conv-S (int8)</td>
-<td>1.67</td>
+<td>MobileNetV4 Conv-S (int8, QAT)</td>
+<td>1.66</td>
+<td>13.01</td>
+<td>60.50%</td>
+<td>59.20%</td>
+</tr>
+<tr>
+<td>MobileNetV4 Conv-S (int8, training-free)</td>
+<td>1.66</td>
 <td>13.13</td>
 <td>58.86%</td>
 <td>57.25%</td>
@@ -1333,7 +1496,7 @@
 <td>2.90</td>
 <td>23.05</td>
 <td>58.54%</td>
-<td>—</td>
+<td>56.15%</td>
 </tr>
 <tr>
 <td>MobileNetV4 Conv-S (float)</td>
@@ -1346,9 +1509,9 @@
 </table>
 <ul>
 <li>ImageNetV2 scores more than 10 points below the original ImageNet validation set, so the numbers cannot be compared directly with the paper's 73.8%.</li>
-<li>The same 2000 images score 57.15% on the PC, which matches the 57.25% on the Edge TPU. MobileNet v2 scores 56.45% on these 2000 images.</li>
-<li>The standard error of Top-1 on 8000 images is about 0.55 points, and the int8 accuracy varied between 58.6% and 59.7% depending on which images were used to choose the factors. The accuracy difference from MobileNet v2 is within the noise.</li>
-<li>Quantization-aware training (QAT), tried as distillation on COCO images, raised the accuracy to 60.12% (+0.4 points over 59.74% without training under the same conditions). The gain is small, so it is not part of this app.</li>
+<li>On the PC the same 2000 images score 57.15% for the training-free model, 59.30% with QAT and 56.45% for MobileNet v2; each is within 0.3 points of its Edge TPU value.</li>
+<li>The standard error of Top-1 is about 0.55 points on 8000 images and about 1.1 points on 2000. For the training-free conversion, the int8 accuracy also varied between 58.6% and 59.7% depending on which images were used to choose the factors. The accuracy difference between the training-free model and MobileNet v2 is within the noise.</li>
+<li>With QAT the gap to the float model shrinks to 0.1 points, and the model is 2.0 points ahead of MobileNet v2 on the PC and 3.1 points on the Edge TPU.</li>
 </ul>
 
 

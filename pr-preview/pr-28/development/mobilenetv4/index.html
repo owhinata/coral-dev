@@ -850,6 +850,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#prebuilt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ビルド済みモデル
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -921,6 +932,45 @@
     <span class="md-ellipsis">
       
         3. TFLite への変換と量子化
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#qat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        量子化を考慮した学習（QAT）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="量子化を考慮した学習（QAT）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        手順
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        学習の経過
       
     </span>
   </a>
@@ -1191,7 +1241,7 @@
 
 <h1 id="mobilenetv4-conv-s">MobileNetV4 Conv-S<a class="headerlink" href="#mobilenetv4-conv-s" title="Permanent link">&para;</a></h1>
 <p><a href="https://arxiv.org/abs/2404.10518">MobileNetV4</a> の最小モデル Conv-S を Edge TPU で動かすためのアプリです。<a href="https://huggingface.co/timm/mobilenetv4_conv_small.e2400_r224_in1k">timm</a> の学習済みモデルを PC 上で int8 の TFLite に変換し、Edge TPU 用にコンパイルしてボードへ転送します。</p>
-<p>Edge TPU での推論は 1.67 ms で、MobileNet v2（2.90 ms）の約 1.7 倍の速さです。精度は MobileNet v2 と同程度です（<a href="#results">測定結果</a>）。</p>
+<p>Edge TPU での推論は 1.66 ms で、MobileNet v2（2.90 ms）の約 1.7 倍の速さです。精度は、学習なしの変換で MobileNet v2 と同程度、量子化を考慮した学習（QAT）を加えると約 2 ポイント上です（<a href="#results">測定結果</a>）。変換済みのモデルもリポジトリに入っています（<a href="#prebuilt">ビルド済みモデル</a>）。</p>
 <h2 id="_1">構成<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1202,42 +1252,87 @@
 </thead>
 <tbody>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/CMakeLists.txt">CMakeLists.txt</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/CMakeLists.txt">CMakeLists.txt</a></td>
 <td>環境作成、データ取得、変換、コンパイル、デプロイ、ctest</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/requirements.txt">requirements.txt</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/requirements.txt">requirements.txt</a></td>
 <td>PC 側の変換環境（PyTorch、timm、onnx2tf、TensorFlow）</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/src/convert.py">src/convert.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/convert.py">src/convert.py</a></td>
 <td>学習済みモデル → int8 TFLite</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/src/prepare_data.py">src/prepare_data.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/prepare_data.py">src/prepare_data.py</a></td>
 <td>ImageNetV2 → 校正用・評価用の配列</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/src/evaluate.py">src/evaluate.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/evaluate.py">src/evaluate.py</a></td>
 <td>Top-1 精度の測定（PC とボードの両方で使用）</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/src/classify.py">src/classify.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/classify.py">src/classify.py</a></td>
 <td>ボード上で画像 1 枚を分類</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/qat.py">src/qat.py</a></td>
+<td>量子化を考慮した学習（GPU のあるマシンで実行、任意）</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/fetch_coco.py">src/fetch_coco.py</a></td>
+<td>QAT 用の学習画像（COCO）のダウンロード</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/requirements-qat.txt">requirements-qat.txt</a></td>
+<td>QAT 用の学習環境</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/models">models/</a></td>
+<td>変換済みのモデル</td>
 </tr>
 </tbody>
 </table>
+<h2 id="prebuilt">ビルド済みモデル<a class="headerlink" href="#prebuilt" title="Permanent link">&para;</a></h2>
+<p>変換を実行しなくても、リポジトリの <a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/models">models/</a> にあるモデルをそのまま使えます。PC 側に PyTorch などは不要です。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/mobilenetv4<span class="w"> </span>-S<span class="w"> </span>apps/mobilenetv4
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>deploy-prebuilt<span class="w">   </span><span class="c1"># モデルとスクリプトをボードへ転送</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>run<span class="w">               </span><span class="c1"># サンプル画像を Edge TPU で分類</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>ファイル</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mobilenetv4_conv_small_quant.tflite</code> / <code>_edgetpu.tflite</code></td>
+<td>学習なしの変換（<a href="#equalize">チャネルを均す</a>）</td>
+</tr>
+<tr>
+<td><code>mobilenetv4_conv_small_qat_quant.tflite</code> / <code>_edgetpu.tflite</code></td>
+<td>さらに <a href="#qat">QAT</a> で微調整したもの</td>
+</tr>
+<tr>
+<td><code>imagenet_labels_1000.txt</code></td>
+<td>ラベル（1000 クラス）</td>
+</tr>
+</tbody>
+</table>
+<p>元の重みは timm の <code>mobilenetv4_conv_small.e2400_r224_in1k</code>（Apache-2.0）です。以降の節は、これらのモデルを自分で作り直す手順です。</p>
 <h2 id="_2">前提条件<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <ul>
 <li>CMake 3.16 以上、Python 3.12、git、curl</li>
 <li>インターネット接続。初回に PyTorch / TensorFlow（数 GB）と ImageNetV2（1.2 GB）をダウンロードします</li>
 <li>ボードに <code>~/.litert</code>（<code>ai-edge-litert</code> + PyCoral）が入っていること（<a href="../../technical/litert_pycoral/">LiteRT + PyCoral</a> 参照）</li>
 </ul>
-<p>GPU は不要です。変換は PC の CPU で数分です。</p>
+<p>変換に GPU は不要で、PC の CPU で数分です（GPU が要るのは任意の <a href="#qat">QAT</a> だけです）。</p>
 <h2 id="_3">ビルド<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/mobilenetv4<span class="w"> </span>-S<span class="w"> </span>apps/mobilenetv4
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w">                    </span><span class="c1"># 環境作成、データ取得、変換、コンパイル</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>evaluate<span class="w">  </span><span class="c1"># PC で精度を測定</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/mobilenetv4<span class="w"> </span>-S<span class="w"> </span>apps/mobilenetv4
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w">                    </span><span class="c1"># 環境作成、データ取得、変換、コンパイル</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>evaluate<span class="w">  </span><span class="c1"># PC で精度を測定</span>
 </code></pre></div>
 <p><code>build/mobilenetv4/</code> に次の 2 つができます。</p>
 <ul>
@@ -1246,35 +1341,35 @@
 </ul>
 <p>入力は 224×224 の RGB 画像（uint8、画素値そのまま）、出力は ImageNet の 1000 クラスです。Coral 配布のモデルと違い、先頭に <code>background</code> クラスはありません。ラベルは <code>imagenet_labels_1000.txt</code> を使います。</p>
 <h2 id="_4">デプロイと実行<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">    </span><span class="c1"># モデルとスクリプトをボードへ転送</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>run<span class="w">       </span><span class="c1"># サンプル画像を Edge TPU で分類</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nb">cd</span><span class="w"> </span>build/mobilenetv4<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-V<span class="w"> </span>-E<span class="w"> </span>accuracy<span class="w">       </span><span class="c1"># Edge TPU と CPU で分類</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">    </span><span class="c1"># モデルとスクリプトをボードへ転送</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>run<span class="w">       </span><span class="c1"># サンプル画像を Edge TPU で分類</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">cd</span><span class="w"> </span>build/mobilenetv4<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-V<span class="w"> </span>-E<span class="w"> </span>accuracy<span class="w">       </span><span class="c1"># Edge TPU と CPU で分類</span>
 </code></pre></div>
 <p><code>run</code> の出力例です。1 回目は重みを Edge TPU に書き込むぶん遅くなります。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>12.98 ms
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>1.62 ms
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>1.59 ms
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>1.59 ms
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>1.59 ms
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>macaw: 0.88056
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>lorikeet: 0.02534
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>bee eater: 0.00282
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>12.98 ms
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>1.62 ms
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>1.59 ms
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>1.59 ms
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>1.59 ms
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>macaw: 0.88056
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>lorikeet: 0.02534
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>bee eater: 0.00282
 </code></pre></div>
 <p>ボード上の精度を測る場合は、評価用の画像（2000 枚、約 300 MB）も転送します。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>deploy-eval
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nb">cd</span><span class="w"> </span>build/mobilenetv4<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-V<span class="w"> </span>-R<span class="w"> </span>accuracy
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>deploy-eval
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">cd</span><span class="w"> </span>build/mobilenetv4<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-V<span class="w"> </span>-R<span class="w"> </span>accuracy
 </code></pre></div>
 <p>推論時間は <a href="../litert_benchmark/">LiteRT ベンチマーク</a> で測れます。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># ボード上で</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>~/work/litert-benchmark/litert-benchmark.sh<span class="w"> </span>~/work/mobilenetv4/mobilenetv4_conv_small_quant_edgetpu.tflite
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># ボード上で</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>~/work/litert-benchmark/litert-benchmark.sh<span class="w"> </span>~/work/mobilenetv4/mobilenetv4_conv_small_quant_edgetpu.tflite
 </code></pre></div>
 <h2 id="_5">変換の内容<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
-<p><a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/src/convert.py">convert.py</a> は次の 3 段階で変換します。</p>
+<p><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/convert.py">convert.py</a> は次の 3 段階で変換します。</p>
 <h3 id="1">1. 入力の正規化を畳み込む<a class="headerlink" href="#1" title="Permanent link">&para;</a></h3>
-<p>timm のモデルは、平均と標準偏差で正規化した入力を受け取ります。この正規化を最初の畳み込みに畳み込み、画素値（0〜255）をそのまま入力できるようにしています（<a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/src/convert.py#L23"><code>fold_input_norm</code></a>）。ゼロパディングが「平均色」ではなく「黒」になるため画像の端だけ計算が変わりますが、float の精度は 60.61% → 60.52% でほぼ変わりません。</p>
+<p>timm のモデルは、平均と標準偏差で正規化した入力を受け取ります。この正規化を最初の畳み込みに畳み込み、画素値（0〜255）をそのまま入力できるようにしています（<a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/convert.py#L25"><code>fold_input_norm</code></a>）。ゼロパディングが「平均色」ではなく「黒」になるため画像の端だけ計算が変わりますが、float の精度は 60.61% → 60.52% でほぼ変わりません。</p>
 <h3 id="equalize">2. 残差の流れのチャネルを均す<a class="headerlink" href="#equalize" title="Permanent link">&para;</a></h3>
 <p>そのまま量子化すると、精度が約 10 ポイント落ちます。原因は、ブロックをまたいで足し合わされていく残差の流れ（residual stream）にあります。一部のチャネルだけ値の範囲が極端に広く（中央値の約 25 倍）、TFLite はテンソル全体を 1 つの 8 ビットのスケールで表すので、残りのチャネルの分解能が足りなくなります。</p>
-<p>そこで、チャネルごとに倍率 <code>s</code> を決め、流れに書き込む層（各ブロックの出力側）の出力を <code>s</code> で割り、流れを読む層（次のブロックの入力側）の重みに <code>s</code> を掛けます（<a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/src/convert.py#L46"><code>equalize_streams</code></a>）。間に活性化関数がないので、float の計算結果は変わりません。量子化後だけ、どのチャネルも十分な分解能を持つようになります。</p>
+<p>そこで、チャネルごとに倍率 <code>s</code> を決め、流れに書き込む層（各ブロックの出力側）の出力を <code>s</code> で割り、流れを読む層（次のブロックの入力側）の重みに <code>s</code> を掛けます（<a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/convert.py#L48"><code>equalize_streams</code></a>）。間に活性化関数がないので、float の計算結果は変わりません。量子化後だけ、どのチャネルも十分な分解能を持つようになります。</p>
 <p>倍率は <code>s = (チャネルの範囲 / 代表的な範囲) ^ alpha</code> です。<code>alpha</code> は均す強さで、既定値は 0.5 です。</p>
 <table>
 <thead>
@@ -1304,10 +1399,71 @@
 </table>
 <p><code>alpha</code> は <code>cmake -DEQ_ALPHA=&lt;値&gt;</code> で変えられます。ブロック内部のテンソルにも同じ処理を試しましたが、精度は上がらなかったので、対象は残差の流れだけにしています。</p>
 <h3 id="3-tflite">3. TFLite への変換と量子化<a class="headerlink" href="#3-tflite" title="Permanent link">&para;</a></h3>
-<p>PyTorch → ONNX → SavedModel（<a href="https://github.com/PINTO0309/onnx2tf">onnx2tf</a>）→ TFLite の順に変換し、TFLite コンバーターで完全整数量子化します（<a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/src/convert.py#L81"><code>to_tflite</code></a>）。校正には ImageNetV2 の各クラス 2 枚から 500 枚を使います。</p>
+<p>PyTorch → ONNX → SavedModel（<a href="https://github.com/PINTO0309/onnx2tf">onnx2tf</a>）→ TFLite の順に変換し、TFLite コンバーターで完全整数量子化します（<a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/convert.py#L83"><code>to_tflite</code></a>）。校正には ImageNetV2 の各クラス 2 枚から 500 枚を使います。</p>
 <p>量子化後の演算は <code>CONV_2D</code>、<code>DEPTHWISE_CONV_2D</code>、<code>ADD</code>、<code>PAD</code>、<code>MEAN</code>、<code>FULLY_CONNECTED</code>、<code>QUANTIZE</code> だけで、65 個すべてが Edge TPU に割り当てられます。重みは 4.02 MiB で、Edge TPU の SRAM に収まります。</p>
+<h2 id="qat">量子化を考慮した学習（QAT）<a class="headerlink" href="#qat" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/qat.py">qat.py</a> は、変換で失われる精度をさらに取り戻すための微調整です。任意の手順で、GPU のあるマシンで実行します。</p>
+<ul>
+<li><strong>出発点</strong>: <code>convert.py</code> が量子化するのと同じモデル（正規化を畳み込み、残差の流れを均したもの）から始め、BatchNorm を畳み込みに畳み込みます。</li>
+<li><strong>量子化の模擬</strong>: 順伝播の中で、TFLite コンバーターと同じ量子化（重みはチャネルごとの対称 int8、活性化はテンソルごとに min/max の範囲で 8 ビット）をかけます（<a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/qat.py#L106"><code>Net</code></a>）。逆伝播は量子化を素通しします。</li>
+<li><strong>蒸留</strong>: 元の float モデルの出力を真似るように学習します。ラベルが要らないので、学習画像には COCO train2017（約 11.7 万枚）を使います。ImageNet の学習データは不要です。</li>
+<li><strong>出力</strong>: 普通の float の重みです。量子化そのものは、学習なしの場合と同じく <code>convert.py</code> が行います。</li>
+</ul>
+<h3 id="_6">手順<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h3>
+<p>学習用のマシンに <code>src/</code> の 3 つのスクリプトと、<code>prepare_data.py</code> が作った配列を置きます。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># PC から学習用マシンへ</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>scp<span class="w"> </span>apps/mobilenetv4/src/<span class="o">{</span>qat,convert,fetch_coco<span class="o">}</span>.py<span class="w"> </span>apps/mobilenetv4/requirements-qat.txt<span class="w"> </span>&lt;host&gt;:mnv4/
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>scp<span class="w"> </span>build/mobilenetv4/data/<span class="o">{</span>calib_uint8,eval_uint8,eval_labels<span class="o">}</span>.npy<span class="w"> </span>&lt;host&gt;:mnv4/data/
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="c1"># 学習用マシンで（先に GPU 用の PyTorch を入れておく）</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="nb">cd</span><span class="w"> </span>mnv4
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-qat.txt
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>python<span class="w"> </span>fetch_coco.py<span class="w"> </span>coco<span class="w">                       </span><span class="c1"># COCO train2017, 18 GB</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>python<span class="w"> </span>qat.py<span class="w"> </span>--images<span class="w"> </span>coco<span class="w"> </span>--data<span class="w"> </span>data<span class="w"> </span>--out<span class="w"> </span>qat.pt
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="c1"># PC に戻して変換、コンパイル、デプロイ</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>scp<span class="w"> </span>&lt;host&gt;:mnv4/qat.pt<span class="w"> </span>build/mobilenetv4/qat.pt
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/mobilenetv4<span class="w"> </span>-S<span class="w"> </span>apps/mobilenetv4<span class="w"> </span>-DQAT_WEIGHTS<span class="o">=</span><span class="nv">$PWD</span>/build/mobilenetv4/qat.pt
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>evaluate
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/mobilenetv4<span class="w"> </span>--target<span class="w"> </span>deploy
+</code></pre></div>
+<p><code>QAT_WEIGHTS</code> を指定すると、<code>mobilenetv4_conv_small_qat_quant.tflite</code> と <code>_edgetpu.tflite</code> が追加でビルドされ、デプロイと ctest（<code>classify-qat-edgetpu</code>、<code>accuracy-qat-edgetpu</code>）の対象になります。</p>
+<h3 id="_7">学習の経過<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h3>
+<p>Ryzen AI Max+ 395（Radeon 8060S、ROCm）での例です。既定の 2 エポック（1832 ステップ、バッチ 128）で約 14 分、毎秒約 290 枚でした。</p>
+<table>
+<thead>
+<tr>
+<th>時点</th>
+<th>模擬量子化での Top-1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>学習前</td>
+<td>58.94%</td>
+</tr>
+<tr>
+<td>400 ステップ</td>
+<td>59.67%</td>
+</tr>
+<tr>
+<td>800 ステップ</td>
+<td>59.84%</td>
+</tr>
+<tr>
+<td>1832 ステップ（終了）</td>
+<td>60.17%</td>
+</tr>
+</tbody>
+</table>
+<p>終了時の重みを実際に TFLite に変換すると 60.50% で、<code>qat.py</code> の中の模擬量子化の値と近い値になります。</p>
+<div class="admonition note">
+<p class="admonition-title">Strix Halo（Radeon 8060S）での PyTorch</p>
+<p>pytorch.org の <code>rocm6.4</code> 版と、AMD 配布の ROCm 6.4.4 版の wheel は、この GPU 用のカーネルを含まず動きませんでした。動作を確認したのは、Strix Halo 専用の nightly（<code>pip install --index-url https://rocm.nightlies.amd.com/v2/gfx1151/ torch torchvision</code>）と、AMD 配布の ROCm 7.2.4 版の wheel です。後者は ROCm 本体を同梱しないので、ROCm 7.2.4 のランタイムが別に必要です。</p>
+</div>
 <h2 id="edge-tpu">Edge TPU コンパイラ<a class="headerlink" href="#edge-tpu" title="Permanent link">&para;</a></h2>
-<p>Coral の apt リポジトリ（<code>packages.cloud.google.com/apt</code> の <code>coral-edgetpu-stable</code>）は 2026 年 12 月時点で 404 を返し、<code>edgetpu-compiler</code> パッケージは入手できません。このアプリは、アーカイブされた <a href="https://github.com/google-coral/edgetpu">google-coral/edgetpu</a> リポジトリに残っているバージョン 14.1 のバイナリを、コミットを固定して取得します（<a href="https://github.com/owhinata/coral-dev/blob/14aa4d482417a112d64aefe5ec5c04d0d4b2f5f6/apps/mobilenetv4/CMakeLists.txt#L23">CMakeLists.txt</a>）。apt で配布されていた 16.0 より古い版ですが、このモデルは問題なくコンパイルでき、ボードの libedgetpu（ランタイムバージョン 14）で動作します。</p>
+<p>Coral の apt リポジトリ（<code>packages.cloud.google.com/apt</code> の <code>coral-edgetpu-stable</code>）は 2026 年 12 月時点で 404 を返し、<code>edgetpu-compiler</code> パッケージは入手できません。このアプリは、アーカイブされた <a href="https://github.com/google-coral/edgetpu">google-coral/edgetpu</a> リポジトリに残っているバージョン 14.1 のバイナリを、コミットを固定して取得します（<a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/CMakeLists.txt#L30">CMakeLists.txt</a>）。apt で配布されていた 16.0 より古い版ですが、このモデルは問題なくコンパイルでき、ボードの libedgetpu（ランタイムバージョン 14）で動作します。</p>
 <h2 id="results">測定結果<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
 <p>Coral Dev Board（Debian 13、カーネル 7.3、LiteRT 2.4.2）での値です。推論時間は <code>benchmark_model</code> の平均、精度は ImageNetV2 の Top-1 です。</p>
 <table>
@@ -1322,8 +1478,15 @@
 </thead>
 <tbody>
 <tr>
-<td>MobileNetV4 Conv-S（int8）</td>
-<td>1.67</td>
+<td>MobileNetV4 Conv-S（int8、QAT）</td>
+<td>1.66</td>
+<td>13.01</td>
+<td>60.50%</td>
+<td>59.20%</td>
+</tr>
+<tr>
+<td>MobileNetV4 Conv-S（int8、学習なし）</td>
+<td>1.66</td>
 <td>13.13</td>
 <td>58.86%</td>
 <td>57.25%</td>
@@ -1333,7 +1496,7 @@
 <td>2.90</td>
 <td>23.05</td>
 <td>58.54%</td>
-<td>—</td>
+<td>56.15%</td>
 </tr>
 <tr>
 <td>MobileNetV4 Conv-S（float）</td>
@@ -1346,9 +1509,9 @@
 </table>
 <ul>
 <li>ImageNetV2 は元の ImageNet の検証セットより 10 ポイント強低く出るデータセットです。論文の値（73.8%）とは直接比べられません。</li>
-<li>同じ 2000 枚を PC で評価すると 57.15% で、Edge TPU の 57.25% と一致します。MobileNet v2 は同じ 2000 枚で 56.45% です。</li>
-<li>8000 枚での Top-1 の標準誤差は約 0.55 ポイントです。また、倍率を決める画像の選び方で int8 の精度は 58.6〜59.7% の範囲で変わりました。MobileNet v2 との精度差は誤差の範囲です。</li>
-<li>量子化を考慮した学習（QAT）を COCO の画像での蒸留として試したところ、60.12% まで上がりました（学習なしの同条件 59.74% に対して +0.4 ポイント）。効果が小さいので、このアプリには含めていません。</li>
+<li>同じ 2000 枚を PC で評価すると、学習なしが 57.15%、QAT が 59.30%、MobileNet v2 が 56.45% で、どれも Edge TPU の値と 0.3 ポイント以内で一致します。</li>
+<li>8000 枚での Top-1 の標準誤差は約 0.55 ポイント、2000 枚では約 1.1 ポイントです。学習なしの変換は、倍率を決める画像の選び方でも int8 の精度が 58.6〜59.7% の範囲で変わりました。学習なしの版と MobileNet v2 の精度差は誤差の範囲です。</li>
+<li>QAT 版は float との差が 0.1 ポイントまで縮まり、MobileNet v2 を PC で 2.0 ポイント、Edge TPU で 3.1 ポイント上回ります。</li>
 </ul>
 
 
