@@ -6,7 +6,7 @@ A self-contained app for running [pycoral](https://github.com/google-coral/pycor
 
 - CMake 3.16 or later
 - Internet connection (only for the initial model download)
-- Board execution: pycoral / tflite-runtime installed on Coral Dev Board (pre-installed on Mendel Linux)
+- Board execution: `ai-edge-litert` and PyCoral installed in the venv `~/.litert` on the board (see [LiteRT + PyCoral](../technical/litert_pycoral.md))
 - Dev PC execution: Python 3 + venv with `ai-edge-litert` (successor to `tflite-runtime`) and `numpy` installed
 
 ## Design
@@ -17,7 +17,7 @@ Running benchmarks from the pycoral repository requires cloning the repo and con
 
 ### Conditional imports
 
-`pycoral` is only imported in Edge TPU mode. CPU mode uses only `ai_edge_litert` (dev PC) or `tflite_runtime` (board), so CPU benchmarks can run on development PCs without pycoral installed.
+`pycoral` is only imported in Edge TPU mode. CPU mode uses only `ai_edge_litert` (falling back to `tflite_runtime` when it is missing), so CPU benchmarks can run on development PCs without pycoral installed.
 
 ### Benchmark management with ctest
 
@@ -92,15 +92,19 @@ coral_add_deploy_target(
 # --- Tests (ctest) ---
 enable_testing()
 
+# PyCoral lives in the venv, not in the system python3.
+set(BOARD_PYTHON /home/mendel/.litert/bin/python CACHE STRING
+    "Python interpreter on the board (venv with PyCoral)")
+
 add_test(NAME inference-edgetpu
     COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && python3 inference_benchmark.py --device edgetpu"
+            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} inference_benchmark.py --device edgetpu"
 )
 set_tests_properties(inference-edgetpu PROPERTIES LABELS "edgetpu;inference")
 
 add_test(NAME inference-cpu
     COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && python3 inference_benchmark.py --device cpu"
+            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} inference_benchmark.py --device cpu"
 )
 set_tests_properties(inference-cpu PROPERTIES LABELS "cpu;inference")
 ```
@@ -208,29 +212,31 @@ Customize connection parameters via CMake cache variables:
 
 ## Benchmark Results
 
+The board numbers were measured with Debian 13, kernel 7.3, LiteRT 2.4.2 (`ai-edge-litert` 2.4.1), and the max variant of libedgetpu. CPU inference on the board runs on one thread because no thread count is set; see the [LiteRT benchmark](litert_benchmark.md) for multi-threaded numbers.
+
 === "Inference"
 
     ### Edge TPU (Board, 200 iterations)
 
     | Model | Mean (ms) | Std (ms) | Min (ms) | Max (ms) |
     |-------|-----------|----------|----------|----------|
-    | inception_v1_224_quant_edgetpu | 5.65 | 0.42 | 4.74 | 6.70 |
-    | inception_v4_299_quant_edgetpu | 101.37 | 0.13 | 100.79 | 101.67 |
-    | mobilenet_v1_1.0_224_quant_edgetpu | 3.15 | 0.27 | 2.68 | 4.05 |
-    | mobilenet_v2_1.0_224_quant_edgetpu | 3.39 | 0.23 | 3.21 | 4.28 |
-    | ssd_mobilenet_v1_coco_quant_postprocess_edgetpu | 11.44 | 0.28 | 10.51 | 11.74 |
-    | ssd_mobilenet_v2_face_quant_postprocess_edgetpu | 8.07 | 0.66 | 6.38 | 9.02 |
+    | inception_v1_224_quant_edgetpu | 4.41 | 0.01 | 4.41 | 4.51 |
+    | inception_v4_299_quant_edgetpu | 100.00 | 0.04 | 99.94 | 100.39 |
+    | mobilenet_v1_1.0_224_quant_edgetpu | 2.66 | 0.00 | 2.65 | 2.70 |
+    | mobilenet_v2_1.0_224_quant_edgetpu | 2.90 | 0.01 | 2.90 | 2.94 |
+    | ssd_mobilenet_v1_coco_quant_postprocess_edgetpu | 7.71 | 0.03 | 7.66 | 7.82 |
+    | ssd_mobilenet_v2_face_quant_postprocess_edgetpu | 6.17 | 0.01 | 6.16 | 6.20 |
 
     ### CPU (Board, 20 iterations)
 
     | Model | Mean (ms) | Std (ms) | Min (ms) | Max (ms) |
     |-------|-----------|----------|----------|----------|
-    | inception_v1_224_quant | 376.13 | 1.57 | 375.60 | 382.97 |
-    | inception_v4_299_quant | 2973.37 | 0.28 | 2972.86 | 2973.91 |
-    | mobilenet_v1_1.0_224_quant | 167.42 | 1.75 | 166.87 | 175.04 |
-    | mobilenet_v2_1.0_224_quant | 126.85 | 0.08 | 126.72 | 127.07 |
-    | ssd_mobilenet_v1_coco_quant_postprocess | 350.32 | 0.09 | 350.17 | 350.51 |
-    | ssd_mobilenet_v2_face_quant_postprocess | 288.89 | 0.09 | 288.70 | 289.04 |
+    | inception_v1_224_quant | 340.23 | 0.08 | 340.09 | 340.42 |
+    | inception_v4_299_quant | 2684.94 | 1.20 | 2683.60 | 2687.91 |
+    | mobilenet_v1_1.0_224_quant | 135.69 | 0.04 | 135.62 | 135.79 |
+    | mobilenet_v2_1.0_224_quant | 85.25 | 0.05 | 85.16 | 85.35 |
+    | ssd_mobilenet_v1_coco_quant_postprocess | 293.57 | 0.25 | 293.36 | 294.60 |
+    | ssd_mobilenet_v2_face_quant_postprocess | 216.54 | 0.14 | 216.38 | 217.03 |
 
     ### CPU (Dev PC, 20 iterations)
 
@@ -251,10 +257,10 @@ Customize connection parameters via CMake cache variables:
 
     | Classes | Features | Time (ms) | Accuracy |
     |---------|----------|-----------|----------|
-    | 4 | 256 | 1035.28 | 25.39% |
-    | 16 | 256 | 1504.50 | 7.81% |
-    | 4 | 1024 | 4994.52 | 23.83% |
-    | 16 | 1024 | 6260.45 | 5.08% |
+    | 4 | 256 | 1002.58 | 24.22% |
+    | 16 | 256 | 1424.94 | 7.81% |
+    | 4 | 1024 | 4929.34 | 26.17% |
+    | 16 | 1024 | 6082.57 | 5.08% |
 
     Accuracy is low because training uses random synthetic data (this is expected behavior).
 
@@ -264,7 +270,7 @@ Customize connection parameters via CMake cache variables:
 
     | Model | Training time (ms) |
     |-------|--------------------|
-    | mobilenet_v1_1.0_224_l2norm_quant_edgetpu | 1057.06 |
+    | mobilenet_v1_1.0_224_l2norm_quant_edgetpu | 722.59 |
 
     ### Online Imprinting Inference (Board Edge TPU, 10 categories x 20 images)
 
@@ -272,4 +278,4 @@ Customize connection parameters via CMake cache variables:
 
     | Model | Inference time (ms) |
     |-------|--------------------|
-    | mobilenet_v1_1.0_224_l2norm_quant_edgetpu | 248.89 |
+    | mobilenet_v1_1.0_224_l2norm_quant_edgetpu | 241.52 |

@@ -7,6 +7,7 @@
 #   edgetpu/build.sh fetch     # clone pinned sources into edgetpu/src + patch
 #   edgetpu/build.sh build     # host flatc, libedgetpu, _pywrap_coral
 #   edgetpu/build.sh package   # .deb packages + PyCoral wheel -> edgetpu/out/dist
+#   edgetpu/build.sh benchmark # LiteRT benchmark_model -> edgetpu/out/tools (not part of all)
 #   edgetpu/build.sh shell     # interactive shell in the container
 #   edgetpu/build.sh all       # image + fetch + build + package
 set -euo pipefail
@@ -74,6 +75,26 @@ case "$cmd" in
         ' ;;
     package)
         run ./package.sh ;;
+    benchmark)
+        # A separate LiteRT build: the benchmark tool wants XNNPACK for its CPU
+        # numbers, while the library build above leaves it out. The Edge TPU is
+        # used through --external_delegate_path=<libedgetpu.so.1>.
+        run bash -euo pipefail -c '
+            cmake -G Ninja -S src/LiteRT/tflite/tools/cmake/native_tools/flatbuffers \
+                  -B out/host-flatc -DCMAKE_BUILD_TYPE=Release
+            cmake --build out/host-flatc -j"$JOBS"
+            flatc=$(find "$PWD/out/host-flatc" -type f -name flatc -perm -u+x | head -1)
+            cmake -G Ninja -S src/LiteRT/tflite -B out/benchmark -DCMAKE_BUILD_TYPE=Release \
+                  -DCMAKE_TOOLCHAIN_FILE="$PWD/cmake/toolchain-aarch64.cmake" \
+                  -DTFLITE_HOST_TOOLS_DIR="$(dirname "$flatc")" \
+                  -DTFLITE_ENABLE_XNNPACK=ON -DTFLITE_ENABLE_GPU=OFF -DTFLITE_ENABLE_NNAPI=OFF \
+                  -DTFLITE_ENABLE_BENCHMARK_MODEL=ON
+            cmake --build out/benchmark -j"$JOBS" --target benchmark_model
+            mkdir -p out/tools
+            aarch64-linux-gnu-strip -o out/tools/benchmark_model \
+                out/benchmark/tools/benchmark/benchmark_model
+            ls -l out/tools/benchmark_model
+        ' ;;
     shell)
         run bash ;;
     all)

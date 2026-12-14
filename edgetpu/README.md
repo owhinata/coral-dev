@@ -17,9 +17,11 @@ PyCoral を使うためのビルド一式です。PC 上の Docker でクロス�
 edgetpu/build.sh all        # image + fetch + build + package
 edgetpu/install-board.sh    # .deb をシステムに、PyCoral を ~/.litert にインストール
 edgetpu/install-board.sh --variant max --accept-max-warning   # max 版に切り替え（std に戻すときは引数なし）
+edgetpu/build.sh benchmark  # LiteRT の benchmark_model を out/tools/ に出力（all には含まれない）
 ```
 
-成果物は `edgetpu/out/dist/` に出力されます。
+成果物は `edgetpu/out/dist/` に出力されます。`benchmark_model` の使い方は
+`docs/ja/development/litert_benchmark.md` を参照してください。
 
 - `pycoral-2.0.3+litert2.4.2.std-cp313-cp313-linux_aarch64.whl` — `libedgetpu.so.1` (std) を同梱
 - `pycoral-2.0.3+litert2.4.2.max-cp313-cp313-linux_aarch64.whl` — `libedgetpu.so.1` (max) を同梱
