@@ -43,6 +43,10 @@ python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
 
     - `install-emmc.sh` was then run from that SD card to rewrite the eMMC rootfs, and the board was booted from eMMC. `restore-home.sh` mounted the `/home` SD card; after a reboot, the `/home` mount, `running`, classification and detection (Scarlet Macaw 0.78516, tie 0.840 / person 0.805), camera capture, and Edge TPU classification of camera frames (25.0 fps) were verified.
 
+    - After adding the Wi-Fi regulatory database (`wireless-regdb`), the camera pixel clock fix (patch `0021`), the packages for edgetpuvision, and the max variant of libedgetpu, `prepare-rootfs.sh` was run end to end as the max variant on the migrated Debian board (with only the `/lib/firmware/bdwlan30.bin` existence check removed). That rootfs was written to the trial SD card with `export-rootfs.sh` and `write-sd.sh` and booted: `running`, the Wi-Fi connection on 5 GHz channel 100 (DFS), `/dev/apex_0`, camera capture (30.0 fps, no stale rows in 120 frames), five PyCoral examples, and edgetpuvision detection (30.0 fps without a display, and a response from the streaming server) were verified.
+
+    - `install-emmc.sh` was then run from that SD card to rewrite the eMMC rootfs, and the board was booted from eMMC. `restore-home.sh` mounted the `/home` SD card; after a reboot, the `/home` mount, `running`, the Wi-Fi connection on channel 100, camera capture, seven PyCoral examples (including transfer learning), and edgetpuvision detection (30.0 fps without a display) were verified. HDMI was plugged in afterwards (hot-plug), and the edgetpuvision on-screen display (30.0 fps for both detection and classification) and `mdt devices` were verified as well.
+
     `backup-emmc.sh` was not rerun.
 
 ## Prerequisites
