@@ -22,4 +22,4 @@ kernel/install-bootscr.sh                                                       
 - `uboot-boot.py` — serial-console U-Boot automation (`--dtb`, `--extra-bootargs`, `--linger`, `--reboot-sysrq`)
 - `serial-run.py` — run commands over the serial console (needs a login)
 - `boot/boot.cmd`, `install-bootscr.sh` — default-boot U-Boot script (mainline, Mendel fallback)
-- `patches/` — kernel (0001–0019) and gasket-driver patches
+- `patches/` — kernel (0001–0019, 0021) and gasket-driver patches
