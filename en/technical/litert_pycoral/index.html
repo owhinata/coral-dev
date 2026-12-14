@@ -1289,7 +1289,7 @@
 <p><a href="https://github.com/owhinata/coral-dev/blob/03e24389b14508e944487e8b1e14cd19757d7fc4/edgetpu/install-board.sh">install-board.sh</a> transfers the <code>.deb</code> packages and the wheel to the board and then does the following. The sudo password is read from the terminal (or from the <code>CORAL_SUDO_PASSWORD</code> environment variable).</p>
 <ol>
 <li>Installs <code>libedgetpu1-std</code> (<code>libedgetpu1-max</code> with <code>--variant max</code>) and <code>libedgetpu-dev</code> system-wide with <code>dpkg -i</code></li>
-<li>Creates <code>~/.venvs/litert</code> (when <code>ensurepip</code> is missing, pip is installed with <code>get-pip.py</code>)</li>
+<li>Creates <code>~/.litert</code> (when <code>ensurepip</code> is missing, pip is installed with <code>get-pip.py</code>)</li>
 <li>Installs Pillow, <code>opencv-python-headless</code>, and the PyCoral wheel with pip (<code>ai-edge-litert</code> comes in as a dependency of the wheel)</li>
 <li>Checks the imports and Edge TPU detection</li>
 </ol>
@@ -1338,7 +1338,7 @@
 </table>
 <p><code>kernel/debian13/prepare-rootfs.sh</code>, which builds the Debian rootfs, takes the variant as its fourth argument (see <a href="../debian13_migration/">Debian 13 migration</a>).</p>
 <h2 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/litert/bin/activate
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">source</span><span class="w"> </span>~/.litert/bin/activate
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">cd</span><span class="w"> </span>~/work/pycoral-examples
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>python<span class="w"> </span>classify_image.py<span class="w"> </span>-m<span class="w"> </span>mobilenet_v2_1.0_224_inat_bird_quant_edgetpu.tflite<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span>-l<span class="w"> </span>inat_bird_labels.txt<span class="w"> </span>-i<span class="w"> </span>parrot.jpg
@@ -1452,7 +1452,6 @@
 <p>The feranick forks pull in the TensorFlow repository through Bazel. This setup instead uses a <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt">CMakeLists.txt</a> on top of LiteRT's CMake build. The libedgetpu source list matches <code>makefile_build/Makefile</code> in the feranick fork.</p>
 <h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">&para;</a></h2>
 <ul>
-<li>The ctest targets of <code>apps/pycoral-examples</code> and <code>apps/pycoral-benchmark</code> call <code>python3</code> directly on the board. They need to be changed to use <code>~/.venvs/litert/bin/python</code> to run in the new environment.</li>
 <li><code>edgetpu_compiler</code>, which produces Edge TPU models, stopped at 16.0 in 2021. A newer runtime does not add operations that can run on the Edge TPU.</li>
 <li>CPU execution uses the XNNPACK delegate from <code>ai-edge-litert</code>. It is disabled in the LiteRT copy statically linked into PyCoral.</li>
 </ul>
