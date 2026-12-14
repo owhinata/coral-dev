@@ -1289,7 +1289,7 @@
 <p><a href="https://github.com/owhinata/coral-dev/blob/03e24389b14508e944487e8b1e14cd19757d7fc4/edgetpu/install-board.sh">install-board.sh</a> は <code>.deb</code> と wheel をボードに転送し、次を行います。sudo のパスワードは端末から入力します（環境変数 <code>CORAL_SUDO_PASSWORD</code> でも指定できます）。</p>
 <ol>
 <li><code>libedgetpu1-std</code>（<code>--variant max</code> なら <code>libedgetpu1-max</code>）と <code>libedgetpu-dev</code> を <code>dpkg -i</code> でシステムにインストール</li>
-<li><code>~/.venvs/litert</code> を作成（<code>ensurepip</code> が無い場合、pip は <code>get-pip.py</code> で導入）</li>
+<li><code>~/.litert</code> を作成（<code>ensurepip</code> が無い場合、pip は <code>get-pip.py</code> で導入）</li>
 <li>Pillow、<code>opencv-python-headless</code>、PyCoral の wheel を pip でインストール（<code>ai-edge-litert</code> は wheel の依存として入ります）</li>
 <li>import と Edge TPU の検出を確認</li>
 </ol>
@@ -1338,7 +1338,7 @@
 </table>
 <p>Debian の rootfs を作る <code>kernel/debian13/prepare-rootfs.sh</code> も、4 番目の引数で版を選べます（<a href="../debian13_migration/">Debian 13 への移行</a> を参照）。</p>
 <h2 id="_5">使い方<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/litert/bin/activate
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">source</span><span class="w"> </span>~/.litert/bin/activate
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">cd</span><span class="w"> </span>~/work/pycoral-examples
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>python<span class="w"> </span>classify_image.py<span class="w"> </span>-m<span class="w"> </span>mobilenet_v2_1.0_224_inat_bird_quant_edgetpu.tflite<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span>-l<span class="w"> </span>inat_bird_labels.txt<span class="w"> </span>-i<span class="w"> </span>parrot.jpg
@@ -1452,7 +1452,6 @@
 <p>feranick 版は Bazel で TensorFlow リポジトリを取り込みますが、ここでは LiteRT の CMake ビルドに載せた <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt">CMakeLists.txt</a> を使います。libedgetpu のソース一覧は feranick 版の <code>makefile_build/Makefile</code> と同じです。</p>
 <h2 id="_8">制限<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>apps/pycoral-examples</code> と <code>apps/pycoral-benchmark</code> の ctest は、ボード上で <code>python3</code> を直接呼びます。新しい環境で実行するには <code>~/.venvs/litert/bin/python</code> を使うよう変更が必要です。</li>
 <li>Edge TPU 用モデルを作る <code>edgetpu_compiler</code> は 2021 年の 16.0 で更新が止まっています。ランタイムを新しくしても、Edge TPU で実行できる演算は増えません。</li>
 <li>CPU 実行用の XNNPACK デリゲートは <code>ai-edge-litert</code> 側のものが使われます。PyCoral に静的リンクした LiteRT では無効にしています。</li>
 </ul>

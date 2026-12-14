@@ -1067,6 +1067,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="CSI camera (Coral Camera, OV5645)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#no-frames-on-some-boots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        No frames on some boots
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -1497,6 +1514,7 @@ Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and 
 <li><strong>Kernel config</strong>: <code>CONFIG_VIDEO_IMX8MQ_MIPI_CSI2</code> was disabled. <code>coral.config</code> now enables it as a module, together with <code>CONFIG_VIDEO_OV5645</code> and <code>CONFIG_VIDEO_IMX7_CSI</code>.</li>
 <li><strong>Polarity of the power pin</strong>: GPIO3_IO8, which the Google DT calls <code>pwn-gpios</code>, powers the sensor when high. Left low, the sensor does not answer on I2C and the driver fails with <code>ov5645_write_reg: write reg error -6</code>. Driving the GPIOs by hand in all four combinations showed that 0x3c answers, with chip ID 0x5645, only when both GPIO3_IO8 and RESET (GPIO1_IO12) are high. The DTS uses <code>GPIO_ACTIVE_HIGH</code> for <code>enable-gpios</code> and <code>GPIO_ACTIVE_LOW</code> for <code>reset-gpios</code>.</li>
 <li><strong>Clock</strong>: the oscillator on the camera module is described as a 24 MHz <code>fixed-clock</code>. The SoC provides no clock. The measured frame rate matches what the driver expects (30.0 fps), so 24 MHz is right.</li>
+<li><strong>Pixel clock</strong>: by default <code>imx8mq.dtsi</code> runs the clock of the pixel output side of the MIPI CSI-2 receiver (<code>ui</code>, <code>CSI1_PHY_REF</code>) at 333 MHz. With that, about one boot in three delivers no frames at all. The board DTS lowers it to 100 MHz, the rate of the Google kernel (<code>patches/0021</code>). See "No frames on some boots" below.</li>
 <li><strong>CMA</strong>: the default 32 MiB cannot hold the buffers at 2592x1944 (about 10 MiB per frame); allocation fails with <code>dma alloc of size 10080256 failed</code>. <code>reserved-memory</code> in the DTS raises it to 128 MiB.</li>
 </ul>
 <p>The mainline drivers use the media controller, so set the format on every stage before capturing. This needs <code>v4l-utils</code>, and the user must be in the <code>video</code> group (<code>prepare-rootfs.sh</code> sets up both).</p>
@@ -1575,6 +1593,15 @@ Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and 
 </ul>
 <p>The path where the GPU imports the buffers (<code>io-mode=dmabuf</code> with <code>glupload</code>) does not go through the CPU cache and is not affected.</p>
 <p><code>imx7-media-csi</code> and <code>videobuf2-v4l2</code> are modules, so replacing these two and rebooting is enough to apply the change.</p>
+<h4 id="no-frames-on-some-boots">No frames on some boots<a class="headerlink" href="#no-frames-on-some-boots" title="Permanent link">&para;</a></h4>
+<p>Before <code>patches/0021</code>, some boots delivered no frames from the camera at all. On such a boot the kernel prints <code>csi: wait last EOF timeout</code> every time a stream is stopped. Every capture in that boot fails, and a reboot may fix it.</p>
+<ul>
+<li><strong>Symptom</strong>: on every frame the CSI bridge detected the error that says the next frame started before the transfer of the current one finished (<code>BIT_ADDR_CH_ERR_INT</code>), and kept running its recovery. The driver does not log this error, so nothing shows.</li>
+<li><strong>Data that arrives</strong>: the capture buffers of a failing stream held valid pixel values, but each line was about 690 or about 970 pixels long instead of 1280. Pixels are lost within the lines, so the bridge never counts a full frame.</li>
+<li><strong>Ruled out</strong>: the sensor registers, the error registers of the MIPI receiver and the configuration registers of the bridge were the same in working and failing boots. Changing <code>hs_settle</code> between 4 and 22 did not recover a failing boot.</li>
+<li><strong>Cause</strong>: switching only the <code>ui</code> clock inside a failing boot gave frames every time at 100 MHz, while going back to 333 MHz worked or failed at random. In total 333 MHz failed 10 times out of 26 and 100 MHz worked 24 times out of 24. The outcome is fixed when the clock divider is programmed and stays until it is programmed again, which is why it differs between boots and never within one.</li>
+</ul>
+<p>Why pixels are lost at 333 MHz (how the divider state matters) was not established. The OV5645 needs at most 84 Mpixel/s (2592x1944), so 100 MHz is enough. With <code>patches/0021</code>, 15 consecutive reboots all delivered frames, and all three resolutions run at the frame rates in the table.</p>
 <h3 id="gpu-and-hdmi-output">GPU and HDMI output<a class="headerlink" href="#gpu-and-hdmi-output" title="Permanent link">&para;</a></h3>
 <p><strong>HDMI</strong>: on the i.MX 8M Quad, HDMI goes from the DCSS display controller through the Cadence MHDP8501 bridge to the HDMI connector. v7.3 has the DCSS driver but neither the MHDP8501 nor the HDMI PHY driver. We carry the <a href="https://lore.kernel.org/all/20260519-dcss-hdmi-upstreaming-v23-0-5615524a9c63@oss.nxp.com/">v23 series</a> (May 2026) that NXP is upstreaming (<code>patches/0010</code>–<code>0016</code>; of its eight patches, the one for another board is left out).</p>
 <ul>

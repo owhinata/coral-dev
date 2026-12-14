@@ -1113,7 +1113,7 @@
 <li>CMake 3.16 or later</li>
 <li>Internet access (only for the first model download)</li>
 <li>The board booted with the camera-enabled kernel and device tree (<code>/dev/video0</code> is <code>csi capture</code>)</li>
-<li><code>~/.venvs/litert</code> (PyCoral, OpenCV) and <code>v4l-utils</code> on the board, and the user in the <code>video</code> group (already set up in a rootfs made by <code>prepare-rootfs.sh</code>)</li>
+<li><code>~/.litert</code> (PyCoral, OpenCV) and <code>v4l-utils</code> on the board, and the user in the <code>video</code> group (already set up in a rootfs made by <code>prepare-rootfs.sh</code>)</li>
 </ul>
 <h2 id="build-deploy-run">Build, deploy, run<a class="headerlink" href="#build-deploy-run" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/camera-detect-stream<span class="w"> </span>-S<span class="w"> </span>apps/camera-detect-stream<span class="w">   </span><span class="c1"># download the model and labels</span>

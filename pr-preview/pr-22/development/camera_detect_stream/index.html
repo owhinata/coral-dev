@@ -1113,7 +1113,7 @@
 <li>CMake 3.16 以上</li>
 <li>インターネット接続（初回のモデルのダウンロード時のみ）</li>
 <li>ボードがカメラ対応のカーネルとデバイスツリーで起動していること（<code>/dev/video0</code> が <code>csi capture</code>）</li>
-<li>ボードに <code>~/.venvs/litert</code>（PyCoral、OpenCV）と <code>v4l-utils</code> があり、ユーザーが <code>video</code> グループに入っていること（<code>prepare-rootfs.sh</code> で作った rootfs は設定済み）</li>
+<li>ボードに <code>~/.litert</code>（PyCoral、OpenCV）と <code>v4l-utils</code> があり、ユーザーが <code>video</code> グループに入っていること（<code>prepare-rootfs.sh</code> で作った rootfs は設定済み）</li>
 </ul>
 <h2 id="_5">ビルド・デプロイ・実行<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/camera-detect-stream<span class="w"> </span>-S<span class="w"> </span>apps/camera-detect-stream<span class="w">   </span><span class="c1"># モデルとラベルをダウンロード</span>

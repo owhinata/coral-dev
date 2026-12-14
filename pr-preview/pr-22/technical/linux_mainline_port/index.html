@@ -1067,6 +1067,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="CSI カメラ（Coral Camera、OV5645）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        起動によってフレームが届かない
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -1081,7 +1098,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#_5" class="md-nav__link">
+  <a href="#_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         再起動が固まる
@@ -1108,7 +1125,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_6" class="md-nav__link">
+  <a href="#_7" class="md-nav__link">
     <span class="md-ellipsis">
       
         未解決の課題
@@ -1119,7 +1136,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_7" class="md-nav__link">
+  <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
         参考
@@ -1497,6 +1514,7 @@ Mainline の <code>imx8mq_pcie_init_phy()</code> は外部オシレータ前提�
 <li><strong>カーネル設定</strong>: <code>CONFIG_VIDEO_IMX8MQ_MIPI_CSI2</code> が無効でした。<code>coral.config</code> で <code>CONFIG_VIDEO_OV5645</code>、<code>CONFIG_VIDEO_IMX7_CSI</code> とともにモジュールとして有効にしています。</li>
 <li><strong>電源制御ピンの極性</strong>: Google 版 DT が <code>pwn-gpios</code> と呼ぶ GPIO3_IO8 は、High でセンサーが動きます。Low のままだとセンサーが I2C に応答せず、ドライバは <code>ov5645_write_reg: write reg error -6</code> で失敗します。GPIO を手で 4 通りに動かし、GPIO3_IO8 と RESET（GPIO1_IO12）がともに High のときだけ 0x3c が応答してチップ ID 0x5645 が読めることを確かめました。DTS では <code>enable-gpios</code> を <code>GPIO_ACTIVE_HIGH</code>、<code>reset-gpios</code> を <code>GPIO_ACTIVE_LOW</code> にしています。</li>
 <li><strong>クロック</strong>: カメラモジュール上の発振器を 24 MHz の <code>fixed-clock</code> として記述しました。SoC からクロックは出していません。実測のフレームレートがドライバの想定どおり（30.0 fps）なので、24 MHz で合っています。</li>
+<li><strong>画素クロック</strong>: <code>imx8mq.dtsi</code> の既定では、MIPI CSI-2 レシーバの画素出力側のクロック（<code>ui</code>、<code>CSI1_PHY_REF</code>）が 333 MHz です。このままだと、およそ 3 回に 1 回の起動でフレームが 1 枚も届きません。ボードの DTS で、Google 版カーネルと同じ 100 MHz に下げています（<code>patches/0021</code>）。詳細は下の「起動によってフレームが届かない」を参照してください。</li>
 <li><strong>CMA</strong>: 既定の 32 MiB では、2592x1944（1 フレーム約 10 MiB）のバッファを確保できず <code>dma alloc of size 10080256 failed</code> になります。DTS の <code>reserved-memory</code> で 128 MiB にしました。</li>
 </ul>
 <p>Mainline のドライバはメディアコントローラ方式なので、撮影前に各段のフォーマットを揃えます。<code>v4l-utils</code> が必要で、ユーザーは <code>video</code> グループに入っている必要があります（どちらも <code>prepare-rootfs.sh</code> が設定します）。</p>
@@ -1575,6 +1593,15 @@ Mainline の <code>imx8mq_pcie_init_phy()</code> は外部オシレータ前提�
 </ul>
 <p>GPU がバッファを直接取り込む経路（<code>io-mode=dmabuf</code> と <code>glupload</code>）は CPU キャッシュを通らないので、この変更の影響を受けません。</p>
 <p><code>imx7-media-csi</code> と <code>videobuf2-v4l2</code> はモジュールなので、この 2 つを差し替えて再起動すれば反映されます。</p>
+<h4 id="_5">起動によってフレームが届かない<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h4>
+<p><code>patches/0021</code> を入れる前は、起動によってカメラからフレームが 1 枚も届かないことがありました。失敗する起動では、ストリームを止めるたびにカーネルが <code>csi: wait last EOF timeout</code> を出します。同じ起動の中では何度撮り直しても失敗し、再起動すると直ることがあります。</p>
+<ul>
+<li><strong>症状</strong>: CSI ブリッジは、フレームの転送が終わる前に次のフレームが始まったことを示すエラー（<code>BIT_ADDR_CH_ERR_INT</code>）を毎回検出し、復帰処理を繰り返していました。ドライバはこのエラーをログに出さないので、表面上は無音です。</li>
+<li><strong>届いているデータ</strong>: 失敗中のキャプチャバッファを読むと、画素の値は正常でしたが、1 行が 1280 画素ではなく約 690 画素または約 970 画素しかありませんでした。行の途中で画素が失われるため、ブリッジは 1 フレーム分のデータを数え終えられません。</li>
+<li><strong>原因でないもの</strong>: センサーのレジスタ、MIPI レシーバのエラーレジスタ、ブリッジの設定レジスタは、成功時と失敗時で同じでした。<code>hs_settle</code> を 4〜22 の範囲で変えても、失敗する起動は直りません。</li>
+<li><strong>原因</strong>: 失敗している起動のまま <code>ui</code> クロックだけを切り替えると、100 MHz では必ずフレームが届き、333 MHz に戻すと成否が毎回変わりました。合計で、333 MHz は 26 回中 10 回失敗、100 MHz は 24 回中 24 回成功です。成否はクロックの分周器を設定した時点で決まり、設定し直すまで変わりません。起動ごとに結果が違い、同じ起動の中では変わらないのはこのためです。</li>
+</ul>
+<p>333 MHz でなぜ画素が失われるのか（分周器の状態がどう効くのか）までは突き止めていません。OV5645 の画素レートは最大でも 84 M 画素/秒（2592x1944）なので、100 MHz で足ります。<code>patches/0021</code> を入れたあとは、15 回続けて再起動してすべての起動でフレームが届き、3 つの解像度とも表のフレームレートで撮れています。</p>
 <h3 id="gpu-hdmi">GPU と HDMI 出力<a class="headerlink" href="#gpu-hdmi" title="Permanent link">&para;</a></h3>
 <p><strong>HDMI</strong>: i.MX 8M Quad の HDMI は、表示コントローラ DCSS → Cadence MHDP8501 ブリッジ → HDMI コネクタという構成です。v7.3 には DCSS のドライバはありますが、MHDP8501 と HDMI PHY のドライバがありません。NXP が上流に投稿中の <a href="https://lore.kernel.org/all/20260519-dcss-hdmi-upstreaming-v23-0-5615524a9c63@oss.nxp.com/">v23 シリーズ</a>（2026 年 5 月）を取り込みました（<code>patches/0010</code>〜<code>0016</code>。8 本のうち別ボード用の 1 本は除外）。</p>
 <ul>
@@ -1663,13 +1690,13 @@ Mainline の <code>imx8mq_pcie_init_phy()</code> は外部オシレータ前提�
 </table>
 <p>残る候補は、低い TMDS レートでの HDMI PHY のアナログ設定か、使用したモニター側の 720x480 の扱いです。別の表示機器での確認はしていません。なお、ドライバは色深度を 8 ビットに固定しているため、同じモードを別の TMDS レート（10 / 12 ビット）で試すことはできません。</p>
 <p>未確認: Weston での一般の GUI アプリ、HDMI 音声、CEC、1920x1080 を超える解像度、DisplayPort。</p>
-<h3 id="_5">再起動が固まる<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
+<h3 id="_6">再起動が固まる<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h3>
 <p>Mainline では <code>reboot: Restarting system</code> の直後で停止します。PSCI SYSTEM_RESET が戻ってこないためです。
 Mendel カーネルでも PSCI を使いますが、シャットダウン時に imx2-wdt が稼働中（<code>Device shutdown: Expect reboot!</code>）で 1 秒後に WDOG がリセットするため問題が見えません。
 imx2-wdt の restart ハンドラ優先度を PSCI (129) より高い 192 にして WDOG で再起動するようにしました（<code>patches/0006</code>）。</p>
 <h3 id="emmc-hs400">eMMC HS400<a class="headerlink" href="#emmc-hs400" title="Permanent link">&para;</a></h3>
 <p>HS400 のチューニングが起動ごとに成功・失敗（<code>mmc_select_hs400 failed, error -84</code>）し、失敗時は rootfs が見つからず <code>rootwait</code> で止まります。<code>usdhc1</code> に <code>no-mmc-hs400</code> を付けて HS200 に固定しています。</p>
-<h2 id="_6">未解決の課題<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
+<h2 id="_7">未解決の課題<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
 <ul>
 <li>VPU、HDMI 音声</li>
 <li>HDMI の 720x480（27 MHz）出力がちらつく</li>
@@ -1678,7 +1705,7 @@ imx2-wdt の restart ハンドラ優先度を PSCI (129) より高い 192 にし
 <li>eMMC HS400</li>
 <li><code>fsl,refclk-pad-mode</code>、PTN5150 のポートモード設定、WDOG 優先度変更の upstream 向け整理</li>
 </ul>
-<h2 id="_7">参考<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
+<h2 id="_8">参考<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Google 版カーネル: <a href="https://coral.googlesource.com/linux-imx/">coral/linux-imx</a>（<code>arch/arm64/boot/dts/freescale/fsl-imx8mq-som.dtsi</code>、<code>drivers/pci/dwc/pci-imx6.c</code>）</li>
 <li>Mainline: <a href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts?h=v7.3">imx8mq-phanbell.dts (v7.3)</a>、<a href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/drivers/pci/controller/dwc/pci-imx6.c?h=v7.3">pci-imx6.c (v7.3)</a></li>

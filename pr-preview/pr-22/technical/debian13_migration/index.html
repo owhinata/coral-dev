@@ -1136,8 +1136,8 @@
 </tbody>
 </table>
 <p>USB gadget のサービスは起動しましたが、USB 経由の mdt 接続は未検証です。Debian のシステム <code>python3</code> は 3.13 です。</p>
-<p>Edge TPU は、LiteRT 向けにビルドした libedgetpu と PyCoral で使います。移行スクリプトは <code>libedgetpu1-std</code> と <code>libedgetpu-dev</code> の <code>.deb</code> をシステムにインストールし、<code>/home/mendel/.venvs/litert</code> に venv を作成して <code>ai-edge-litert</code> と PyCoral を入れます。ビルド方法と仕組みは <a href="../litert_pycoral/">LiteRT + Python 3.13 で PyCoral を使う</a> を参照してください。利用時はボード上で次を実行します。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/litert/bin/activate
+<p>Edge TPU は、LiteRT 向けにビルドした libedgetpu と PyCoral で使います。移行スクリプトは <code>libedgetpu1-std</code> と <code>libedgetpu-dev</code> の <code>.deb</code> をシステムにインストールし、<code>/home/mendel/.litert</code> に venv を作成して <code>ai-edge-litert</code> と PyCoral を入れます。ビルド方法と仕組みは <a href="../litert_pycoral/">LiteRT + Python 3.13 で PyCoral を使う</a> を参照してください。利用時はボード上で次を実行します。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>~/.litert/bin/activate
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'</span>
 </code></pre></div>
 <div class="admonition note">
@@ -1145,7 +1145,7 @@
 <p>今回の移行を実施した時点では、Mendel からコピーした Python 3.7 と古い PyCoral / libedgetpu を <code>~/.venvs/pycoral</code> で使っていました。その後ボードを上記の構成に入れ替え、スクリプトも合わせて変更しています。変更後のスクリプトは次の範囲で確認しました。</p>
 <ul>
 <li><code>prepare-rootfs.sh</code> を移行済みの Debian ボード上で通し実行し、成功（Mendel 判定用の <code>/lib/firmware/bdwlan30.bin</code> の存在チェックだけ外して実行）。移行前の eMMC バックアップ（Mendel）には、このファイルを含めスクリプトが参照するファイルがすべて存在します。</li>
-<li>生成した rootfs に chroot し、その中の <code>~/.venvs/litert</code> で Edge TPU の分類・検出が動作（Scarlet Macaw 0.78516、2 回目 2.84 ms）。</li>
+<li>生成した rootfs に chroot し、その中の <code>~/.litert</code> で Edge TPU の分類・検出が動作（Scarlet Macaw 0.78516、2 回目 2.84 ms）。</li>
 <li>
 <p>rootfs を PC にエクスポートし、<code>write-sd.sh</code> のアーカイブ検査を通過。</p>
 </li>
@@ -1231,7 +1231,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/debian13-build<span class="w"> </span>scripts/deploy.sh<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span>kernel/debian13/restore-home.sh:restore-home.sh
 </code></pre></div>
-<p>ボードにログインして実行します。既存のファイルは上書きせず、eMMC <code>/home</code> の新規ファイルだけを SD に追加します。SD に PyCoral venv（<code>~/.venvs/litert</code>）が既にある場合は統合せず、そのまま残します。SSH 鍵が異なる場合は停止するので、内容を確認してから手動で統合してください。</p>
+<p>ボードにログインして実行します。既存のファイルは上書きせず、eMMC <code>/home</code> の新規ファイルだけを SD に追加します。SD に PyCoral venv（<code>~/.litert</code>）が既にある場合は統合せず、そのまま残します。SSH 鍵が異なる場合は停止するので、内容を確認してから手動で統合してください。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>sudo<span class="w"> </span>bash<span class="w"> </span>/home/mendel/debian13-build/restore-home.sh<span class="w"> </span>--mount-home
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>sudo<span class="w"> </span>reboot
 </code></pre></div>
