@@ -1101,12 +1101,12 @@
 <tr>
 <td><code>detect</code></td>
 <td>HDMI (Weston)</td>
-<td>inference 30 fps (no display)</td>
+<td>display 30 fps, inference 30 fps (about 29 fps in full screen)</td>
 </tr>
 <tr>
 <td><code>classify</code></td>
 <td>HDMI (Weston)</td>
-<td>inference 30 fps (no display)</td>
+<td>display 30 fps, inference 30 fps</td>
 </tr>
 <tr>
 <td><code>detect_server</code></td>
@@ -1235,6 +1235,18 @@
 <tr>
 <td>A <code>queue</code> in front of the appsink gives the inference callback a thread of its own</td>
 <td>Scaling on the GPU and inference overlap, so detection reaches 30 fps</td>
+</tr>
+<tr>
+<td>The camera display pipeline converts to RGBA once, in front of the <code>tee</code></td>
+<td>A conversion in each of the display and inference branches is more than the GPU can do at 30 fps</td>
+</tr>
+<tr>
+<td>QoS is off on the display sink, which also shows late frames</td>
+<td>When the GPU is busy frames miss their deadline, and QoS then skips frames upstream, leaving about 27 fps on screen</td>
+</tr>
+<tr>
+<td>The overlay is redrawn at most 15 times a second and only the area with content is uploaded</td>
+<td>Every overlay update is a texture upload that waits for the GPU; one per frame keeps the display below 30 fps</td>
 </tr>
 <tr>
 <td>The <code>queue</code> of the inference branch in the streaming pipeline is leaky</td>
