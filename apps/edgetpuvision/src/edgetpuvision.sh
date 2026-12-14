@@ -10,11 +10,11 @@
 #
 # Environment variables:
 #   ETV_DURATION   Stop after this many seconds (default: run until Ctrl-C)
-#   BOARD_PYTHON   Python with PyCoral (default: ~/.venvs/litert/bin/python)
+#   BOARD_PYTHON   Python with PyCoral (default: ~/.litert/bin/python)
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
-PYTHON="${BOARD_PYTHON:-$HOME/.venvs/litert/bin/python}"
+PYTHON="${BOARD_PYTHON:-$HOME/.litert/bin/python}"
 
 app="${1:?usage: edgetpuvision.sh detect|classify|detect_server|classify_server [arguments...]}"
 shift

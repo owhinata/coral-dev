@@ -79,7 +79,7 @@ if [[ $variant == max ]]; then
   chroot "$root" /bin/bash -c 'echo libedgetpu1-max libedgetpu/accepted-eula boolean true | debconf-set-selections'
 fi
 chroot "$root" /bin/bash -c 'dpkg -i /tmp/edgetpu-dist/*.deb'
-venv=/home/mendel/.venvs/litert
+venv=/home/mendel/.litert
 chroot "$root" /usr/bin/python3 -m venv "$venv"
 # The wheel pins the matching ai-edge-litert version.
 chroot "$root" /bin/bash -c "$venv/bin/python -m pip install --no-cache-dir /tmp/edgetpu-dist/pycoral-*.whl Pillow opencv-python-headless && $venv/bin/python -c 'import numpy, PIL.Image, cv2, ai_edge_litert, pycoral.utils.edgetpu; print(\"PyCoral imports OK\")'"

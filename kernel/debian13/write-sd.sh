@@ -31,7 +31,7 @@ cleanup() {
 trap cleanup EXIT
 mkdir "$work/boot" "$work/root"
 tar -tf "$root_tar" > "$work/archive-files"
-for required in '(^|/)home/mendel/[.]venvs/litert/bin/activate$' '(^|/)home/mendel/[.]venvs/litert/lib/python3[.]13/site-packages/pycoral/__init__[.]py$' '(^|/)etc/avahi/services/mdt.service$' '(^|/)lib/modules/7[.]3[.]0-imx-coral[+]/modules.dep$'; do
+for required in '(^|/)home/mendel/[.]litert/bin/activate$' '(^|/)home/mendel/[.]litert/lib/python3[.]13/site-packages/pycoral/__init__[.]py$' '(^|/)etc/avahi/services/mdt.service$' '(^|/)lib/modules/7[.]3[.]0-imx-coral[+]/modules.dep$'; do
   grep -Eq "$required" "$work/archive-files" || { echo "Rootfs archive is missing $required" >&2; exit 1; }
 done
 # Drop any previous GPT (main and backup) first. Otherwise recovery.img damages

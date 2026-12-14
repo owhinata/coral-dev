@@ -36,7 +36,7 @@ Coral 公式の [examples-camera](https://github.com/google-coral/examples-camer
 - CMake 3.16 以上
 - インターネット接続（初回のモデルのダウンロード時のみ）
 - ボードがカメラ対応のカーネルとデバイスツリーで起動していること（`/dev/video0` が `csi capture`）
-- ボードに `~/.venvs/litert`（PyCoral、OpenCV）と `v4l-utils` があり、ユーザーが `video` グループに入っていること（`prepare-rootfs.sh` で作った rootfs は設定済み）
+- ボードに `~/.litert`（PyCoral、OpenCV）と `v4l-utils` があり、ユーザーが `video` グループに入っていること（`prepare-rootfs.sh` で作った rootfs は設定済み）
 
 ## ビルド・デプロイ・実行
 

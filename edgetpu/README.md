@@ -15,7 +15,7 @@ PyCoral を使うためのビルド一式です。PC 上の Docker でクロス�
 
 ```bash
 edgetpu/build.sh all        # image + fetch + build + package
-edgetpu/install-board.sh    # .deb をシステムに、PyCoral を ~/.venvs/litert にインストール
+edgetpu/install-board.sh    # .deb をシステムに、PyCoral を ~/.litert にインストール
 edgetpu/install-board.sh --variant max --accept-max-warning   # max 版に切り替え（std に戻すときは引数なし）
 ```
 
@@ -28,7 +28,7 @@ edgetpu/install-board.sh --variant max --accept-max-warning   # max 版に切り
 ボード上では次のように使います。
 
 ```bash
-source ~/.venvs/litert/bin/activate
+source ~/.litert/bin/activate
 python classify_image.py ...
 ```
 
