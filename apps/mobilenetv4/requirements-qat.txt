@@ -1,0 +1,5 @@
+# Training environment for src/qat.py. Install PyTorch for your GPU first (see the guide).
+timm==1.0.32
+numpy
+pillow
+pyarrow
