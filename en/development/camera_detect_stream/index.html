@@ -1100,10 +1100,10 @@
 </table>
 <p>Both draw on a display attached to the board; neither streams to a browser. With this repository's setup (mainline kernel, Debian 13) the GPU and HDMI are not supported, so they cannot be used as they are. This sample follows <code>opencv/detect.py</code> for the PyCoral detection API and replaces capture and output.</p>
 <h2 id="reading-the-capture-buffers">Reading the capture buffers<a class="headerlink" href="#reading-the-capture-buffers" title="Permanent link">&para;</a></h2>
-<p>As described in <a href="../../technical/linux_mainline_port/">Porting to mainline Linux 7.3</a>, reading a capture buffer is about 15 times slower than ordinary memory: just copying one 1280x960 frame takes 18.8 ms. The sample keeps those reads to a minimum.</p>
+<p>As described in <a href="../../technical/linux_mainline_port/">Porting to mainline Linux 7.3</a>, with the mainline driver as is, reading a capture buffer is about 15 times slower than ordinary memory: just copying one 1280x960 frame takes 18.8 ms. The sample keeps those reads to a minimum. With the kernel patch that makes the capture buffers cached (<code>kernel/patches/0020</code>) the copy takes 2.9 ms, but this design does no harm either way.</p>
 <ul>
 <li><strong>No OpenCV <code>VideoCapture</code></strong>: it calls V4L2 directly and treats the <code>mmap</code>ed buffers as NumPy arrays.</li>
-<li><strong>One read, only the rows needed</strong>: with the default <code>--step 2</code> it copies every other row. That halves the amount read, and the copy takes 7.8 ms. Columns are dropped afterwards, in ordinary memory.</li>
+<li><strong>One read, only the rows needed</strong>: with the default <code>--step 2</code> it copies every other row. That halves the amount read, and the copy takes 7.8 ms (1.0 ms with the patch). Columns are dropped afterwards, in ordinary memory.</li>
 <li><strong>The buffer goes back right after the copy</strong>: color conversion, resizing, drawing and JPEG encoding all work on the copy. The driver does not run out of buffers when inference falls behind.</li>
 <li><strong>Capture and inference in separate threads</strong>: the inference thread always takes the newest frame. Frames it cannot keep up with are dropped by the application.</li>
 </ul>
@@ -1122,7 +1122,7 @@
 </code></pre></div>
 <p>It prints the following on start. Open <code>http://&lt;board IP&gt;:8080/</code> in a browser on the PC.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Serving on http://0.0.0.0:8080/ (sensor 1280x960, stream 640x480)
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>{"capture_fps": 30.0, "driver_missed_frames": 0, "buffer_copy_ms": 7.8, "processed_fps": 30.0, ...}
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>{"capture_fps": 30.0, "driver_missed_frames": 0, "buffer_copy_ms": 1.0, "processed_fps": 30.0, ...}
 </code></pre></div>
 <table>
 <thead>
@@ -1205,7 +1205,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">cd</span><span class="w"> </span>build/camera-detect-stream<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest
 </code></pre></div>
 <h2 id="measurements">Measurements<a class="headerlink" href="#measurements" title="Permanent link">&para;</a></h2>
-<p>Coral Dev Board, sensor at 1280x960 (30 fps), built-in Edge TPU. Values after running for 10 seconds; times are averages over the last 30 frames.</p>
+<p>Coral Dev Board, sensor at 1280x960 (30 fps), built-in Edge TPU, with kernel patch <code>0020</code>. Values after running for 10 seconds; times are averages over the last 30 frames.</p>
 <table>
 <thead>
 <tr>
@@ -1224,37 +1224,38 @@
 <td>1</td>
 <td>1280x960</td>
 <td>30.0 fps</td>
-<td>23.7 fps</td>
-<td>16.9 ms</td>
-<td>6.1 ms</td>
+<td>22.4 fps</td>
+<td>1.5 ms</td>
+<td>6.0 ms</td>
 <td>11.0 ms</td>
-<td>24.9 ms</td>
+<td>27.5 ms</td>
 </tr>
 <tr>
 <td>2 (default)</td>
 <td>640x480</td>
 <td>30.0 fps</td>
 <td>30.0 fps</td>
-<td>7.8 ms</td>
+<td>1.0 ms</td>
 <td>4.1 ms</td>
-<td>11.0 ms</td>
-<td>7.1 ms</td>
+<td>11.2 ms</td>
+<td>8.6 ms</td>
 </tr>
 <tr>
 <td>4</td>
 <td>320x240</td>
 <td>30.0 fps</td>
 <td>30.0 fps</td>
+<td>0.5 ms</td>
+<td>6.2 ms</td>
+<td>12.8 ms</td>
 <td>4.2 ms</td>
-<td>6.7 ms</td>
-<td>13.3 ms</td>
-<td>3.5 ms</td>
 </tr>
 </tbody>
 </table>
 <ul>
 <li>The driver lost no frames (<code>driver_missed_frames</code> was 0) with any setting.</li>
-<li>Processing drops to 23.7 fps with <code>--step 1</code> because JPEG encoding at 1280x960 takes long. Capture stays at 30 fps.</li>
+<li>On a kernel without the patch the buffer copy took 16.9 ms, 7.8 ms and 4.2 ms respectively. The other values were about the same.</li>
+<li>Processing drops to 22.4 fps with <code>--step 1</code> because JPEG encoding at 1280x960 takes long. Capture stays at 30 fps.</li>
 <li>With the default settings, streaming stayed at 30 fps with three simultaneous clients (181 frames in 6 seconds).</li>
 </ul>
 <p>The 1920x1080 and 2592x1944 modes were not measured.</p>

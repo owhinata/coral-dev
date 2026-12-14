@@ -1549,6 +1549,7 @@ Mainline の <code>imx8mq_pcie_init_phy()</code> は外部オシレータ前提�
 </tbody>
 </table>
 <p>ドライバが持つモードはこの 3 つだけで、640x480 などは指定できません（<code>pipeline start failed with -32</code>）。出力は UYVY です。OpenCV（<code>cv2.VideoCapture('/dev/video0', cv2.CAP_V4L2)</code>）で 1280x960 を取り込み、内蔵 Edge TPU で分類するループは 25.7 fps でした（推論 3.2 ms/フレーム）。</p>
+<p><strong>キャプチャバッファの読み出し速度</strong>: Mainline のドライバのままだと、キャプチャバッファを CPU で読むのが通常のメモリの約 15 倍遅く、<code>kernel/patches/0020</code> でこれを直しています。以下はパッチを入れる前の挙動です。</p>
 <p><code>v4l2-ctl --stream-to=&lt;file&gt;</code> でファイルに書き出すと、30 fps のモードでフレームが欠けます（60 フレーム中 13〜14）。ドライバやセンサーが落としているのではなく、キャプチャバッファからの読み出しが遅いためです。</p>
 <ul>
 <li>ファイルに書かない場合と <code>/dev/null</code> に書く場合は、600 フレーム連続で連番が欠けません。</li>
@@ -1556,7 +1557,42 @@ Mainline の <code>imx8mq_pcie_init_phy()</code> は外部オシレータ前提�
 <li>欠け始めるのはバッファを使い切ってからです。既定の 4 枚では 10 フレーム目あたりから約 4.5 フレームに 1 枚、8 枚では 27 フレーム目から欠け、16 枚（<code>--stream-mmap=16</code>）では 60 フレームでは欠けません。</li>
 <li>1280x960 の 1 フレーム（2.46 MB）をキャプチャバッファからコピーするのに 18.8 ms かかります（131 MB/s）。通常のメモリなら同じサイズが 1.2 ms（1980 MB/s）です。</li>
 </ul>
-<p>キャプチャバッファは DMA 用のメモリで、arm64 ではキャッシュを使わない属性（<code>MT_NORMAL_NC</code>）でユーザー空間にマップされます。そこからの読み出しが遅く、コピーと書き込みを合わせると 1 フレームの周期（33 ms）を超えるため、ドライバ側で空きバッファがなくなってフレームが飛びます。フレームを 1 回コピーするだけなら 30 fps に間に合いますが（OpenCV で raw のまま取り出すループは 30.0 fps）、バッファ上のデータを何度も読む処理は避け、先に通常のメモリへコピーしてから処理してください。短い録画なら、バッファ枚数を増やすと欠けを防げます。</p>
+<p>キャプチャバッファは DMA 用のメモリで、arm64 ではキャッシュを使わない属性（<code>MT_NORMAL_NC</code>）でユーザー空間にマップされます。そこからの読み出しが遅く、コピーと書き込みを合わせると 1 フレームの周期（33 ms）を超えるため、ドライバ側で空きバッファがなくなってフレームが飛びます。フレームを 1 回コピーするだけなら 30 fps に間に合いますが（OpenCV で raw のまま取り出すループは 30.0 fps）、バッファ上のデータを何度も読む処理は避け、先に通常のメモリへコピーしてから処理する必要がありました。</p>
+<p><code>0020</code> は、このバッファをキャッシュ付きのメモリに変えます。videobuf2 にはその仕組み（non-coherent メモリ）がすでにあり、バッファをドライバに渡すとき（<code>QBUF</code>）と受け取るとき（<code>DQBUF</code>）に CPU キャッシュを同期します。ただしユーザー空間が <code>REQBUFS</code> で <code>V4L2_MEMORY_FLAG_NON_COHERENT</code> を指定したときしか使われず、GStreamer も OpenCV も指定しません。そこでキューごとに既定にできるフラグ（<code>prefer_non_coherent_mem</code>）を videobuf2 に足し、CSI ブリッジ（<code>imx7-media-csi</code>）で有効にしました。</p>
+<table>
+<thead>
+<tr>
+<th>1280x960 の 1 フレーム</th>
+<th>パッチなし</th>
+<th>パッチあり</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>バッファからのコピー</td>
+<td>18.8 ms（131 MB/s）</td>
+<td>2.9 ms（860 MB/s）</td>
+</tr>
+<tr>
+<td>GStreamer <code>videoconvert</code>（UYVY → I420）</td>
+<td>41 ms</td>
+<td>3.9 ms</td>
+</tr>
+<tr>
+<td><code>v4l2-ctl --stream-to</code> で 60 フレーム</td>
+<td>13〜14 フレーム欠ける</td>
+<td>欠けなし</td>
+</tr>
+</tbody>
+</table>
+<p>キャッシュを使うと、同期が抜けたときに古いデータを読む危険があります。次の方法で、同期が働いていることを確かめました。</p>
+<ul>
+<li><code>mmap</code> したバッファの先頭 8 行だけを毎フレーム読み、同じ行が過去のフレームとバイト単位で一致しないかを 120 フレーム（4 枚のバッファを各 30 回）調べました。センサーのノイズがあるので、新しいデータなら一致しません。一致は 0 行でした。</li>
+<li>対照として、<code>QBUF</code> に <code>V4L2_BUF_FLAG_NO_CACHE_INVALIDATE</code> と <code>V4L2_BUF_FLAG_NO_CACHE_CLEAN</code> を付けて同期を止めると、960 行中 250〜391 行が過去のフレームと一致しました。この検査で古いデータを検出できること、既定では同期が行われていることが分かります。</li>
+<li>読む範囲を先頭 8 行に絞っているのは、フレーム全体（2.46 MB）を読むと L2 キャッシュ（1 MB）から押し出されてしまい、同期を止めても古いデータが見えないためです。</li>
+</ul>
+<p>GPU がバッファを直接取り込む経路（<code>io-mode=dmabuf</code> と <code>glupload</code>）は CPU キャッシュを通らないので、この変更の影響を受けません。</p>
+<p><code>imx7-media-csi</code> と <code>videobuf2-v4l2</code> はモジュールなので、この 2 つを差し替えて再起動すれば反映されます。</p>
 <h4 id="_5">起動によってフレームが届かない<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h4>
 <p><code>patches/0021</code> を入れる前は、起動によってカメラからフレームが 1 枚も届かないことがありました。失敗する起動では、ストリームを止めるたびにカーネルが <code>csi: wait last EOF timeout</code> を出します。同じ起動の中では何度撮り直しても失敗し、再起動すると直ることがあります。</p>
 <ul>

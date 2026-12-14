@@ -1060,6 +1060,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Why it does not run as it is with this repository&#39;s setup">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#30-fps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it took to reach 30 fps
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1217,13 +1234,79 @@
 <p>When these notes were written the GPU and HDMI were not supported. Both work now (<a href="../linux_mainline_port/">Porting to mainline Linux 7.3</a>), and it was ported by addressing the points below. The list of changes is in <a href="../../development/edgetpuvision/">edgetpuvision</a>.</p>
 <ul>
 <li><strong>OpenGL ES 3 is required</strong>: <code>glsvgoverlaysink</code> uses ES 3 features such as vertex array objects. etnaviv (GC7000) only goes up to ES 2.0. It also depends on PyGObject internals, such as rewriting a query's reference count, and fails with the current PyGObject. The display now uses GStreamer's own <code>overlaycomposition</code> and <code>glimagesink</code>.</li>
-<li><strong>No RGB read-back</strong>: the inference branch reads the GPU texture back as RGB. etnaviv can only read back RGBA, so the frame is read as RGBA and the alpha channel is dropped on the CPU.</li>
+<li><strong>No RGB read-back</strong>: the inference branch reads the GPU texture back as RGB. etnaviv can only read back RGBA, so the frame is read as RGBA and <code>videoconvert</code> drops the alpha channel.</li>
 <li><strong>Dependencies are not installed</strong>: it needs GStreamer (<code>gstreamer1.0-gl</code>, <code>-plugins-good</code> / <code>-bad</code> / <code>-ugly</code>, <code>python3-gst-1.0</code>, the Python plugin loader), <code>python3-gi</code>, <code>python3-opengl</code>, <code>python3-cairo</code>, <code>gir1.2-gtk-3.0</code> and <code>gir1.2-rsvg-2.0</code>. They were added to <code>prepare-rootfs.sh</code>. These are packages for the system <code>python3</code>, so the PyCoral venv uses them by appending the system package path.</li>
 <li><strong>Different camera formats</strong>: the default <code>--source</code> is YUY2 at 640x480 or 1280x720. The mainline ov5645 driver delivers UYVY in only three sizes: 1280x960, 1920x1080 and 2592x1944. The format also has to be set on every entity with <code>media-ctl</code> before capturing.</li>
 <li><strong>API changes</strong>: it uses APIs that are gone in GStreamer 1.26 and Python 3.13, such as <code>GstVideo.VideoInfo.from_caps()</code> and <code>collections.Sequence</code>. The generated Protocol Buffers file cannot be loaded by the current protobuf either.</li>
 </ul>
 <p>The PyCoral API (<code>pycoral.adapters</code>, <code>pycoral.utils.edgetpu</code>) works unchanged with 2.0.3.</p>
-<p>The <a href="../linux_mainline_port/">slow reads from the capture buffers</a> are avoided for inference and the display: with <code>io-mode=dmabuf</code> on <code>v4l2src</code>, <code>glupload</code> imports the buffers straight into the GPU and the CPU never reads the full-resolution frames (at 1280x960 without a display: detection about 22-23 fps, classification 30 fps; full screen: detection about 17.5 fps, classification about 25 fps). Browser streaming still has x264 reading the buffers on the CPU and stays at about 14 fps.</p>
+<h3 id="30-fps">What it took to reach 30 fps<a class="headerlink" href="#30-fps" title="Permanent link">&para;</a></h3>
+<p>The camera delivers 30 fps and the detection model runs in 11-12 ms, but right after the port the stream ran at about 15 fps and detection at about 22 fps. There were two causes, fixed as follows.</p>
+<p><strong>Streaming: reading the capture buffers was slow.</strong> Inference and the display avoid the problem: with <code>io-mode=dmabuf</code> on <code>v4l2src</code>, <code>glupload</code> imports the buffers straight into the GPU and the CPU never reads the full-resolution frames. Streaming alone uses <code>videoconvert ! x264enc</code>, as in the original code, so the CPU reads the capture buffers. These were <a href="../linux_mainline_port/">uncached memory</a>, and converting UYVY to I420 took 41 ms per frame (x264 itself encodes 1280x960 at 30 fps). With the capture buffers changed to cached memory in the kernel (<code>kernel/patches/0020</code>), the same conversion takes 3.9 ms and the stream runs at 30 fps.</p>
+<table>
+<thead>
+<tr>
+<th>Path (1280x960)</th>
+<th>Without the patch</th>
+<th>With the patch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Capture only</td>
+<td>30 fps</td>
+<td>30 fps</td>
+</tr>
+<tr>
+<td>Capture + <code>videoconvert</code> (UYVY → I420)</td>
+<td>24 fps (41 ms/frame)</td>
+<td>30 fps (3.9 ms/frame)</td>
+</tr>
+<tr>
+<td>Capture + <code>videoconvert</code> + <code>x264enc</code></td>
+<td>15 fps</td>
+<td>30 fps</td>
+</tr>
+</tbody>
+</table>
+<p>Two ways of avoiding the kernel change were tried; neither reached 30 fps.</p>
+<ul>
+<li>Colour conversion on the GPU, read back as RGBA: the 1280x960 read-back cannot keep up, and the stream dropped to 8 fps and detection to 16 fps.</li>
+<li><code>videoconvert n-threads=4</code>: stream 24 fps, detection 20 fps, at about 280 % CPU.</li>
+</ul>
+<p><strong>Detection: the inference callback held up the GPU work.</strong> In the original pipeline, <code>glbox</code> (scaling on the GPU) and the appsink callback (inference, reading the results, building the SVG) run one after the other in the same thread. For detection the GPU side takes about 16 ms and the callback about 33 ms: about 50 ms in total, or roughly 20 fps. A <code>queue</code> in front of the appsink gives the callback a thread of its own, the two overlap, and detection runs at 30 fps.</p>
+<p>A <code>queue</code> alone makes the app hang on exit, though. When the Python callback releases a GL buffer it waits for the GL thread, while the GL thread waits for the Python lock (GIL) to run <code>glbox</code>, which is written in Python. A <code>videoconvert</code> in front of the <code>queue</code> therefore does the read-back from the GPU and the RGBA → RGB conversion in a C element, and the callback only ever sees ordinary memory.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>... ! glfilterbin filter=glbox ! video/x-raw,format=RGBA ! videoconvert ! video/x-raw,format=RGB
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    ! queue max-size-buffers=1 leaky=downstream ! appsink
+</code></pre></div>
+<p><strong>Display: waiting for the GPU.</strong> On HDMI, classification ran at 30 fps, but detection put only about 27 frames a second on the screen (inference 28-30 fps). All GL elements of GStreamer run on one GL thread. That thread spent about 75 % of its time waiting for the GPU (etnaviv <code>WAIT_FENCE</code> and <code>GEM_CPU_PREP</code>) and was idle for only 1.5 %.</p>
+<ul>
+<li><strong>Frames skipped by QoS</strong>: frames reached the display sink 12-42 ms after their deadline, and the GL elements upstream dropped frames in response to the sink's QoS events. The sink now has <code>qos</code> off and <code>max-lateness</code> -1, so late frames are shown too.</li>
+<li><strong>Duplicate colour conversion</strong>: the display branch and the inference branch each converted UYVY to RGBA (1280x960). The conversion now happens once, in front of the <code>tee</code>.</li>
+<li><strong>Overlay upload</strong>: every update of the image with the boxes is uploaded to the GPU as a new texture, and the GL thread waits for the GPU each time. With the overlay frozen the display ran at 30 fps, with an update per frame at 28.5 fps. The overlay is now redrawn at most 15 times a second, and only the area that holds content is uploaded. The boxes lag by one frame (33 ms) at most.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th><code>detect</code> (1280x960, HDMI 1920x1080)</th>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Full screen: display / inference</td>
+<td>26.7 fps / about 29 fps</td>
+<td>29.8-30.0 fps / about 29 fps</td>
+</tr>
+<tr>
+<td>Window: display / inference</td>
+<td>27.1 fps / 30 fps</td>
+<td>30 fps / 30 fps</td>
+</tr>
+</tbody>
+</table>
+<p>The display frame rate comes from the times at which the display sink rendered frames (<code>GST_DEBUG=basesink:5</code> log), without the first 3 seconds. Full-screen detection still leaves the GL thread no headroom, so inference stays slightly below 30 fps. Uploading the overlay as separate tiles with content was also tried: every rectangle costs a wait for the GPU, and the display dropped to 15 fps.</p>
 <h2 id="ideas-worth-borrowing">Ideas worth borrowing<a class="headerlink" href="#ideas-worth-borrowing" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Overlay in the browser</strong>: nothing is drawn into the video, so the board does not pay for drawing and re-encoding. In camera-detect-stream, JPEG encoding at 1280x960 takes about 25 ms and is the bottleneck.</li>

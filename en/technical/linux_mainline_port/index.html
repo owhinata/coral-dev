@@ -1549,6 +1549,7 @@ Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and 
 </tbody>
 </table>
 <p>The driver has only these three modes; others such as 640x480 are rejected (<code>pipeline start failed with -32</code>). The output is UYVY. A loop that captures 1280x960 with OpenCV (<code>cv2.VideoCapture('/dev/video0', cv2.CAP_V4L2)</code>) and classifies on the built-in Edge TPU ran at 25.7 fps (3.2 ms of inference per frame).</p>
+<p><strong>Read speed of the capture buffers</strong>: with the mainline driver as is, the CPU reads a capture buffer about 15 times slower than ordinary memory. <code>kernel/patches/0020</code> fixes that. The behaviour below is without the patch.</p>
 <p>Writing to a file with <code>v4l2-ctl --stream-to=&lt;file&gt;</code> loses frames in the 30 fps modes (13 to 14 out of 60). Neither the driver nor the sensor drops them; reading from the capture buffers is slow.</p>
 <ul>
 <li>Without a file, or writing to <code>/dev/null</code>, 600 consecutive frames arrive with no gap in the sequence numbers.</li>
@@ -1556,7 +1557,42 @@ Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and 
 <li>The loss starts once the buffers are used up. With the default 4 buffers, about one frame in 4.5 is lost from around frame 10; with 8 buffers it starts at frame 27; with 16 (<code>--stream-mmap=16</code>) none of 60 frames is lost.</li>
 <li>Copying one 1280x960 frame (2.46 MB) out of a capture buffer takes 18.8 ms (131 MB/s). Ordinary memory of the same size takes 1.2 ms (1980 MB/s).</li>
 </ul>
-<p>The capture buffers are DMA memory, which arm64 maps into user space as non-cacheable (<code>MT_NORMAL_NC</code>). Reading from it is slow, and copy plus write takes longer than one frame period (33 ms), so the driver runs out of free buffers and skips frames. A single copy per frame keeps up with 30 fps (an OpenCV loop that takes raw frames runs at 30.0 fps), but avoid reading the buffer repeatedly: copy the frame to ordinary memory first, then process it. For short recordings, more buffers prevent the loss.</p>
+<p>The capture buffers are DMA memory, which arm64 maps into user space as non-cacheable (<code>MT_NORMAL_NC</code>). Reading from it is slow, and copy plus write takes longer than one frame period (33 ms), so the driver runs out of free buffers and skips frames. A single copy per frame keeps up with 30 fps (an OpenCV loop that takes raw frames runs at 30.0 fps), but reading the buffer repeatedly had to be avoided: the frame had to be copied to ordinary memory first and processed there.</p>
+<p><code>0020</code> turns these buffers into cached memory. videobuf2 already has the mechanism (non-coherent memory): it synchronises the CPU cache when a buffer is handed to the driver (<code>QBUF</code>) and when it comes back (<code>DQBUF</code>). It is only used when user space passes <code>V4L2_MEMORY_FLAG_NON_COHERENT</code> to <code>REQBUFS</code>, though, and neither GStreamer nor OpenCV does. The patch adds a per-queue flag to videobuf2 that makes it the default (<code>prefer_non_coherent_mem</code>) and sets it for the CSI bridge (<code>imx7-media-csi</code>).</p>
+<table>
+<thead>
+<tr>
+<th>One 1280x960 frame</th>
+<th>Without the patch</th>
+<th>With the patch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Copy out of the buffer</td>
+<td>18.8 ms (131 MB/s)</td>
+<td>2.9 ms (860 MB/s)</td>
+</tr>
+<tr>
+<td>GStreamer <code>videoconvert</code> (UYVY → I420)</td>
+<td>41 ms</td>
+<td>3.9 ms</td>
+</tr>
+<tr>
+<td>60 frames with <code>v4l2-ctl --stream-to</code></td>
+<td>13 to 14 frames lost</td>
+<td>none lost</td>
+</tr>
+</tbody>
+</table>
+<p>Cached buffers carry the risk of reading stale data if a synchronisation is missed. The following checks show that it takes place.</p>
+<ul>
+<li>Only the first 8 rows of the <code>mmap</code>ed buffers were read for every frame, and each row was compared byte for byte with the same row of all earlier frames, over 120 frames (4 buffers, 30 times each). With sensor noise, fresh data never matches. No row matched.</li>
+<li>As a control, passing <code>V4L2_BUF_FLAG_NO_CACHE_INVALIDATE</code> and <code>V4L2_BUF_FLAG_NO_CACHE_CLEAN</code> to <code>QBUF</code> to turn the synchronisation off made 250 to 391 of 960 rows match an earlier frame. So the check does detect stale data, and by default the synchronisation is done.</li>
+<li>The check reads just 8 rows because reading a whole frame (2.46 MB) pushes it out of the L2 cache (1 MB), which hides stale data even with the synchronisation off.</li>
+</ul>
+<p>The path where the GPU imports the buffers (<code>io-mode=dmabuf</code> with <code>glupload</code>) does not go through the CPU cache and is not affected.</p>
+<p><code>imx7-media-csi</code> and <code>videobuf2-v4l2</code> are modules, so replacing these two and rebooting is enough to apply the change.</p>
 <h4 id="no-frames-on-some-boots">No frames on some boots<a class="headerlink" href="#no-frames-on-some-boots" title="Permanent link">&para;</a></h4>
 <p>Before <code>patches/0021</code>, some boots delivered no frames from the camera at all. On such a boot the kernel prints <code>csi: wait last EOF timeout</code> every time a stream is stopped. Every capture in that boot fails, and a reboot may fix it.</p>
 <ul>

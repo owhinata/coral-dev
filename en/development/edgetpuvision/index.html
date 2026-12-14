@@ -1101,26 +1101,26 @@
 <tr>
 <td><code>detect</code></td>
 <td>HDMI (Weston)</td>
-<td>inference about 17.5 fps (full screen), about 19 fps (window), about 22-23 fps (no display)</td>
+<td>display 30 fps, inference 30 fps (about 29 fps in full screen)</td>
 </tr>
 <tr>
 <td><code>classify</code></td>
 <td>HDMI (Weston)</td>
-<td>inference about 25 fps (full screen), 30 fps (no display)</td>
+<td>display 30 fps, inference 30 fps</td>
 </tr>
 <tr>
 <td><code>detect_server</code></td>
 <td>browser (<code>http://&lt;board IP&gt;:4664/</code>)</td>
-<td>stream about 14 fps, CPU about 180 %</td>
+<td>stream 30 fps, inference 30 fps, CPU about 210 %</td>
 </tr>
 <tr>
 <td><code>classify_server</code></td>
 <td>browser</td>
-<td>stream about 14 fps, CPU about 170 %</td>
+<td>stream 30 fps, inference 30 fps, CPU about 175 %</td>
 </tr>
 </tbody>
 </table>
-<p>Inference is slower with the display on because the display and the scaling for inference share the GPU. The stream does not reach 30 fps because the i.MX 8M Quad has no hardware H.264 encoder, so 1280x960 is encoded in software with x264.</p>
+<p>The i.MX 8M Quad has no hardware H.264 encoder, so the stream is 1280x960 encoded in software with x264. Streaming at 30 fps needs the kernel patch that makes the capture buffers cached memory (<code>kernel/patches/0020</code>). On a kernel without it the stream stays at about 15 fps (<a href="../../technical/edgetpuvision/#30-fps">why</a>).</p>
 <h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">&para;</a></h2>
 <p>The upstream source is not kept in this repository; a pinned commit is fetched and patched.</p>
 <table>
@@ -1229,8 +1229,28 @@
 <td>The original element depends on OpenGL ES 3 and on PyGObject internals, and does not work with etnaviv (ES 2.0) and the current PyGObject. The SVG is drawn with librsvg and cairo, and the sink blends it on the GPU</td>
 </tr>
 <tr>
-<td>The inference image is read back as RGBA and the alpha channel is dropped on the CPU</td>
+<td>The inference image is read back as RGBA and <code>videoconvert</code> drops the alpha channel</td>
 <td>etnaviv can only read back RGBA</td>
+</tr>
+<tr>
+<td>A <code>queue</code> in front of the appsink gives the inference callback a thread of its own</td>
+<td>Scaling on the GPU and inference overlap, so detection reaches 30 fps</td>
+</tr>
+<tr>
+<td>The camera display pipeline converts to RGBA once, in front of the <code>tee</code></td>
+<td>A conversion in each of the display and inference branches is more than the GPU can do at 30 fps</td>
+</tr>
+<tr>
+<td>QoS is off on the display sink, which also shows late frames</td>
+<td>When the GPU is busy frames miss their deadline, and QoS then skips frames upstream, leaving about 27 fps on screen</td>
+</tr>
+<tr>
+<td>The overlay is redrawn at most 15 times a second and only the area with content is uploaded</td>
+<td>Every overlay update is a texture upload that waits for the GPU; one per frame keeps the display below 30 fps</td>
+</tr>
+<tr>
+<td>The <code>queue</code> of the inference branch in the streaming pipeline is leaky</td>
+<td>Slow inference never holds back the video stream</td>
 </tr>
 <tr>
 <td><code>v4l2src</code> uses <code>io-mode=dmabuf</code></td>
@@ -1269,7 +1289,6 @@
 <h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Video and image files as <code>--source</code> were not tested.</li>
-<li>Browser streaming runs at about 14 fps (see above).</li>
 <li>One <code>Cannot copy External OES textures</code> error may be printed at start-up. It has no effect.</li>
 </ul>
 

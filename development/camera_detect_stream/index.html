@@ -1100,10 +1100,10 @@
 </table>
 <p>どちらもボードにつないだディスプレイに表示するもので、ブラウザへの配信はしません。このリポジトリの構成（Mainline カーネル、Debian 13）では GPU と HDMI が未対応のため、そのままでは使えません。このサンプルは PyCoral の検出 API の使い方を <code>opencv/detect.py</code> に合わせ、取り込みと配信を作り直したものです。</p>
 <h2 id="_3">キャプチャバッファの読み出し<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
-<p><a href="../../technical/linux_mainline_port/">Mainline Linux 7.3 への移植</a> に書いたとおり、キャプチャバッファからの読み出しは通常のメモリの約 15 倍遅く、1280x960 の 1 フレームをコピーするだけで 18.8 ms かかります。このサンプルは次のようにして読み出しを減らしています。</p>
+<p><a href="../../technical/linux_mainline_port/">Mainline Linux 7.3 への移植</a> に書いたとおり、Mainline のドライバのままだとキャプチャバッファからの読み出しは通常のメモリの約 15 倍遅く、1280x960 の 1 フレームをコピーするだけで 18.8 ms かかります。このサンプルは次のようにして読み出しを減らしています。キャプチャバッファをキャッシュ付きにするカーネルパッチ（<code>kernel/patches/0020</code>）を入れるとコピーは 2.9 ms になりますが、この作りはそのままでも害はありません。</p>
 <ul>
 <li><strong>OpenCV の <code>VideoCapture</code> を使わない</strong>: V4L2 を直接呼び、<code>mmap</code> したバッファを NumPy 配列として扱います。</li>
-<li><strong>読むのは 1 回、必要な行だけ</strong>: 既定の <code>--step 2</code> では 1 行おきにだけコピーします。読む量が半分になり、コピーは 7.8 ms で済みます。列の間引きは、コピー後の通常のメモリ上で行います。</li>
+<li><strong>読むのは 1 回、必要な行だけ</strong>: 既定の <code>--step 2</code> では 1 行おきにだけコピーします。読む量が半分になり、コピーは 7.8 ms で済みます（パッチありでは 1.0 ms）。列の間引きは、コピー後の通常のメモリ上で行います。</li>
 <li><strong>コピーしたらすぐバッファを返す</strong>: 色変換、縮小、描画、JPEG 圧縮はすべてコピーに対して行います。推論が遅れても、ドライバのバッファは枯渇しません。</li>
 <li><strong>取り込みと推論を別スレッドにする</strong>: 推論スレッドは常に最新のフレームだけを処理します。間に合わない分はアプリ側で捨てます。</li>
 </ul>
@@ -1122,7 +1122,7 @@
 </code></pre></div>
 <p>起動すると次のように表示されます。PC のブラウザで <code>http://&lt;ボードの IP&gt;:8080/</code> を開いてください。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Serving on http://0.0.0.0:8080/ (sensor 1280x960, stream 640x480)
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>{"capture_fps": 30.0, "driver_missed_frames": 0, "buffer_copy_ms": 7.8, "processed_fps": 30.0, ...}
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>{"capture_fps": 30.0, "driver_missed_frames": 0, "buffer_copy_ms": 1.0, "processed_fps": 30.0, ...}
 </code></pre></div>
 <table>
 <thead>
@@ -1205,7 +1205,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">cd</span><span class="w"> </span>build/camera-detect-stream<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest
 </code></pre></div>
 <h2 id="_6">測定結果<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
-<p>Coral Dev Board、センサーは 1280x960（30 fps）、内蔵 Edge TPU です。10 秒間動かしたときの値で、時間は直近 30 フレームの平均です。</p>
+<p>Coral Dev Board、センサーは 1280x960（30 fps）、内蔵 Edge TPU、カーネルパッチ <code>0020</code> ありです。10 秒間動かしたときの値で、時間は直近 30 フレームの平均です。</p>
 <table>
 <thead>
 <tr>
@@ -1224,37 +1224,38 @@
 <td>1</td>
 <td>1280x960</td>
 <td>30.0 fps</td>
-<td>23.7 fps</td>
-<td>16.9 ms</td>
-<td>6.1 ms</td>
+<td>22.4 fps</td>
+<td>1.5 ms</td>
+<td>6.0 ms</td>
 <td>11.0 ms</td>
-<td>24.9 ms</td>
+<td>27.5 ms</td>
 </tr>
 <tr>
 <td>2（既定）</td>
 <td>640x480</td>
 <td>30.0 fps</td>
 <td>30.0 fps</td>
-<td>7.8 ms</td>
+<td>1.0 ms</td>
 <td>4.1 ms</td>
-<td>11.0 ms</td>
-<td>7.1 ms</td>
+<td>11.2 ms</td>
+<td>8.6 ms</td>
 </tr>
 <tr>
 <td>4</td>
 <td>320x240</td>
 <td>30.0 fps</td>
 <td>30.0 fps</td>
+<td>0.5 ms</td>
+<td>6.2 ms</td>
+<td>12.8 ms</td>
 <td>4.2 ms</td>
-<td>6.7 ms</td>
-<td>13.3 ms</td>
-<td>3.5 ms</td>
 </tr>
 </tbody>
 </table>
 <ul>
 <li>どの設定でも、ドライバ側のフレームの欠け（<code>driver_missed_frames</code>）は 0 でした。</li>
-<li><code>--step 1</code> で処理が 23.7 fps に落ちるのは、1280x960 の JPEG 圧縮に時間がかかるためです。取り込みは 30 fps を保ちます。</li>
+<li>パッチなしのカーネルでは、バッファのコピーが順に 16.9 ms、7.8 ms、4.2 ms でした。ほかの値はほぼ同じです。</li>
+<li><code>--step 1</code> で処理が 22.4 fps に落ちるのは、1280x960 の JPEG 圧縮に時間がかかるためです。取り込みは 30 fps を保ちます。</li>
 <li>既定の設定で、ブラウザ 3 つ分の同時接続でも配信は 30 fps でした（6 秒で 181 フレーム）。</li>
 </ul>
 <p>1920x1080 と 2592x1944 のモードでは測っていません。</p>
