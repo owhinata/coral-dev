@@ -87,15 +87,19 @@ coral_add_deploy_target(
 # --- Tests (ctest) ---
 enable_testing()
 
+# PyCoral lives in the venv, not in the system python3.
+set(BOARD_PYTHON /home/mendel/.litert/bin/python CACHE STRING
+    "Python interpreter on the board (venv with PyCoral)")
+
 add_test(NAME inference-edgetpu
     COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && python3 inference_benchmark.py --device edgetpu"
+            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} inference_benchmark.py --device edgetpu"
 )
 set_tests_properties(inference-edgetpu PROPERTIES LABELS "edgetpu;inference")
 
 add_test(NAME inference-cpu
     COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && python3 inference_benchmark.py --device cpu"
+            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} inference_benchmark.py --device cpu"
 )
 set_tests_properties(inference-cpu PROPERTIES LABELS "cpu;inference")
 
@@ -112,18 +116,18 @@ set_tests_properties(inference-cpu-local PROPERTIES LABELS "cpu;inference;local"
 
 add_test(NAME softmax-regression
     COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && python3 softmax_regression_benchmark.py"
+            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} softmax_regression_benchmark.py"
 )
 set_tests_properties(softmax-regression PROPERTIES LABELS "cpu;softmax-regression")
 
 add_test(NAME imprinting
     COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && python3 imprinting_benchmark.py"
+            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} imprinting_benchmark.py"
 )
 set_tests_properties(imprinting PROPERTIES LABELS "edgetpu;imprinting")
 
 add_test(NAME online-imprinting
     COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && python3 online_imprinting_benchmark.py"
+            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} online_imprinting_benchmark.py"
 )
 set_tests_properties(online-imprinting PROPERTIES LABELS "edgetpu;imprinting")

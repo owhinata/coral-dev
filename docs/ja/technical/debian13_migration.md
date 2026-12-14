@@ -18,10 +18,10 @@
 
 USB gadget のサービスは起動しましたが、USB 経由の mdt 接続は未検証です。Debian のシステム `python3` は 3.13 です。
 
-Edge TPU は、LiteRT 向けにビルドした libedgetpu と PyCoral で使います。移行スクリプトは `libedgetpu1-std` と `libedgetpu-dev` の `.deb` をシステムにインストールし、`/home/mendel/.venvs/litert` に venv を作成して `ai-edge-litert` と PyCoral を入れます。ビルド方法と仕組みは [LiteRT + Python 3.13 で PyCoral を使う](litert_pycoral.md) を参照してください。利用時はボード上で次を実行します。
+Edge TPU は、LiteRT 向けにビルドした libedgetpu と PyCoral で使います。移行スクリプトは `libedgetpu1-std` と `libedgetpu-dev` の `.deb` をシステムにインストールし、`/home/mendel/.litert` に venv を作成して `ai-edge-litert` と PyCoral を入れます。ビルド方法と仕組みは [LiteRT + Python 3.13 で PyCoral を使う](litert_pycoral.md) を参照してください。利用時はボード上で次を実行します。
 
 ```bash
-source ~/.venvs/litert/bin/activate
+source ~/.litert/bin/activate
 python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
 ```
 
@@ -29,7 +29,7 @@ python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
     今回の移行を実施した時点では、Mendel からコピーした Python 3.7 と古い PyCoral / libedgetpu を `~/.venvs/pycoral` で使っていました。その後ボードを上記の構成に入れ替え、スクリプトも合わせて変更しています。変更後のスクリプトは次の範囲で確認しました。
 
     - `prepare-rootfs.sh` を移行済みの Debian ボード上で通し実行し、成功（Mendel 判定用の `/lib/firmware/bdwlan30.bin` の存在チェックだけ外して実行）。移行前の eMMC バックアップ（Mendel）には、このファイルを含めスクリプトが参照するファイルがすべて存在します。
-    - 生成した rootfs に chroot し、その中の `~/.venvs/litert` で Edge TPU の分類・検出が動作（Scarlet Macaw 0.78516、2 回目 2.84 ms）。
+    - 生成した rootfs に chroot し、その中の `~/.litert` で Edge TPU の分類・検出が動作（Scarlet Macaw 0.78516、2 回目 2.84 ms）。
     - rootfs を PC にエクスポートし、`write-sd.sh` のアーカイブ検査を通過。
 
     - `write-sd.sh` でその rootfs を試験用 SD に書き込み、SD から起動。Wi-Fi 接続、`mdt devices`、`/dev/apex_0` の一般ユーザー利用、Edge TPU の分類・検出（Scarlet Macaw 0.78516、2 回目 2.95 ms）を確認。
@@ -140,7 +140,7 @@ CORAL_DEPLOY_DIR=/home/mendel/debian13-build scripts/deploy.sh \
   kernel/debian13/restore-home.sh:restore-home.sh
 ```
 
-ボードにログインして実行します。既存のファイルは上書きせず、eMMC `/home` の新規ファイルだけを SD に追加します。SD に PyCoral venv（`~/.venvs/litert`）が既にある場合は統合せず、そのまま残します。SSH 鍵が異なる場合は停止するので、内容を確認してから手動で統合してください。
+ボードにログインして実行します。既存のファイルは上書きせず、eMMC `/home` の新規ファイルだけを SD に追加します。SD に PyCoral venv（`~/.litert`）が既にある場合は統合せず、そのまま残します。SSH 鍵が異なる場合は停止するので、内容を確認してから手動で統合してください。
 
 ```bash
 sudo bash /home/mendel/debian13-build/restore-home.sh --mount-home

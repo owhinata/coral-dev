@@ -38,7 +38,7 @@ mount --bind /dev "$root/dev"
 mount --bind /dev/pts "$root/dev/pts"
 chroot "$root" apt-get update
 chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-  systemd-sysv systemd-timesyncd udev e2fsprogs openssh-server network-manager wpasupplicant \
+  systemd-sysv systemd-timesyncd udev e2fsprogs openssh-server network-manager wpasupplicant wireless-regdb \
   avahi-daemon dnsmasq python3 python3-venv python3-requests python3-netifaces sudo kmod iproute2 ca-certificates rsync \
   libusb-1.0-0 git vim less patch v4l-utils \
   libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube weston seatd \
@@ -47,6 +47,9 @@ chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-instal
   gstreamer1.0-python3-plugin-loader libpython3.13-dev \
   python3-gst-1.0 python3-gi python3-gi-cairo python3-cairo python3-opengl python3-pil python3-numpy \
   gir1.2-gtk-3.0 gir1.2-gst-plugins-base-1.0 gir1.2-gst-plugins-bad-1.0 gir1.2-rsvg-2.0
+# The mainline kernel only trusts the upstream-signed regulatory database; without it
+# cfg80211 cannot use the DFS channels (e.g. 5 GHz channel 100).
+chroot "$root" update-alternatives --set regulatory.db /lib/firmware/regulatory.db-upstream
 chroot "$root" useradd -m -u 1000 -s /bin/bash -G sudo,plugdev,netdev,video mendel
 chroot "$root" usermod -p "$(getent shadow mendel | cut -d: -f2)" mendel
 chroot "$root" groupadd -f apex
@@ -79,7 +82,7 @@ if [[ $variant == max ]]; then
   chroot "$root" /bin/bash -c 'echo libedgetpu1-max libedgetpu/accepted-eula boolean true | debconf-set-selections'
 fi
 chroot "$root" /bin/bash -c 'dpkg -i /tmp/edgetpu-dist/*.deb'
-venv=/home/mendel/.venvs/litert
+venv=/home/mendel/.litert
 chroot "$root" /usr/bin/python3 -m venv "$venv"
 # The wheel pins the matching ai-edge-litert version.
 chroot "$root" /bin/bash -c "$venv/bin/python -m pip install --no-cache-dir /tmp/edgetpu-dist/pycoral-*.whl Pillow opencv-python-headless && $venv/bin/python -c 'import numpy, PIL.Image, cv2, ai_edge_litert, pycoral.utils.edgetpu; print(\"PyCoral imports OK\")'"

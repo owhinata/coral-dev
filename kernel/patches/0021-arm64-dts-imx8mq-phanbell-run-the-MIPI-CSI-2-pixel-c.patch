@@ -1,0 +1,41 @@
+From 16ff184721c7cfa6c33a2f811ddbb5e6555d4ca6 Mon Sep 17 00:00:00 2001
+From: "Katsumi.Ouwa" <d2p.yggdrasill@gmail.com>
+Date: Mon, 14 Dec 2026 14:46:02 +0900
+Subject: [PATCH 21/21] arm64: dts: imx8mq-phanbell: run the MIPI CSI-2 pixel clock
+ at 100 MHz
+
+With the imx8mq.dtsi default of 333 MHz for the "ui" (CSI1_PHY_REF) clock
+the Coral Camera delivered no frames on roughly one boot in three: the
+CSI bridge received lines of about 690 or 970 pixels instead of 1280,
+never saw a complete frame and looped in its base address change error
+recovery ("csi: wait last EOF timeout"). Whether a boot works is decided
+when the clock divider is programmed: reprogramming the rate at run time
+to 333 MHz failed 10 times out of 26, while 100 MHz, the rate used by the
+vendor kernel, worked 24 times out of 24.
+
+The OV5645 needs at most 84 Mpixel/s (2592x1944), so 100 MHz is enough.
+---
+ arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts b/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts
+index d4f9a818b..216b51c25 100644
+--- a/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts
++++ b/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts
+@@ -485,6 +485,13 @@ camera_ep: endpoint {
+ };
+ 
+ &mipi_csi1 {
++	/*
++	 * Run the pixel interface ("ui") clock at 100 MHz as the vendor kernel
++	 * does. At the 333 MHz default the CSI bridge receives truncated lines
++	 * and never completes a frame, depending on the state the clock divider
++	 * comes up in.
++	 */
++	assigned-clock-rates = <266000000>, <100000000>, <66000000>;
+ 	status = "okay";
+ 
+ 	ports {
+-- 
+2.43.0
+

@@ -64,7 +64,7 @@ edgetpu/install-board.sh
 [install-board.sh](https://github.com/owhinata/coral-dev/blob/03e24389b14508e944487e8b1e14cd19757d7fc4/edgetpu/install-board.sh) は `.deb` と wheel をボードに転送し、次を行います。sudo のパスワードは端末から入力します（環境変数 `CORAL_SUDO_PASSWORD` でも指定できます）。
 
 1. `libedgetpu1-std`（`--variant max` なら `libedgetpu1-max`）と `libedgetpu-dev` を `dpkg -i` でシステムにインストール
-2. `~/.venvs/litert` を作成（`ensurepip` が無い場合、pip は `get-pip.py` で導入）
+2. `~/.litert` を作成（`ensurepip` が無い場合、pip は `get-pip.py` で導入）
 3. Pillow、`opencv-python-headless`、PyCoral の wheel を pip でインストール（`ai-edge-litert` は wheel の依存として入ります）
 4. import と Edge TPU の検出を確認
 
@@ -108,7 +108,7 @@ Debian の rootfs を作る `kernel/debian13/prepare-rootfs.sh` も、4 番目�
 ## 使い方
 
 ```bash
-source ~/.venvs/litert/bin/activate
+source ~/.litert/bin/activate
 cd ~/work/pycoral-examples
 python classify_image.py -m mobilenet_v2_1.0_224_inat_bird_quant_edgetpu.tflite \
     -l inat_bird_labels.txt -i parrot.jpg
@@ -194,6 +194,5 @@ feranick 版は Bazel で TensorFlow リポジトリを取り込みますが、�
 
 ## 制限
 
-- `apps/pycoral-examples` と `apps/pycoral-benchmark` の ctest は、ボード上で `python3` を直接呼びます。新しい環境で実行するには `~/.venvs/litert/bin/python` を使うよう変更が必要です。
 - Edge TPU 用モデルを作る `edgetpu_compiler` は 2021 年の 16.0 で更新が止まっています。ランタイムを新しくしても、Edge TPU で実行できる演算は増えません。
 - CPU 実行用の XNNPACK デリゲートは `ai-edge-litert` 側のものが使われます。PyCoral に静的リンクした LiteRT では無効にしています。

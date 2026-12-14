@@ -36,7 +36,7 @@ As described in [Porting to mainline Linux 7.3](../technical/linux_mainline_port
 - CMake 3.16 or later
 - Internet access (only for the first model download)
 - The board booted with the camera-enabled kernel and device tree (`/dev/video0` is `csi capture`)
-- `~/.venvs/litert` (PyCoral, OpenCV) and `v4l-utils` on the board, and the user in the `video` group (already set up in a rootfs made by `prepare-rootfs.sh`)
+- `~/.litert` (PyCoral, OpenCV) and `v4l-utils` on the board, and the user in the `video` group (already set up in a rootfs made by `prepare-rootfs.sh`)
 
 ## Build, deploy, run
 

@@ -64,7 +64,7 @@ edgetpu/install-board.sh
 [install-board.sh](https://github.com/owhinata/coral-dev/blob/03e24389b14508e944487e8b1e14cd19757d7fc4/edgetpu/install-board.sh) transfers the `.deb` packages and the wheel to the board and then does the following. The sudo password is read from the terminal (or from the `CORAL_SUDO_PASSWORD` environment variable).
 
 1. Installs `libedgetpu1-std` (`libedgetpu1-max` with `--variant max`) and `libedgetpu-dev` system-wide with `dpkg -i`
-2. Creates `~/.venvs/litert` (when `ensurepip` is missing, pip is installed with `get-pip.py`)
+2. Creates `~/.litert` (when `ensurepip` is missing, pip is installed with `get-pip.py`)
 3. Installs Pillow, `opencv-python-headless`, and the PyCoral wheel with pip (`ai-edge-litert` comes in as a dependency of the wheel)
 4. Checks the imports and Edge TPU detection
 
@@ -108,7 +108,7 @@ Median of 100 inferences with a USB Accelerator on the USB-A port of the Coral D
 ## Usage
 
 ```bash
-source ~/.venvs/litert/bin/activate
+source ~/.litert/bin/activate
 cd ~/work/pycoral-examples
 python classify_image.py -m mobilenet_v2_1.0_224_inat_bird_quant_edgetpu.tflite \
     -l inat_bird_labels.txt -i parrot.jpg
@@ -194,6 +194,5 @@ The feranick forks pull in the TensorFlow repository through Bazel. This setup i
 
 ## Limitations
 
-- The ctest targets of `apps/pycoral-examples` and `apps/pycoral-benchmark` call `python3` directly on the board. They need to be changed to use `~/.venvs/litert/bin/python` to run in the new environment.
 - `edgetpu_compiler`, which produces Edge TPU models, stopped at 16.0 in 2021. A newer runtime does not add operations that can run on the Edge TPU.
 - CPU execution uses the XNNPACK delegate from `ai-edge-litert`. It is disabled in the LiteRT copy statically linked into PyCoral.

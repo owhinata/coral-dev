@@ -104,44 +104,48 @@ add_custom_target(download-imprinting-data
 # --- Tests (ctest) ---
 enable_testing()
 
+# PyCoral lives in the venv, not in the system python3.
+set(BOARD_PYTHON /home/mendel/.litert/bin/python CACHE STRING
+    "Python interpreter on the board (venv with PyCoral)")
+
 add_test(NAME classify-image
     COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && python3 classify_image.py -m mobilenet_v2_1.0_224_inat_bird_quant_edgetpu.tflite -l inat_bird_labels.txt -i parrot.jpg"
+            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} classify_image.py -m mobilenet_v2_1.0_224_inat_bird_quant_edgetpu.tflite -l inat_bird_labels.txt -i parrot.jpg"
 )
 set_tests_properties(classify-image PROPERTIES LABELS "edgetpu;classify")
 
 add_test(NAME detect-image
     COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && python3 detect_image.py -m ssd_mobilenet_v2_coco_quant_postprocess_edgetpu.tflite -l coco_labels.txt -i grace_hopper.bmp"
+            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} detect_image.py -m ssd_mobilenet_v2_coco_quant_postprocess_edgetpu.tflite -l coco_labels.txt -i grace_hopper.bmp"
 )
 set_tests_properties(detect-image PROPERTIES LABELS "edgetpu;detect")
 
 add_test(NAME semantic-segmentation
     COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && python3 semantic_segmentation.py -m deeplabv3_mnv2_pascal_quant_edgetpu.tflite -i bird.bmp --keep_aspect_ratio"
+            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} semantic_segmentation.py -m deeplabv3_mnv2_pascal_quant_edgetpu.tflite -i bird.bmp --keep_aspect_ratio"
 )
 set_tests_properties(semantic-segmentation PROPERTIES LABELS "edgetpu;segmentation")
 
 add_test(NAME movenet-pose
     COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && python3 movenet_pose_estimation.py -m movenet_single_pose_lightning_ptq_edgetpu.tflite -i squat.bmp"
+            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} movenet_pose_estimation.py -m movenet_single_pose_lightning_ptq_edgetpu.tflite -i squat.bmp"
 )
 set_tests_properties(movenet-pose PROPERTIES LABELS "edgetpu;pose")
 
 add_test(NAME small-object-detection
     COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && python3 small_object_detection.py -m ssd_mobilenet_v2_coco_quant_no_nms_edgetpu.tflite -l coco_labels.txt -i kite_and_cold.jpg --tile_sizes 1352x900,500x500,250x250"
+            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} small_object_detection.py -m ssd_mobilenet_v2_coco_quant_no_nms_edgetpu.tflite -l coco_labels.txt -i kite_and_cold.jpg --tile_sizes 1352x900,500x500,250x250"
 )
 set_tests_properties(small-object-detection PROPERTIES LABELS "edgetpu;detect")
 
 add_test(NAME backprop-last-layer
     COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && python3 backprop_last_layer.py --embedding_extractor_path mobilenet_v1_1.0_224_quant_embedding_extractor_edgetpu.tflite --data_dir flower_photos --output_dir output"
+            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} backprop_last_layer.py --embedding_extractor_path mobilenet_v1_1.0_224_quant_embedding_extractor_edgetpu.tflite --data_dir flower_photos --output_dir output"
 )
 set_tests_properties(backprop-last-layer PROPERTIES LABELS "edgetpu;transfer-learning")
 
 add_test(NAME imprinting-learning
     COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && python3 imprinting_learning.py --model_path mobilenet_v1_1.0_224_l2norm_quant_edgetpu.tflite --data open_image_v4_subset --output retrained_imprinting.tflite"
+            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} imprinting_learning.py --model_path mobilenet_v1_1.0_224_l2norm_quant_edgetpu.tflite --data open_image_v4_subset --output retrained_imprinting.tflite"
 )
 set_tests_properties(imprinting-learning PROPERTIES LABELS "edgetpu;transfer-learning")

@@ -28,7 +28,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/coral-deploy.cmake)
 
 set(DEPLOY_DIR /home/mendel/work/camera-detect-stream)
 # PyCoral lives in the venv, not in the system python3.
-set(BOARD_PYTHON /home/mendel/.venvs/litert/bin/python)
+set(BOARD_PYTHON /home/mendel/.litert/bin/python)
 
 set(DEPLOY_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/camera_detect_stream.py:camera_detect_stream.py"

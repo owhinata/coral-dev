@@ -160,6 +160,7 @@ The mainline DTS does not describe the camera, and `/dev/video*` only listed the
 - **Kernel config**: `CONFIG_VIDEO_IMX8MQ_MIPI_CSI2` was disabled. `coral.config` now enables it as a module, together with `CONFIG_VIDEO_OV5645` and `CONFIG_VIDEO_IMX7_CSI`.
 - **Polarity of the power pin**: GPIO3_IO8, which the Google DT calls `pwn-gpios`, powers the sensor when high. Left low, the sensor does not answer on I2C and the driver fails with `ov5645_write_reg: write reg error -6`. Driving the GPIOs by hand in all four combinations showed that 0x3c answers, with chip ID 0x5645, only when both GPIO3_IO8 and RESET (GPIO1_IO12) are high. The DTS uses `GPIO_ACTIVE_HIGH` for `enable-gpios` and `GPIO_ACTIVE_LOW` for `reset-gpios`.
 - **Clock**: the oscillator on the camera module is described as a 24 MHz `fixed-clock`. The SoC provides no clock. The measured frame rate matches what the driver expects (30.0 fps), so 24 MHz is right.
+- **Pixel clock**: by default `imx8mq.dtsi` runs the clock of the pixel output side of the MIPI CSI-2 receiver (`ui`, `CSI1_PHY_REF`) at 333 MHz. With that, about one boot in three delivers no frames at all. The board DTS lowers it to 100 MHz, the rate of the Google kernel (`patches/0021`). See "No frames on some boots" below.
 - **CMA**: the default 32 MiB cannot hold the buffers at 2592x1944 (about 10 MiB per frame); allocation fails with `dma alloc of size 10080256 failed`. `reserved-memory` in the DTS raises it to 128 MiB.
 
 The mainline drivers use the media controller, so set the format on every stage before capturing. This needs `v4l-utils`, and the user must be in the `video` group (`prepare-rootfs.sh` sets up both).
@@ -210,6 +211,17 @@ Cached buffers carry the risk of reading stale data if a synchronisation is miss
 The path where the GPU imports the buffers (`io-mode=dmabuf` with `glupload`) does not go through the CPU cache and is not affected.
 
 `imx7-media-csi` and `videobuf2-v4l2` are modules, so replacing these two and rebooting is enough to apply the change.
+
+#### No frames on some boots
+
+Before `patches/0021`, some boots delivered no frames from the camera at all. On such a boot the kernel prints `csi: wait last EOF timeout` every time a stream is stopped. Every capture in that boot fails, and a reboot may fix it.
+
+- **Symptom**: on every frame the CSI bridge detected the error that says the next frame started before the transfer of the current one finished (`BIT_ADDR_CH_ERR_INT`), and kept running its recovery. The driver does not log this error, so nothing shows.
+- **Data that arrives**: the capture buffers of a failing stream held valid pixel values, but each line was about 690 or about 970 pixels long instead of 1280. Pixels are lost within the lines, so the bridge never counts a full frame.
+- **Ruled out**: the sensor registers, the error registers of the MIPI receiver and the configuration registers of the bridge were the same in working and failing boots. Changing `hs_settle` between 4 and 22 did not recover a failing boot.
+- **Cause**: switching only the `ui` clock inside a failing boot gave frames every time at 100 MHz, while going back to 333 MHz worked or failed at random. In total 333 MHz failed 10 times out of 26 and 100 MHz worked 24 times out of 24. The outcome is fixed when the clock divider is programmed and stays until it is programmed again, which is why it differs between boots and never within one.
+
+Why pixels are lost at 333 MHz (how the divider state matters) was not established. The OV5645 needs at most 84 Mpixel/s (2592x1944), so 100 MHz is enough. With `patches/0021`, 15 consecutive reboots all delivered frames, and all three resolutions run at the frame rates in the table.
 
 ### GPU and HDMI output
 
