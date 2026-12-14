@@ -1,0 +1,15 @@
+# PC-side conversion environment (CPU only). Versions are the ones the conversion was verified with.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+timm==1.0.32
+onnx==1.20.1
+onnxscript
+onnx2tf==2.6.9
+onnx-graphsurgeon
+onnxsim
+sng4onnx
+psutil
+tensorflow==2.22.0
+tf-keras==2.22.0
+ai-edge-litert==2.1.2
+pillow
