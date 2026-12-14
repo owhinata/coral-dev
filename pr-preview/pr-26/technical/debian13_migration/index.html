@@ -1171,7 +1171,7 @@
 <p>Wi-Fi の規制データベース（<code>wireless-regdb</code>）、カメラの画素クロック修正（パッチ <code>0021</code>）、edgetpuvision 用のパッケージ、max 版の libedgetpu を足したあと、移行済みの Debian ボード上で <code>prepare-rootfs.sh</code> を max 版として通し実行（<code>/lib/firmware/bdwlan30.bin</code> の存在チェックだけ外して実行）。<code>export-rootfs.sh</code> と <code>write-sd.sh</code> でその rootfs を試験用 SD に書き込んで起動し、<code>running</code>、5 GHz チャネル 100（DFS）への Wi-Fi 接続、<code>/dev/apex_0</code>、カメラ撮影（30.0 fps、120 フレームで古い行 0）、PyCoral サンプル 5 件、edgetpuvision の検出（画面なしで 30.0 fps、配信サーバーの応答）を確認。</p>
 </li>
 <li>
-<p>続けて、その SD から <code>install-emmc.sh</code> を実行して eMMC の rootfs を書き直し、eMMC から起動。<code>restore-home.sh</code> で <code>/home</code> 用 SD をマウントし、再起動後に <code>/home</code> のマウント、<code>running</code>、チャネル 100 への Wi-Fi 接続、カメラ撮影、PyCoral サンプル 7 件（転移学習を含む）、edgetpuvision の検出（画面なしで 30.0 fps）を確認。この回は HDMI を外していたため、画面表示と <code>mdt devices</code> は確認していません。</p>
+<p>続けて、その SD から <code>install-emmc.sh</code> を実行して eMMC の rootfs を書き直し、eMMC から起動。<code>restore-home.sh</code> で <code>/home</code> 用 SD をマウントし、再起動後に <code>/home</code> のマウント、<code>running</code>、チャネル 100 への Wi-Fi 接続、カメラ撮影、PyCoral サンプル 7 件（転移学習を含む）、edgetpuvision の検出（画面なしで 30.0 fps）を確認。あとから HDMI をつないで（ホットプラグ）、edgetpuvision の画面表示（検出・分類とも 30.0 fps）と <code>mdt devices</code> も確認。</p>
 </li>
 </ul>
 <p><code>backup-emmc.sh</code> は再実行していません。</p>
