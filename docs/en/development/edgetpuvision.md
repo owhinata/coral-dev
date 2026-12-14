@@ -11,12 +11,12 @@ Scaling and colour conversion run on the GPU (etnaviv); only an image of the mod
 
 | App | Output | Measured (1280x960) |
 |---|---|---|
-| `detect` | HDMI (Weston) | inference about 17.5 fps (full screen), about 19 fps (window), about 22-23 fps (no display) |
-| `classify` | HDMI (Weston) | inference about 25 fps (full screen), 30 fps (no display) |
-| `detect_server` | browser (`http://<board IP>:4664/`) | stream about 14 fps, CPU about 180 % |
-| `classify_server` | browser | stream about 14 fps, CPU about 170 % |
+| `detect` | HDMI (Weston) | display 30 fps, inference 30 fps (about 29 fps in full screen) |
+| `classify` | HDMI (Weston) | display 30 fps, inference 30 fps |
+| `detect_server` | browser (`http://<board IP>:4664/`) | stream 30 fps, inference 30 fps, CPU about 210 % |
+| `classify_server` | browser | stream 30 fps, inference 30 fps, CPU about 175 % |
 
-Inference is slower with the display on because the display and the scaling for inference share the GPU. The stream does not reach 30 fps because the i.MX 8M Quad has no hardware H.264 encoder, so 1280x960 is encoded in software with x264.
+The i.MX 8M Quad has no hardware H.264 encoder, so the stream is 1280x960 encoded in software with x264. Streaming at 30 fps needs the kernel patch that makes the capture buffers cached memory (`kernel/patches/0020`). On a kernel without it the stream stays at about 15 fps ([why](../technical/edgetpuvision.md#30-fps)).
 
 ## Layout
 
@@ -83,7 +83,12 @@ Runs detection without a display for 10 seconds and checks that inference took p
 | Change | Reason |
 |---|---|
 | Display uses `overlaycomposition` + `glimagesink` instead of `glsvgoverlaysink` | The original element depends on OpenGL ES 3 and on PyGObject internals, and does not work with etnaviv (ES 2.0) and the current PyGObject. The SVG is drawn with librsvg and cairo, and the sink blends it on the GPU |
-| The inference image is read back as RGBA and the alpha channel is dropped on the CPU | etnaviv can only read back RGBA |
+| The inference image is read back as RGBA and `videoconvert` drops the alpha channel | etnaviv can only read back RGBA |
+| A `queue` in front of the appsink gives the inference callback a thread of its own | Scaling on the GPU and inference overlap, so detection reaches 30 fps |
+| The camera display pipeline converts to RGBA once, in front of the `tee` | A conversion in each of the display and inference branches is more than the GPU can do at 30 fps |
+| QoS is off on the display sink, which also shows late frames | When the GPU is busy frames miss their deadline, and QoS then skips frames upstream, leaving about 27 fps on screen |
+| The overlay is redrawn at most 15 times a second and only the area with content is uploaded | Every overlay update is a texture upload that waits for the GPU; one per frame keeps the display below 30 fps |
+| The `queue` of the inference branch in the streaming pipeline is leaky | Slow inference never holds back the video stream |
 | `v4l2src` uses `io-mode=dmabuf` | So the GPU imports the capture buffers without a CPU copy |
 | Full screen embeds `glimagesink` in a Gtk window and shares one GL display between all elements | `glimagesink` on Wayland has no full screen mode of its own |
 | The main loop is GLib's; Gtk is only loaded when a display is used | Gtk connecting to Wayland from the streaming server's thread causes a protocol error |
@@ -96,5 +101,4 @@ Runs detection without a display for 10 seconds and checks that inference took p
 ## Limitations
 
 - Video and image files as `--source` were not tested.
-- Browser streaming runs at about 14 fps (see above).
 - One `Cannot copy External OES textures` error may be printed at start-up. It has no effect.

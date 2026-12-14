@@ -22,10 +22,10 @@ Both draw on a display attached to the board; neither streams to a browser. With
 
 ## Reading the capture buffers
 
-As described in [Porting to mainline Linux 7.3](../technical/linux_mainline_port.md), reading a capture buffer is about 15 times slower than ordinary memory: just copying one 1280x960 frame takes 18.8 ms. The sample keeps those reads to a minimum.
+As described in [Porting to mainline Linux 7.3](../technical/linux_mainline_port.md), with the mainline driver as is, reading a capture buffer is about 15 times slower than ordinary memory: just copying one 1280x960 frame takes 18.8 ms. The sample keeps those reads to a minimum. With the kernel patch that makes the capture buffers cached (`kernel/patches/0020`) the copy takes 2.9 ms, but this design does no harm either way.
 
 - **No OpenCV `VideoCapture`**: it calls V4L2 directly and treats the `mmap`ed buffers as NumPy arrays.
-- **One read, only the rows needed**: with the default `--step 2` it copies every other row. That halves the amount read, and the copy takes 7.8 ms. Columns are dropped afterwards, in ordinary memory.
+- **One read, only the rows needed**: with the default `--step 2` it copies every other row. That halves the amount read, and the copy takes 7.8 ms (1.0 ms with the patch). Columns are dropped afterwards, in ordinary memory.
 - **The buffer goes back right after the copy**: color conversion, resizing, drawing and JPEG encoding all work on the copy. The driver does not run out of buffers when inference falls behind.
 - **Capture and inference in separate threads**: the inference thread always takes the newest frame. Frames it cannot keep up with are dropped by the application.
 
@@ -50,7 +50,7 @@ It prints the following on start. Open `http://<board IP>:8080/` in a browser on
 
 ```
 Serving on http://0.0.0.0:8080/ (sensor 1280x960, stream 640x480)
-{"capture_fps": 30.0, "driver_missed_frames": 0, "buffer_copy_ms": 7.8, "processed_fps": 30.0, ...}
+{"capture_fps": 30.0, "driver_missed_frames": 0, "buffer_copy_ms": 1.0, "processed_fps": 30.0, ...}
 ```
 
 | URL | Contents |
@@ -83,16 +83,17 @@ cd build/camera-detect-stream && ctest
 
 ## Measurements
 
-Coral Dev Board, sensor at 1280x960 (30 fps), built-in Edge TPU. Values after running for 10 seconds; times are averages over the last 30 frames.
+Coral Dev Board, sensor at 1280x960 (30 fps), built-in Edge TPU, with kernel patch `0020`. Values after running for 10 seconds; times are averages over the last 30 frames.
 
 | `--step` | Stream size | Capture | Processing | Buffer copy | Convert and resize | Inference | Draw and JPEG |
 |---|---|---|---|---|---|---|---|
-| 1 | 1280x960 | 30.0 fps | 23.7 fps | 16.9 ms | 6.1 ms | 11.0 ms | 24.9 ms |
-| 2 (default) | 640x480 | 30.0 fps | 30.0 fps | 7.8 ms | 4.1 ms | 11.0 ms | 7.1 ms |
-| 4 | 320x240 | 30.0 fps | 30.0 fps | 4.2 ms | 6.7 ms | 13.3 ms | 3.5 ms |
+| 1 | 1280x960 | 30.0 fps | 22.4 fps | 1.5 ms | 6.0 ms | 11.0 ms | 27.5 ms |
+| 2 (default) | 640x480 | 30.0 fps | 30.0 fps | 1.0 ms | 4.1 ms | 11.2 ms | 8.6 ms |
+| 4 | 320x240 | 30.0 fps | 30.0 fps | 0.5 ms | 6.2 ms | 12.8 ms | 4.2 ms |
 
 - The driver lost no frames (`driver_missed_frames` was 0) with any setting.
-- Processing drops to 23.7 fps with `--step 1` because JPEG encoding at 1280x960 takes long. Capture stays at 30 fps.
+- On a kernel without the patch the buffer copy took 16.9 ms, 7.8 ms and 4.2 ms respectively. The other values were about the same.
+- Processing drops to 22.4 fps with `--step 1` because JPEG encoding at 1280x960 takes long. Capture stays at 30 fps.
 - With the default settings, streaming stayed at 30 fps with three simultaneous clients (181 frames in 6 seconds).
 
 The 1920x1080 and 2592x1944 modes were not measured.
