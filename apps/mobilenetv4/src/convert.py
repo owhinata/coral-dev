@@ -6,6 +6,8 @@ Steps:
      RGB pixels (uint8) like the Coral models do.
   2. Equalise the channels of the residual streams (see equalize_streams).
   3. Export: PyTorch -> ONNX -> SavedModel (onnx2tf) -> full-integer TFLite.
+
+With --weights, a checkpoint fine-tuned by qat.py is converted instead (step 3 only).
 """
 import argparse
 import os
@@ -106,16 +108,24 @@ def main():
     ap.add_argument('--out', required=True, help='output .tflite')
     ap.add_argument('--work', default='', help='directory for intermediate files (default: <out>.work)')
     ap.add_argument('--alpha', type=float, default=0.5, help='equalisation strength, 0 disables it (default: 0.5)')
+    ap.add_argument('--weights', default='', help='checkpoint from qat.py to convert instead of the pretrained model')
     ap.add_argument('--num-calib', type=int, default=500, help='calibration images for the converter (default: 500)')
     a = ap.parse_args()
 
     calib = np.load(a.calib)
     calib = calib[np.random.default_rng(0).permutation(len(calib))]
-    m = timm.create_model(MODEL, pretrained=True).eval()
-    fold_input_norm(m)
-    if a.alpha > 0:
-        x = torch.from_numpy(calib).permute(0, 3, 1, 2).float() / 255
-        equalize_streams(m, x, a.alpha)
+    if a.weights:
+        # Already folded, equalised and fine-tuned: only the fake quantizers are switched off.
+        from qat import empty_net
+        m = empty_net()
+        m.load_state_dict(torch.load(a.weights, map_location='cpu'))
+        m.eval()
+        m.quant(False)
+    else:
+        m = timm.create_model(MODEL, pretrained=True).eval()
+        fold_input_norm(m)
+        if a.alpha > 0:
+            equalize_streams(m, torch.from_numpy(calib).permute(0, 3, 1, 2).float() / 255, a.alpha)
     to_tflite(m, calib[:a.num_calib], a.work or a.out + '.work', a.out)
     print('wrote', a.out)
 

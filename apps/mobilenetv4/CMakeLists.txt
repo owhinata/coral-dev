@@ -8,6 +8,9 @@ project(mobilenetv4 NONE)
 #   cmake --build <dir> --target evaluate  # accuracy on the PC
 #   cmake --build <dir> --target deploy    # models + scripts to the board
 #   cmake --build <dir> --target run       # classify a sample image on the Edge TPU
+#
+# The models this produces are also checked in under models/:
+#   cmake --build <dir> --target deploy-prebuilt   # copy those to the board, no conversion
 
 set(WORK ${CMAKE_CURRENT_BINARY_DIR})
 set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -16,6 +19,10 @@ set(PY ${VENV}/bin/python)
 set(DATA ${WORK}/data)
 set(NAME mobilenetv4_conv_small_quant)
 set(EQ_ALPHA 0.5 CACHE STRING "Channel equalisation strength (0 disables it)")
+# Optional: a checkpoint fine-tuned with src/qat.py on a GPU machine. When set, a second model
+# (${NAME_QAT}) is converted, compiled, deployed and tested next to the default one.
+set(QAT_WEIGHTS "" CACHE FILEPATH "Checkpoint from src/qat.py (optional)")
+set(NAME_QAT mobilenetv4_conv_small_qat_quant)
 
 # The Edge TPU compiler is no longer distributed through apt (the Coral repository is gone).
 # The archived google-coral/edgetpu repository still carries version 14.1.
@@ -78,13 +85,31 @@ add_custom_command(OUTPUT ${WORK}/${NAME}_edgetpu.tflite
     DEPENDS ${COMPILER} ${WORK}/${NAME}.tflite
     COMMENT "Compiling for the Edge TPU")
 
-add_custom_target(model ALL DEPENDS ${WORK}/${NAME}.tflite ${WORK}/${NAME}_edgetpu.tflite)
+set(MODEL_FILES ${WORK}/${NAME}.tflite ${WORK}/${NAME}_edgetpu.tflite)
+if(QAT_WEIGHTS)
+    add_custom_command(OUTPUT ${WORK}/${NAME_QAT}.tflite
+        COMMAND ${PY} ${SRC}/convert.py --calib ${DATA}/calib_uint8.npy --weights ${QAT_WEIGHTS}
+                --out ${WORK}/${NAME_QAT}.tflite --work ${WORK}/convert-qat
+        DEPENDS ${VENV}/.ready ${DATA}/calib_uint8.npy ${SRC}/convert.py ${SRC}/qat.py ${QAT_WEIGHTS}
+        COMMENT "Converting the fine-tuned MobileNetV4 Conv-S to int8 TFLite")
+    add_custom_command(OUTPUT ${WORK}/${NAME_QAT}_edgetpu.tflite
+        COMMAND ${COMPILER} -s -o ${WORK} ${WORK}/${NAME_QAT}.tflite
+        DEPENDS ${COMPILER} ${WORK}/${NAME_QAT}.tflite
+        COMMENT "Compiling the fine-tuned model for the Edge TPU")
+    list(APPEND MODEL_FILES ${WORK}/${NAME_QAT}.tflite ${WORK}/${NAME_QAT}_edgetpu.tflite)
+endif()
+
+add_custom_target(model ALL DEPENDS ${MODEL_FILES})
 
 # --- Accuracy on the PC ---
+set(EVALUATE ${PY} ${SRC}/evaluate.py --threads 8 --images ${DATA}/eval_uint8.npy --labels ${DATA}/eval_labels.npy)
+set(EVALUATE_COMMANDS COMMAND ${EVALUATE} ${WORK}/${NAME}.tflite)
+if(QAT_WEIGHTS)
+    list(APPEND EVALUATE_COMMANDS COMMAND ${EVALUATE} ${WORK}/${NAME_QAT}.tflite)
+endif()
 add_custom_target(evaluate
-    COMMAND ${PY} ${SRC}/evaluate.py ${WORK}/${NAME}.tflite --threads 8
-            --images ${DATA}/eval_uint8.npy --labels ${DATA}/eval_labels.npy
-    DEPENDS ${WORK}/${NAME}.tflite ${DATA}/eval_uint8.npy
+    ${EVALUATE_COMMANDS}
+    DEPENDS model ${DATA}/eval_uint8.npy
     USES_TERMINAL)
 
 # --- Deploy ---
@@ -94,17 +119,39 @@ set(DEPLOY_DIR /home/mendel/work/mobilenetv4)
 set(BOARD_PYTHON /home/mendel/.litert/bin/python CACHE STRING
     "Python interpreter on the board (venv with PyCoral)")
 
+set(DEPLOY_FILES
+    "${WORK}/${NAME}.tflite:${NAME}.tflite"
+    "${WORK}/${NAME}_edgetpu.tflite:${NAME}_edgetpu.tflite"
+    "${WORK}/imagenet_labels_1000.txt:imagenet_labels_1000.txt"
+    "${WORK}/parrot.jpg:parrot.jpg"
+    "${SRC}/classify.py:classify.py"
+    "${SRC}/evaluate.py:evaluate.py"
+)
+if(QAT_WEIGHTS)
+    list(APPEND DEPLOY_FILES
+        "${WORK}/${NAME_QAT}.tflite:${NAME_QAT}.tflite"
+        "${WORK}/${NAME_QAT}_edgetpu.tflite:${NAME_QAT}_edgetpu.tflite")
+endif()
 coral_add_deploy_target(
     DEPLOY_DIR ${DEPLOY_DIR}
     DEPENDS model
-    FILES
-        "${WORK}/${NAME}.tflite:${NAME}.tflite"
-        "${WORK}/${NAME}_edgetpu.tflite:${NAME}_edgetpu.tflite"
-        "${WORK}/imagenet_labels_1000.txt:imagenet_labels_1000.txt"
-        "${WORK}/parrot.jpg:parrot.jpg"
-        "${SRC}/classify.py:classify.py"
-        "${SRC}/evaluate.py:evaluate.py"
+    FILES ${DEPLOY_FILES}
 )
+
+# The checked-in models, for boards set up without running the conversion on the PC.
+set(PREBUILT ${CMAKE_CURRENT_SOURCE_DIR}/models)
+add_custom_target(deploy-prebuilt
+    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}" "CORAL_DEPLOY_DIR=${DEPLOY_DIR}"
+            ${_CORAL_SCRIPTS_DIR}/deploy.sh
+            "${PREBUILT}/${NAME}.tflite:${NAME}.tflite"
+            "${PREBUILT}/${NAME}_edgetpu.tflite:${NAME}_edgetpu.tflite"
+            "${PREBUILT}/${NAME_QAT}.tflite:${NAME_QAT}.tflite"
+            "${PREBUILT}/${NAME_QAT}_edgetpu.tflite:${NAME_QAT}_edgetpu.tflite"
+            "${PREBUILT}/imagenet_labels_1000.txt:imagenet_labels_1000.txt"
+            "${WORK}/parrot.jpg:parrot.jpg"
+            "${SRC}/classify.py:classify.py"
+            "${SRC}/evaluate.py:evaluate.py"
+    USES_TERMINAL)
 
 # The 2000-image evaluation subset (about 300 MB), only needed for the accuracy test.
 add_custom_target(deploy-eval
@@ -134,3 +181,14 @@ add_test(NAME accuracy-edgetpu
     COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
             "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} evaluate.py ${NAME}_edgetpu.tflite --images board_uint8.npy --labels board_labels.npy")
 set_tests_properties(accuracy-edgetpu PROPERTIES LABELS "edgetpu;accuracy" TIMEOUT 600)
+
+if(QAT_WEIGHTS)
+    add_test(NAME classify-qat-edgetpu
+        COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh "${CLASSIFY} --model ${DEPLOY_DIR}/${NAME_QAT}_edgetpu.tflite")
+    set_tests_properties(classify-qat-edgetpu PROPERTIES LABELS "edgetpu;qat" PASS_REGULAR_EXPRESSION "macaw")
+
+    add_test(NAME accuracy-qat-edgetpu
+        COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
+                "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} evaluate.py ${NAME_QAT}_edgetpu.tflite --images board_uint8.npy --labels board_labels.npy")
+    set_tests_properties(accuracy-qat-edgetpu PROPERTIES LABELS "edgetpu;accuracy;qat" TIMEOUT 600)
+endif()
