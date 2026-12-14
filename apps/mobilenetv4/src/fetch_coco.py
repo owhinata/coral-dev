@@ -7,6 +7,8 @@ for all 40 shards), which downloads far faster than the zip on cocodataset.org.
 import argparse
 import json
 import os
+import shutil
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -16,6 +18,32 @@ REPO = 'https://huggingface.co/datasets/detection-datasets/coco'
 API = 'https://huggingface.co/api/datasets/detection-datasets/coco/tree/main/data'
 
 
+def download(url, dest, tries=10):
+    """Download url to dest, resuming from the bytes already there when the connection drops."""
+    for attempt in range(tries):
+        have = os.path.getsize(dest) if os.path.exists(dest) else 0
+        req = urllib.request.Request(url, headers={'Range': f'bytes={have}-'})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                if r.status != 206:      # server ignored the range: start over
+                    have = 0
+                total = have + int(r.headers['Content-Length'])
+                with open(dest, 'ab' if have else 'wb') as f:
+                    shutil.copyfileobj(r, f, 1 << 20)
+        except urllib.error.HTTPError as e:
+            if e.code == 416:            # nothing left to fetch
+                return
+            print(f'{os.path.basename(dest)}: {e}, retrying', flush=True)
+            continue
+        except OSError as e:
+            print(f'{os.path.basename(dest)}: {e}, retrying', flush=True)
+            continue
+        if os.path.getsize(dest) >= total:
+            return
+        print(f'{os.path.basename(dest)}: connection closed early, resuming', flush=True)
+    raise RuntimeError(f'could not download {url}')
+
+
 def fetch(args):
     path, out = args
     name = os.path.basename(path)
@@ -23,7 +51,7 @@ def fetch(args):
     if os.path.exists(done):
         return 0
     tmp = f'{out}/.{name}'
-    urllib.request.urlretrieve(f'{REPO}/resolve/main/{path}', tmp)
+    download(f'{REPO}/resolve/main/{path}', tmp)
     n = 0
     for batch in pq.ParquetFile(tmp).iter_batches(batch_size=256, columns=['image', 'image_id']):
         for image, image_id in zip(batch.column('image').to_pylist(), batch.column('image_id').to_pylist()):
