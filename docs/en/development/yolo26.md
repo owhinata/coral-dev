@@ -225,6 +225,10 @@ These are `benchmark_model` averages. Processing one image with `yolo26.py` (Pyt
 
 The tensors between the segments stay uint8 instead of going through float ([`Segment`](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/yolo26.py#L89)). Only where the output of one segment and the input of the next have different scales, a 256-entry table converts between them. The class probabilities are also compared with the threshold as uint8, and only the positions that pass are converted to float. An implementation that converted every tensor to float and back took about 34 ms per image.
 
+## Use in edgetpuvision
+
+To detect objects in the camera image with YOLO26n and show them on the display or in a browser, see [edgetpuvision](edgetpuvision.md#yolo26).
+
 ## Limitations
 
 - Only the 320×320 input size has been verified.

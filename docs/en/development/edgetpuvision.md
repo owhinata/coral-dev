@@ -29,6 +29,7 @@ The upstream source is not kept in this repository; a pinned commit is fetched a
 | [src/edgetpuvision.sh](https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/src/edgetpuvision.sh) | Launcher on the board. Sets up the camera (`media-ctl`) and the environment |
 | [src/run_app.py](https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/src/run_app.py) | Starts an app from the PyCoral venv with the system GStreamer (`gi`) and friends also importable |
 | [src/setup-board.sh](https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/src/setup-board.sh) | Installs the required packages on the board |
+| [src/yolo26_detect.py](https://github.com/owhinata/coral-dev/blob/b7368d508a8954a01f90a8f99d9f20c667a5b757/apps/edgetpuvision/src/yolo26_detect.py) | `yolo26` / `yolo26_server`: detection with YOLO26n (the [YOLO26n app](yolo26.md)) |
 
 ## Prerequisites
 
@@ -76,7 +77,30 @@ scripts/run.sh 'ETV_DURATION=10 bash ~/work/edgetpuvision/edgetpuvision.sh detec
 cd build/edgetpuvision && ctest
 ```
 
-Runs detection without a display for 10 seconds and checks that inference took place.
+Runs detection without a display for 10 seconds and checks that inference took place. `edgetpuvision-yolo26` checks the same with YOLO26n (deploy the YOLO26n app first).
+
+## Detection with YOLO26n {#yolo26}
+
+Detects with the models built by the [YOLO26n app](yolo26.md) instead of SSD MobileNet V2. The apps are `yolo26` (HDMI) and `yolo26_server` (browser).
+
+```bash
+cmake --build build/yolo26 --target deploy                     # first the YOLO26n models and runtime
+cmake --build build/edgetpuvision --target deploy
+cmake --build build/edgetpuvision --target run-yolo26          # full screen on HDMI (Ctrl-C to stop)
+cmake --build build/edgetpuvision --target run-yolo26-server   # stream to a browser (Ctrl-C to stop)
+```
+
+- The models and the runtime (`yolo26.py`) are the ones the YOLO26n app put in `~/work/yolo26/`. Because of their license (AGPL-3.0) this app does not deploy any model. The `YOLO26_DIR` environment variable changes the location.
+- The QAT model (`yolo26n_320_qat`) is used if it exists, `yolo26n_320` otherwise. A prefix can also be given, e.g. `--model ~/work/yolo26/yolo26n_320`.
+- `--threshold` defaults to 0.25. The labels are built in, so `--labels` is not needed.
+- Drawing uses the same overlay as for SSD ([`render_gen`](https://github.com/owhinata/coral-dev/blob/b7368d508a8954a01f90a8f99d9f20c667a5b757/apps/edgetpuvision/src/yolo26_detect.py#L22)).
+
+| App | Measured (1280x960) |
+|---|---|
+| `yolo26` (no display, `--displaymode none`) | inference 30 fps |
+| `yolo26_server` | inference about 26 fps, CPU about 310 % (`detect_server` under the same conditions: 30 fps, about 190 %) |
+
+One frame takes about 20 ms, which keeps up with the camera's 30 fps. When streaming, the x264 encoder competes for the CPU and inference drops below 30 fps. Showing on HDMI (`yolo26`, `--displaymode fullscreen`) has not been verified: HDMI was disconnected at the time.
 
 ## Changes from upstream
 

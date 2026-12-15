@@ -225,6 +225,10 @@ Coral Dev Board（Debian 13、カーネル 7.3、LiteRT 2.4.2）、入力 320×3
 
 区間の間のテンソルは、float に戻さず uint8 のまま受け渡します（[`Segment`](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/yolo26.py#L89)）。前の区間の出力と次の区間の入力でスケールが違う場合だけ、256 要素の表で変換します。クラスの確率も uint8 のまましきい値と比べ、通過した位置だけを float にします。すべてのテンソルを float に戻して量子化し直す実装では 1 枚約 34 ms でした。
 
+## edgetpuvision で使う
+
+カメラの映像を YOLO26n で検出して画面やブラウザに表示する方法は、[edgetpuvision](edgetpuvision.md#yolo26) を参照してください。
+
 ## 制限
 
 - 動作を確認した入力サイズは 320×320 だけです。
