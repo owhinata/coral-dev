@@ -2,7 +2,7 @@
 
 [Ultralytics YOLO26](https://docs.ultralytics.com/models/yolo26/) の最小モデル YOLO26n を Edge TPU で動かすためのアプリです。学習済みモデルを PC 上で 3 つの int8 TFLite モデルに分割して変換し、Edge TPU 用にコンパイルしてボードへ転送します。
 
-YOLO26n には Edge TPU で実行できない注意機構（attention）が 2 か所あります。このアプリは、モデルをその 2 か所で切り、畳み込みだけの 3 区間を Edge TPU で、注意機構をボードの CPU で実行します。入力 320×320 で、Edge TPU の推論は 3 区間の合計 13.1 ms、Python での前後の処理を含めて 1 枚約 35 ms です（[測定結果](#results)）。
+YOLO26n には Edge TPU で実行できない注意機構（attention）が 2 か所あります。このアプリは、モデルをその 2 か所で切り、畳み込みだけの 3 区間を Edge TPU で、注意機構をボードの CPU で実行します。入力 320×320 で、Edge TPU の推論は 3 区間の合計 13.1 ms、Python での前後の処理を含めて 1 枚約 20 ms です（[測定結果](#results)）。
 
 !!! warning "ライセンス"
     Ultralytics のコードと学習済みの重みは AGPL-3.0 です。変換したモデルにも同じライセンスが及ぶため、このリポジトリには変換済みのモデルを入れていません。モデルはビルドディレクトリの中にだけ作られます。
@@ -11,18 +11,18 @@ YOLO26n には Edge TPU で実行できない注意機構（attention）が 2 �
 
 | ファイル | 内容 |
 |---|---|
-| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/CMakeLists.txt) | 環境作成、データ取得、変換、コンパイル、デプロイ、ctest |
-| [requirements.txt](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/requirements.txt) | PC 側の変換環境（PyTorch、Ultralytics、TensorFlow） |
-| [src/model.py](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/model.py) | モデルの 3 分割と、量子化の模擬 |
-| [src/onnx_tf.py](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/onnx_tf.py) | ONNX → TensorFlow の変換（畳み込みだけのグラフ用） |
-| [src/convert.py](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/convert.py) | 学習済みモデル → 3 つの int8 TFLite |
-| [src/prepare_data.py](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/prepare_data.py) | COCO → 校正用・評価用の配列 |
-| [src/yolo26.py](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/yolo26.py) | 実行部（3 区間 + 注意機構 + 後処理）。ボードと PC の両方で使用 |
-| [src/detect.py](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/detect.py) | ボード上で画像 1 枚から物体を検出 |
-| [src/board_eval.py](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/board_eval.py) | ボード上で評価用の画像をまとめて検出 |
-| [src/evaluate.py](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/evaluate.py) / [coco.py](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/coco.py) | mAP の測定（PC） |
-| [src/qat.py](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/qat.py) | 量子化を考慮した学習（GPU のあるマシンで実行、任意） |
-| [requirements-qat.txt](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/requirements-qat.txt) | QAT 用の学習環境 |
+| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/CMakeLists.txt) | 環境作成、データ取得、変換、コンパイル、デプロイ、ctest |
+| [requirements.txt](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/requirements.txt) | PC 側の変換環境（PyTorch、Ultralytics、TensorFlow） |
+| [src/model.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/model.py) | モデルの 3 分割と、量子化の模擬 |
+| [src/onnx_tf.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/onnx_tf.py) | ONNX → TensorFlow の変換（畳み込みだけのグラフ用） |
+| [src/convert.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/convert.py) | 学習済みモデル → 3 つの int8 TFLite |
+| [src/prepare_data.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/prepare_data.py) | COCO → 校正用・評価用の配列 |
+| [src/yolo26.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/yolo26.py) | 実行部（3 区間 + 注意機構 + 後処理）。ボードと PC の両方で使用 |
+| [src/detect.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/detect.py) | ボード上で画像 1 枚から物体を検出 |
+| [src/board_eval.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/board_eval.py) | ボード上で評価用の画像をまとめて検出 |
+| [src/evaluate.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/evaluate.py) / [coco.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/coco.py) | mAP の測定（PC） |
+| [src/qat.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/qat.py) | 量子化を考慮した学習（GPU のあるマシンで実行、任意） |
+| [requirements-qat.txt](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/requirements-qat.txt) | QAT 用の学習環境 |
 
 ## 前提条件
 
@@ -56,14 +56,14 @@ cmake --build build/yolo26 --target run       # サンプル画像を Edge TPU �
 cd build/yolo26 && ctest -V                   # Edge TPU と CPU で検出
 ```
 
-`run` の出力例です。1 回目は重みを Edge TPU に書き込むぶん遅くなります。括弧内は内訳（区間 A、注意機構、区間 B、区間 C）です。
+`run` の出力例です。1 回目は重みを Edge TPU に書き込むぶん遅くなります。括弧内は内訳（区間 A、注意機構、区間 B、区間 C、後処理）です。
 
 ```
-48.0 ms  (a 13.0, attention 5.3, b 15.7, c 3.0)
-35.3 ms  (a 8.5, attention 4.2, b 12.1, c 2.1)
-33.8 ms  (a 8.2, attention 4.2, b 11.5, c 2.0)
-33.4 ms  (a 8.3, attention 4.1, b 11.1, c 2.1)
-33.6 ms  (a 8.2, attention 4.2, b 11.1, c 2.1)
+30.8 ms  (a 10.3, attention 5.5, b 10.6, c 3.0, decode 1.3)
+20.3 ms  (a 6.1, attention 4.4, b 6.9, c 1.8, decode 1.1)
+20.5 ms  (a 6.3, attention 4.4, b 6.9, c 1.8, decode 1.1)
+20.4 ms  (a 6.2, attention 4.4, b 6.8, c 1.8, decode 1.1)
+20.4 ms  (a 6.2, attention 4.4, b 6.8, c 1.8, decode 1.1)
 person: 0.97 [14, 15, 505, 600]
 tie: 0.50 [217, 410, 301, 539]
 ```
@@ -75,7 +75,7 @@ cd ~/work/yolo26
 ~/.litert/bin/python detect.py --model yolo26n_320 --input <画像> --output result.jpg
 ```
 
-自分のプログラムから使う場合は [`Detector`](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/yolo26.py#L131) を使います。
+自分のプログラムから使う場合は [`Detector`](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/yolo26.py#L146) を使います。
 
 ```python
 from PIL import Image
@@ -102,7 +102,7 @@ cmake --build build/yolo26 --target evaluate-board
 
 YOLO26n は、ストライド 32（入力 320 なら 10×10）の特徴マップに対して自己注意を 2 回（10 層目と 22 層目）使います。自己注意は行列積と softmax を使い、Edge TPU では実行できません。モデル全体をそのままコンパイルすると、コンパイラが内部エラーで止まります。
 
-学習なしで注意機構を取り除くと、float の mAP が 29.6 → 18.6 に落ちます。そこで、注意機構は残したまま、その前後でモデルを切ります（[`QSplit`](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/model.py#L149)）。
+学習なしで注意機構を取り除くと、float の mAP が 29.6 → 18.6 に落ちます。そこで、注意機構は残したまま、その前後でモデルを切ります（[`QSplit`](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/model.py#L149)）。
 
 ```
 区間 A（Edge TPU）: 画像 → f4, f6, a10, b10, qkv10, pev10
@@ -112,39 +112,39 @@ YOLO26n は、ストライド 32（入力 320 なら 10×10）の特徴マップ
 区間 C（Edge TPU）: cc22, bn22, s22 → box32, cls32
 ```
 
-- `qkv` は各位置の query、key、value、`pev` は位置の項です。CPU で計算するのは `value × softmax(query・key) + pev` だけで（[`attention`](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/yolo26.py#L73)）、その前後の畳み込みはすべて Edge TPU 側に入れています。対象は 100 位置 × 2 ヘッドなので、ボードの CPU で 1 回約 2 ms です。
+- `qkv` は各位置の query、key、value、`pev` は位置の項です。CPU で計算するのは `value × softmax(query・key) + pev` だけで（[`attention`](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/yolo26.py#L74)）、その前後の畳み込みはすべて Edge TPU 側に入れています。対象は 100 位置 × 2 ヘッドで、ボードの CPU で 1 回約 2 ms です。
 - `box*` / `cls*` は、ストライド 8、16、32 のヘッドの出力（枠の 4 辺までの距離と、80 クラスの確率）です。
 - 3 つのモデルは一度にコンパイルします（co-compilation）。重みは合計 2.85 MiB で、Edge TPU の SRAM に同時に載るので、区間を切り替えても重みの再転送は起きません。
 
 ### 2. テンソルの切り出しを畳み込みに置き換える
 
-元のモデルは、畳み込みの出力をチャネル方向に 2 つに切り分ける処理（`chunk` / `split`）を多用します。TFLite では `STRIDED_SLICE` や `SPLIT` になり、Edge TPU への割り当てを妨げます。このアプリは、切り分ける前の畳み込みを「前半のチャネルだけを出す畳み込み」と「後半だけを出す畳み込み」の 2 つに分けています（[`part`](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/model.py#L112)）。計算結果は変わりません。
+元のモデルは、畳み込みの出力をチャネル方向に 2 つに切り分ける処理（`chunk` / `split`）を多用します。TFLite では `STRIDED_SLICE` や `SPLIT` になり、Edge TPU への割り当てを妨げます。このアプリは、切り分ける前の畳み込みを「前半のチャネルだけを出す畳み込み」と「後半だけを出す畳み込み」の 2 つに分けています（[`part`](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/model.py#L112)）。計算結果は変わりません。
 
 ### 3. ONNX から TensorFlow へ自前で変換する
 
-[onnx2tf](https://github.com/PINTO0309/onnx2tf) で変換すると、連結（concat）の前後に `TRANSPOSE` が入り、Edge TPU コンパイラ 14.1 はそこから先を CPU に回してしまいます。区間に出てくる演算は 9 種類だけなので、すべてのテンソルを最初から NHWC で組み立てる小さな変換器を用意しました（[onnx_tf.py](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/onnx_tf.py)）。`TRANSPOSE` は 1 つも入りません。
+[onnx2tf](https://github.com/PINTO0309/onnx2tf) で変換すると、連結（concat）の前後に `TRANSPOSE` が入り、Edge TPU コンパイラ 14.1 はそこから先を CPU に回してしまいます。区間に出てくる演算は 9 種類だけなので、すべてのテンソルを最初から NHWC で組み立てる小さな変換器を用意しました（[onnx_tf.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/onnx_tf.py)）。`TRANSPOSE` は 1 つも入りません。
 
 アップサンプリングには `tf.compat.v1.image.resize_nearest_neighbor` を使います。`tf.image.resize` が出す `RESIZE_NEAREST_NEIGHBOR` は演算のバージョンが新しく、コンパイラに拒否されるためです。
 
 ### 4. 重みをテンソル単位で量子化する {#per-tensor}
 
-TFLite コンバーターの既定では、畳み込みの重みは出力チャネルごとに別のスケールで量子化されます。この形式でもコンパイルは通りますが、Edge TPU での計算結果が CPU と大きくずれ（クラスの出力で最大 187 段階）、存在しない物体が検出されました。重みをテンソルごとに 1 つのスケールで量子化すると（[convert.py](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/convert.py#L56)）、調べた区間で Edge TPU と CPU の出力が完全に一致しました。
+TFLite コンバーターの既定では、畳み込みの重みは出力チャネルごとに別のスケールで量子化されます。この形式でもコンパイルは通りますが、Edge TPU での計算結果が CPU と大きくずれ（クラスの出力で最大 187 段階）、存在しない物体が検出されました。重みをテンソルごとに 1 つのスケールで量子化すると（[convert.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/convert.py#L56)）、調べた区間で Edge TPU と CPU の出力が完全に一致しました。
 
 代わりに精度が約 2 ポイント下がります（PC での mAP が 27.7 → 25.5）。この差の一部は [QAT](#qat) で取り戻せます。
 
 ### 5. 後処理
 
-YOLO26 のヘッドは、1 つの物体に 1 つの枠だけを出すように学習されています。NMS は不要で、確率の高い順に枠を取り出すだけです（[`decode`](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/yolo26.py#L49)）。
+YOLO26 のヘッドは、1 つの物体に 1 つの枠だけを出すように学習されています。NMS は不要で、確率の高い順に枠を取り出すだけです（[`Detector.detect`](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/yolo26.py#L182)）。
 
-Edge TPU コンパイラは、モデルの入出力の順番を入れ替え、名前も消してしまいます。そこで `convert.py` が、各テンソルの形状・スケール・ゼロ点を JSON に記録し、実行時にはその 3 つの値でテンソルを探します（[`Segment.find`](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/yolo26.py#L104)）。
+Edge TPU コンパイラは、モデルの入出力の順番を入れ替え、名前も消してしまいます。そこで `convert.py` が、各テンソルの形状・スケール・ゼロ点を JSON に記録し、実行時にはその 3 つの値でテンソルを探します（[`Segment.find`](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/yolo26.py#L112)）。
 
 量子化後の演算は `CONV_2D`、`DEPTHWISE_CONV_2D`、`LOGISTIC`、`MUL`、`ADD`、`CONCATENATION`、`MAX_POOL_2D`、`RESIZE_NEAREST_NEIGHBOR`、`PAD`、`QUANTIZE` で、3 区間の 386 個すべてが Edge TPU に割り当てられます。
 
 ## 量子化を考慮した学習（QAT） {#qat}
 
-[qat.py](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/qat.py) は、量子化で失われる精度を取り戻すための微調整です。任意の手順で、GPU のあるマシンで実行します。
+[qat.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/qat.py) は、量子化で失われる精度を取り戻すための微調整です。任意の手順で、GPU のあるマシンで実行します。
 
-- **量子化の模擬**: 順伝播の中で、TFLite コンバーターと同じ量子化（重みはテンソルごとの対称 int8、活性化はテンソルごとに min/max の範囲で 8 ビット、sigmoid の出力は 1/256 刻み）をかけます（[`QC`](https://github.com/owhinata/coral-dev/blob/a7fec65d60548ae00760038167c54b23f90ff8ce/apps/yolo26/src/model.py#L88)）。逆伝播は量子化を素通しします。学習前の模擬 int8 の mAP は 29.1 で、実際の int8 モデルの 29.4（同じ 500 枚）と近い値です。
+- **量子化の模擬**: 順伝播の中で、TFLite コンバーターと同じ量子化（重みはテンソルごとの対称 int8、活性化はテンソルごとに min/max の範囲で 8 ビット、sigmoid の出力は 1/256 刻み）をかけます（[`QC`](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/model.py#L88)）。逆伝播は量子化を素通しします。学習前の模擬 int8 の mAP は 29.1 で、実際の int8 モデルの 29.4（同じ 500 枚）と近い値です。
 - **蒸留**: 元の float モデルのヘッドの出力（枠とクラスのスコア）を真似るように学習します。ラベルが要らないので、学習画像には COCO train2017（約 11.7 万枚）をアノテーションなしで使います。
 - **出力**: 普通の float の重みです。量子化そのものは、学習なしの場合と同じく `convert.py` が行います。
 
@@ -204,8 +204,8 @@ Coral Dev Board（Debian 13、カーネル 7.3、LiteRT 2.4.2）、入力 320×3
 | モデル | 全 4952 枚（PC） | 先頭 500 枚（PC） | 先頭 500 枚（Edge TPU） |
 |---|---|---|---|
 | YOLO26n（float、元のモデル） | 29.57 | 32.79 | — |
-| YOLO26n（int8、学習なし） | 25.45 | 29.36 | 29.27 |
-| YOLO26n（int8、QAT） | 27.15 | 30.33 | 30.40 |
+| YOLO26n（int8、学習なし） | 25.45 | 29.36 | 29.29 |
+| YOLO26n（int8、QAT） | 27.15 | 30.33 | 30.39 |
 
 - Ultralytics が公表している YOLO26n の mAP は入力 640×640 での値です。320×320 では元の float モデルでも 29.6 になります。
 - 3 つに分割した float モデルの出力は、元のモデルと一致します（mAP も同じ 29.57）。精度の低下はすべて量子化によるものです。
@@ -221,7 +221,9 @@ Coral Dev Board（Debian 13、カーネル 7.3、LiteRT 2.4.2）、入力 320×3
 | 区間 C | 0.84 | 1.76 |
 | 3 区間の合計 | 13.1 | 45.6 |
 
-上は `benchmark_model` の平均です。`yolo26.py`（Python）で 1 枚を処理すると、Edge TPU で約 35 ms かかります。内訳は、区間 A が約 8.5 ms、注意機構（2 回）が 4.2 ms、区間 B が約 11.5 ms、区間 C が 2.1 ms、残りが後処理です。区間の時間が `benchmark_model` より長いのは、区間の間で受け渡すテンソルの量子化と逆量子化を numpy で行っているためです。
+上は `benchmark_model` の平均です。`yolo26.py`（Python）で 1 枚を処理すると、Edge TPU で約 20 ms かかります。内訳は、区間 A が 6.2 ms、注意機構（2 回）が 4.4 ms、区間 B が 6.8 ms、区間 C が 1.8 ms、後処理が 1.1 ms です。同じ int8 モデルを CPU で実行すると約 74 ms です。
+
+区間の間のテンソルは、float に戻さず uint8 のまま受け渡します（[`Segment`](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/yolo26.py#L89)）。前の区間の出力と次の区間の入力でスケールが違う場合だけ、256 要素の表で変換します。クラスの確率も uint8 のまましきい値と比べ、通過した位置だけを float にします。すべてのテンソルを float に戻して量子化し直す実装では 1 枚約 34 ms でした。
 
 ## 制限
 
