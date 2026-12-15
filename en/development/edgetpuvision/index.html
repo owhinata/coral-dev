@@ -855,6 +855,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#yolo26" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Detection with YOLO26n
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#changes-from-upstream" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -900,6 +911,34 @@
     
   
     MobileNetV4 Conv-S
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../yolo26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    YOLO26n
   
 
     
@@ -1207,6 +1246,10 @@
 <td><a href="https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/src/setup-board.sh">src/setup-board.sh</a></td>
 <td>Installs the required packages on the board</td>
 </tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/b7368d508a8954a01f90a8f99d9f20c667a5b757/apps/edgetpuvision/src/yolo26_detect.py">src/yolo26_detect.py</a></td>
+<td><code>yolo26</code> / <code>yolo26_server</code>: detection with YOLO26n (the <a href="../yolo26/">YOLO26n app</a>)</td>
+</tr>
 </tbody>
 </table>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
@@ -1270,7 +1313,39 @@
 <h2 id="test">Test<a class="headerlink" href="#test" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">cd</span><span class="w"> </span>build/edgetpuvision<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest
 </code></pre></div>
-<p>Runs detection without a display for 10 seconds and checks that inference took place.</p>
+<p>Runs detection without a display for 10 seconds and checks that inference took place. <code>edgetpuvision-yolo26</code> checks the same with YOLO26n (deploy the YOLO26n app first).</p>
+<h2 id="yolo26">Detection with YOLO26n<a class="headerlink" href="#yolo26" title="Permanent link">&para;</a></h2>
+<p>Detects with the models built by the <a href="../yolo26/">YOLO26n app</a> instead of SSD MobileNet V2. The apps are <code>yolo26</code> (HDMI) and <code>yolo26_server</code> (browser).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">                     </span><span class="c1"># first the YOLO26n models and runtime</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>deploy
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>run-yolo26<span class="w">          </span><span class="c1"># full screen on HDMI (Ctrl-C to stop)</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>run-yolo26-server<span class="w">   </span><span class="c1"># stream to a browser (Ctrl-C to stop)</span>
+</code></pre></div>
+<ul>
+<li>The models and the runtime (<code>yolo26.py</code>) are the ones the YOLO26n app put in <code>~/work/yolo26/</code>. Because of their license (AGPL-3.0) this app does not deploy any model. The <code>YOLO26_DIR</code> environment variable changes the location.</li>
+<li>The QAT model (<code>yolo26n_320_qat</code>) is used if it exists, <code>yolo26n_320</code> otherwise. A prefix can also be given, e.g. <code>--model ~/work/yolo26/yolo26n_320</code>.</li>
+<li><code>--threshold</code> defaults to 0.25. The labels are built in, so <code>--labels</code> is not needed.</li>
+<li>Drawing uses the same overlay as for SSD (<a href="https://github.com/owhinata/coral-dev/blob/b7368d508a8954a01f90a8f99d9f20c667a5b757/apps/edgetpuvision/src/yolo26_detect.py#L22"><code>render_gen</code></a>).</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>App</th>
+<th>Measured (1280x960)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>yolo26</code> (no display, <code>--displaymode none</code>)</td>
+<td>inference 30 fps</td>
+</tr>
+<tr>
+<td><code>yolo26_server</code></td>
+<td>inference about 26 fps, CPU about 310 % (<code>detect_server</code> under the same conditions: 30 fps, about 190 %)</td>
+</tr>
+</tbody>
+</table>
+<p>One frame takes about 20 ms, which keeps up with the camera's 30 fps. When streaming, the x264 encoder competes for the CPU and inference drops below 30 fps. Showing on HDMI (<code>yolo26</code>, <code>--displaymode fullscreen</code>) has not been verified: HDMI was disconnected at the time.</p>
 <h2 id="changes-from-upstream">Changes from upstream<a class="headerlink" href="#changes-from-upstream" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
