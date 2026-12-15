@@ -67,6 +67,7 @@ nav:
       - technical/linux_mainline_port.md
       - technical/debian13_migration.md
       - technical/litert_pycoral.md
+      - technical/edgetpu_software_stack.md
       - technical/edgetpuvision.md
 
 markdown_extensions:
