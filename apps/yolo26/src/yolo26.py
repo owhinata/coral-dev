@@ -1,0 +1,163 @@
+"""YOLO26n as three int8 TFLite segments with the attention computed on the CPU in between.
+
+Runtime for the board and the PC. Needs only numpy, pillow and a TFLite interpreter
+(PyCoral for the Edge TPU, ai-edge-litert for the CPU).
+"""
+import json
+import os
+import time
+
+import numpy as np
+
+STRIDES = (8, 16, 32)
+
+LABELS = (
+    'person', 'bicycle', 'car', 'motorcycle', 'airplane', 'bus', 'train', 'truck', 'boat', 'traffic light',
+    'fire hydrant', 'stop sign', 'parking meter', 'bench', 'bird', 'cat', 'dog', 'horse', 'sheep', 'cow',
+    'elephant', 'bear', 'zebra', 'giraffe', 'backpack', 'umbrella', 'handbag', 'tie', 'suitcase', 'frisbee',
+    'skis', 'snowboard', 'sports ball', 'kite', 'baseball bat', 'baseball glove', 'skateboard', 'surfboard',
+    'tennis racket', 'bottle', 'wine glass', 'cup', 'fork', 'knife', 'spoon', 'bowl', 'banana', 'apple',
+    'sandwich', 'orange', 'broccoli', 'carrot', 'hot dog', 'pizza', 'donut', 'cake', 'chair', 'couch',
+    'potted plant', 'bed', 'dining table', 'toilet', 'tv', 'laptop', 'mouse', 'remote', 'keyboard', 'cell phone',
+    'microwave', 'oven', 'toaster', 'sink', 'refrigerator', 'book', 'clock', 'vase', 'scissors', 'teddy bear',
+    'hair drier', 'toothbrush')
+
+
+def letterbox(im, size):
+    """PIL image -> uint8 (size, size, 3) padded with grey, plus the scale and padding to map boxes back."""
+    from PIL import Image
+    w, h = im.size
+    r = min(size / w, size / h)
+    nw, nh = round(w * r), round(h * r)
+    px, py = (size - nw) // 2, (size - nh) // 2
+    out = np.full((size, size, 3), 114, np.uint8)
+    out[py:py + nh, px:px + nw] = np.asarray(im.convert('RGB').resize((nw, nh), Image.BILINEAR))
+    return out, r, px, py
+
+
+def anchors(size):
+    """Cell centres (N, 2) in cells and the stride of each cell (N, 1), in the order of the head outputs."""
+    pts, strides = [], []
+    for s in STRIDES:
+        n = size // s
+        y, x = np.meshgrid(np.arange(n) + 0.5, np.arange(n) + 0.5, indexing='ij')
+        pts.append(np.stack([x.ravel(), y.ravel()], 1))
+        strides.append(np.full((n * n, 1), s))
+    return np.concatenate(pts).astype(np.float32), np.concatenate(strides).astype(np.float32)
+
+
+def decode(box, prob, size, conf=0.25, max_det=300):
+    """Head outputs -> detections.
+
+    box (N, 4): distances from the cell centre to the left, top, right and bottom edge, in cells.
+    prob (N, 80): class probabilities.
+    Returns (K, 6): x1 y1 x2 y2 score class in pixels of the model input, best first. The head is
+    trained to give one box per object, so there is no NMS.
+    """
+    pts, strides = anchors(size)
+    flat = prob.ravel()
+    k = min(max_det, flat.size)
+    idx = np.argpartition(-flat, k - 1)[:k]
+    idx = idx[np.argsort(-flat[idx])]
+    idx = idx[flat[idx] >= conf]
+    ai, ci = idx // prob.shape[1], idx % prob.shape[1]
+    return np.concatenate([(pts[ai] - box[ai, :2]) * strides[ai], (pts[ai] + box[ai, 2:]) * strides[ai],
+                           flat[idx, None], ci[:, None].astype(np.float32)], 1)
+
+
+def softmax(x):
+    e = np.exp(x - x.max(1, keepdims=True))
+    return e / e.sum(1, keepdims=True)
+
+
+def attention(qkv, pev, heads=2, key_dim=32):
+    """The self-attention of a PSA block: qkv (H, W, C2) and pev (H, W, C) -> (H, W, C).
+
+    qkv holds, per head, the query, key and value of every position; pev is the positional term.
+    The result goes through the block's projection conv in the next segment.
+    """
+    h, w, c = pev.shape
+    t = qkv.reshape(h * w, heads, -1)
+    out = []
+    for i in range(heads):
+        q, k, v = t[:, i, :key_dim], t[:, i, key_dim:2 * key_dim], t[:, i, 2 * key_dim:]
+        out.append(softmax((q * key_dim ** -0.5) @ k.T) @ v)
+    return np.concatenate(out, 1).reshape(h, w, c) + pev
+
+
+class Segment:
+    """One TFLite model with named float inputs and outputs (quantized and dequantized here)."""
+
+    def __init__(self, path, meta, edgetpu):
+        if edgetpu:
+            from pycoral.utils.edgetpu import make_interpreter
+            self.it = make_interpreter(path)
+        else:
+            from ai_edge_litert.interpreter import Interpreter
+            self.it = Interpreter(model_path=path, num_threads=os.cpu_count())
+        self.it.allocate_tensors()
+        ins, outs = self.it.get_input_details(), self.it.get_output_details()
+        self.inputs = {n: self.find(ins, k) for n, k in zip(meta['in_names'], meta['inputs'])}
+        self.outputs = {n: self.find(outs, k) for n, k in zip(meta['out_names'], meta['outputs'])}
+
+    @staticmethod
+    def find(details, key):
+        """The tensor with this shape, scale and zero point.
+
+        The Edge TPU compiler reorders inputs and outputs and drops their names, so convert.py
+        records these three values for every tensor and checks that they are unique.
+        """
+        shape, scale, zero = key
+        m = [d for d in details if list(d['shape']) == shape and d['quantization'][1] == zero
+             and abs(d['quantization'][0] - scale) < 1e-9 * max(1, scale)]
+        assert len(m) == 1, (key, len(m))
+        return m[0]
+
+    def run(self, **x):
+        for name, v in x.items():
+            d = self.inputs[name]
+            if v.dtype != np.uint8:
+                scale, zero = d['quantization']
+                v = np.clip(np.rint(v / scale) + zero, 0, 255).astype(np.uint8)
+            self.it.set_tensor(d['index'], v[None])
+        self.it.invoke()
+        r = {}
+        for name, d in self.outputs.items():
+            scale, zero = d['quantization']
+            r[name] = (self.it.get_tensor(d['index'])[0].astype(np.float32) - zero) * scale
+        return r
+
+
+class Detector:
+    """prefix names the files convert.py wrote: <prefix>.json and <prefix>_{a,b,c}[_edgetpu].tflite."""
+
+    def __init__(self, prefix, edgetpu=True):
+        with open(prefix + '.json') as f:
+            meta = json.load(f)
+        self.size = meta['size']
+        suffix = '_edgetpu.tflite' if edgetpu else '.tflite'
+        self.a, self.b, self.c = (Segment(f'{prefix}_{k}{suffix}', meta[k], edgetpu) for k in 'abc')
+        self.times = {}
+
+    def raw(self, image):
+        """uint8 (size, size, 3) -> box (N, 4) and prob (N, 80), see decode()."""
+        t0 = time.perf_counter()
+        a = self.a.run(images=image)
+        t1 = time.perf_counter()
+        s10 = attention(a['qkv10'], a['pev10'])
+        t2 = time.perf_counter()
+        b = self.b.run(f4=a['f4'], f6=a['f6'], a10=a['a10'], b10=a['b10'], s10=s10)
+        t3 = time.perf_counter()
+        s22 = attention(b['qkv22'], b['pev22'])
+        t4 = time.perf_counter()
+        c = self.c.run(cc22=b['cc22'], bn22=b['bn22'], s22=s22)
+        t5 = time.perf_counter()
+        self.times = dict(a=t1 - t0, attention=t2 - t1 + t4 - t3, b=t3 - t2, c=t5 - t4)
+        o = {**b, **c}
+        return (np.concatenate([o[f'box{s}'].reshape(-1, 4) for s in STRIDES]),
+                np.concatenate([o[f'cls{s}'].reshape(-1, 80) for s in STRIDES]))
+
+    def detect(self, image, conf=0.25, max_det=300):
+        """uint8 (size, size, 3) -> (K, 6) x1 y1 x2 y2 score class, see decode()."""
+        box, prob = self.raw(image)
+        return decode(box, prob, self.size, conf, max_det)

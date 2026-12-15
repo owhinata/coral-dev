@@ -1,0 +1,13 @@
+# PC-side conversion environment (CPU only). Versions are the ones the conversion was verified with.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+torchvision==0.29.2+cpu
+ultralytics==8.4.239
+onnx==1.20.1
+onnxsim==0.6.5
+onnxruntime==1.26.0   # used by onnxsim, which otherwise installs it at run time
+tensorflow==2.22.0
+ai-edge-litert==2.1.2
+pycocotools==2.0.11
+pyarrow
+pillow
