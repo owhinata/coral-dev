@@ -29,6 +29,7 @@ i.MX 8M Quad にはハードウェアの H.264 エンコーダがないので、
 | [src/edgetpuvision.sh](https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/src/edgetpuvision.sh) | ボード側の起動スクリプト。カメラの設定（`media-ctl`）と環境変数の設定を行う |
 | [src/run_app.py](https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/src/run_app.py) | PyCoral の venv から、システムの GStreamer（`gi`）なども使えるようにして起動する |
 | [src/setup-board.sh](https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/src/setup-board.sh) | 必要なパッケージをボードに入れる |
+| [src/yolo26_detect.py](https://github.com/owhinata/coral-dev/blob/b7368d508a8954a01f90a8f99d9f20c667a5b757/apps/edgetpuvision/src/yolo26_detect.py) | YOLO26n（[YOLO26n のアプリ](yolo26.md)）で検出する `yolo26` / `yolo26_server` |
 
 ## 前提条件
 
@@ -76,7 +77,30 @@ scripts/run.sh 'ETV_DURATION=10 bash ~/work/edgetpuvision/edgetpuvision.sh detec
 cd build/edgetpuvision && ctest
 ```
 
-表示なしで 10 秒間検出を動かし、推論が行われたことを確認します。
+表示なしで 10 秒間検出を動かし、推論が行われたことを確認します。`edgetpuvision-yolo26` は YOLO26n で同じことを確認します（先に YOLO26n のアプリをデプロイしておく）。
+
+## YOLO26n で検出する {#yolo26}
+
+SSD MobileNet V2 の代わりに、[YOLO26n のアプリ](yolo26.md)が作ったモデルで検出します。アプリ名は `yolo26`（HDMI）と `yolo26_server`（ブラウザ）です。
+
+```bash
+cmake --build build/yolo26 --target deploy                     # 先に YOLO26n のモデルと実行部をボードへ
+cmake --build build/edgetpuvision --target deploy
+cmake --build build/edgetpuvision --target run-yolo26          # HDMI に全画面表示（Ctrl-C で停止）
+scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh yolo26_server'   # ブラウザに配信
+```
+
+- モデルと実行部（`yolo26.py`）は YOLO26n のアプリが `~/work/yolo26/` に置いたものを使います。ライセンス（AGPL-3.0）の都合で、このアプリからはモデルを転送しません。場所は環境変数 `YOLO26_DIR` で変えられます。
+- QAT 版（`yolo26n_320_qat`）があればそれを、なければ `yolo26n_320` を使います。`--model ~/work/yolo26/yolo26n_320` のように接頭辞で指定することもできます。
+- `--threshold` の既定は 0.25 です。ラベルはモデルに合わせて内蔵しているので、`--labels` は要りません。
+- 描画は SSD と同じオーバーレイを使います（[`render_gen`](https://github.com/owhinata/coral-dev/blob/b7368d508a8954a01f90a8f99d9f20c667a5b757/apps/edgetpuvision/src/yolo26_detect.py#L22)）。
+
+| アプリ | 実測（1280x960） |
+|---|---|
+| `yolo26`（表示なし、`--displaymode none`） | 推論 30 fps |
+| `yolo26_server` | 推論 約 26 fps、CPU 約 310 %（同じ条件で `detect_server` は 30 fps、約 190 %） |
+
+1 枚の処理は約 20 ms で、カメラの 30 fps に間に合います。配信では x264 のエンコードと CPU を取り合うので、推論が 30 fps を下回ります。HDMI への表示（`yolo26`、`--displaymode fullscreen`）は、HDMI を外した状態だったため未確認です。
 
 ## 上流からの変更点
 
