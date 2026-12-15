@@ -2,7 +2,7 @@
 
 An app for running YOLO26n, the smallest model of [Ultralytics YOLO26](https://docs.ultralytics.com/models/yolo26/), on the Edge TPU. It splits the pretrained model into three int8 TFLite models on the PC, compiles them for the Edge TPU and deploys them to the board.
 
-YOLO26n has two attention blocks that the Edge TPU cannot run. This app cuts the model at both: the three conv-only segments run on the Edge TPU and the attention runs on the board's CPU. At 320×320 input, the Edge TPU inference takes 13.1 ms for the three segments together, and about 20 ms per image including the Python code around it ([Results](#results)).
+YOLO26n has two attention blocks that the Edge TPU cannot run. This app cuts the model at both: the three conv-only segments run on the Edge TPU and the attention runs on the board's CPU through LiteRT. At 320×320 input, the Edge TPU inference takes 13.1 ms for the three segments together, and about 17 ms per image including the Python code around it ([Results](#results)).
 
 !!! warning "License"
     The Ultralytics code and pretrained weights are AGPL-3.0. The same license applies to models converted from them, so this repository contains no converted models. They are only created in the build directory.
@@ -16,8 +16,9 @@ YOLO26n has two attention blocks that the Edge TPU cannot run. This app cuts the
 | [src/model.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/model.py) | The three-way split and the simulated quantization |
 | [src/onnx_tf.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/onnx_tf.py) | ONNX → TensorFlow translation (for conv-only graphs) |
 | [src/convert.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/convert.py) | Pretrained model → three int8 TFLite models |
+| [src/convert_attention.py](https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/convert_attention.py) | The two attentions → float TFLite models for the CPU |
 | [src/prepare_data.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/prepare_data.py) | COCO → calibration and evaluation arrays |
-| [src/yolo26.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/yolo26.py) | Runtime (three segments + attention + post-processing), used on the board and the PC |
+| [src/yolo26.py](https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py) | Runtime (three segments + attention + post-processing), used on the board and the PC |
 | [src/detect.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/detect.py) | Detect objects in one image on the board |
 | [src/board_eval.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/board_eval.py) | Run the detector over the evaluation images on the board |
 | [src/evaluate.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/evaluate.py) / [coco.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/coco.py) | mAP measurement (PC) |
@@ -44,6 +45,7 @@ This creates the following files in `build/yolo26/`.
 
 - `yolo26n_320_a.tflite`, `_b.tflite`, `_c.tflite` — int8 models (for the CPU)
 - `yolo26n_320_a_edgetpu.tflite`, `_b_edgetpu.tflite`, `_c_edgetpu.tflite` — for the Edge TPU
+- `yolo26n_320_s10.tflite`, `_s22.tflite` — float models of the two attentions (for the CPU)
 - `yolo26n_320.json` — the input and output tensors of each segment
 
 The input size can be changed with `cmake -DSIZE=<value>` (a multiple of 32). Only the default, 320, has been verified.
@@ -59,11 +61,11 @@ cd build/yolo26 && ctest -V                   # detect on the Edge TPU and on th
 Example output of `run`. The first inference is slower because the weights are written to the Edge TPU. The values in parentheses are the parts (segment A, attention, segment B, segment C, post-processing).
 
 ```
-30.8 ms  (a 10.3, attention 5.5, b 10.6, c 3.0, decode 1.3)
-20.3 ms  (a 6.1, attention 4.4, b 6.9, c 1.8, decode 1.1)
-20.5 ms  (a 6.3, attention 4.4, b 6.9, c 1.8, decode 1.1)
-20.4 ms  (a 6.2, attention 4.4, b 6.8, c 1.8, decode 1.1)
-20.4 ms  (a 6.2, attention 4.4, b 6.8, c 1.8, decode 1.1)
+27.2 ms  (a 10.2, attention 2.2, b 10.6, c 2.7, decode 1.4)
+17.0 ms  (a 6.2, attention 1.4, b 6.6, c 1.6, decode 1.2)
+17.1 ms  (a 6.3, attention 1.3, b 6.7, c 1.5, decode 1.2)
+17.0 ms  (a 6.2, attention 1.3, b 6.7, c 1.5, decode 1.2)
+17.2 ms  (a 6.2, attention 1.4, b 6.6, c 1.7, decode 1.2)
 person: 0.97 [14, 15, 505, 600]
 tie: 0.50 [217, 410, 301, 539]
 ```
@@ -75,7 +77,7 @@ cd ~/work/yolo26
 ~/.litert/bin/python detect.py --model yolo26n_320 --input <image> --output result.jpg
 ```
 
-In your own program, use [`Detector`](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/yolo26.py#L146).
+In your own program, use [`Detector`](https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py#L157).
 
 ```python
 from PIL import Image
@@ -112,7 +114,8 @@ Segment B (Edge TPU): f4, f6, a10, b10, s10 → box8, cls8, box16, cls16, cc22, 
 Segment C (Edge TPU): cc22, bn22, s22 → box32, cls32
 ```
 
-- `qkv` holds the query, key and value of every position, `pev` the positional term. The CPU computes only `value × softmax(query・key) + pev` ([`attention`](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/yolo26.py#L74)); all convolutions around it are in the Edge TPU segments. With 100 positions and 2 heads this takes about 2 ms per call on the board's CPU.
+- `qkv` holds the query, key and value of every position, `pev` the positional term. The CPU computes only `value × softmax(query・key) + pev`; all convolutions around it are in the Edge TPU segments. It covers 100 positions and 2 heads.
+- Each attention is a small float TFLite model that LiteRT runs on the CPU ([convert_attention.py](https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/convert_attention.py#L18), [`Attention`](https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py#L77)). It takes the uint8 `qkv` and `pev` of one segment and gives the uint8 `s` that the next segment takes as it is, so the conversion to float, the attention and the conversion back to uint8 are a single LiteRT call. Both attentions together take about 1.3 ms on the board's CPU.
 - `box*` / `cls*` are the head outputs for the strides 8, 16 and 32 (distances to the four box edges, and the probabilities of the 80 classes).
 - The three models are compiled in one call (co-compilation). Their weights total 2.85 MiB and fit into the Edge TPU's SRAM together, so switching between segments does not reload weights.
 
@@ -134,9 +137,9 @@ This costs about 2 points of accuracy (mAP on the PC 27.7 → 25.5). [QAT](#qat)
 
 ### 5. Post-processing
 
-The YOLO26 head is trained to give exactly one box per object. No NMS is needed; the boxes are simply taken in order of probability ([`Detector.detect`](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/yolo26.py#L182)).
+The YOLO26 head is trained to give exactly one box per object. No NMS is needed; the boxes are simply taken in order of probability ([`Detector.detect`](https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py#L199)).
 
-The Edge TPU compiler reorders a model's inputs and outputs and drops their names. `convert.py` therefore records the shape, scale and zero point of every tensor in the JSON file, and the runtime finds the tensors by those three values ([`Segment.find`](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/yolo26.py#L112)).
+The Edge TPU compiler reorders a model's inputs and outputs and drops their names. `convert.py` therefore records the shape, scale and zero point of every tensor in the JSON file, and the runtime finds the tensors by those three values ([`Segment.find`](https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py#L123)).
 
 The quantized operations are `CONV_2D`, `DEPTHWISE_CONV_2D`, `LOGISTIC`, `MUL`, `ADD`, `CONCATENATION`, `MAX_POOL_2D`, `RESIZE_NEAREST_NEIGHBOR`, `PAD` and `QUANTIZE`; all 386 of the three segments are mapped to the Edge TPU.
 
@@ -204,8 +207,8 @@ Measured on the Coral Dev Board (Debian 13, kernel 7.3, LiteRT 2.4.2) at 320×32
 | Model | All 4952 images (PC) | First 500 images (PC) | First 500 images (Edge TPU) |
 |---|---|---|---|
 | YOLO26n (float, original model) | 29.57 | 32.79 | — |
-| YOLO26n (int8, no training) | 25.45 | 29.36 | 29.29 |
-| YOLO26n (int8, QAT) | 27.15 | 30.33 | 30.39 |
+| YOLO26n (int8, no training) | 25.44 | 29.39 | 29.25 |
+| YOLO26n (int8, QAT) | 27.16 | 30.35 | 30.35 |
 
 - The mAP Ultralytics publishes for YOLO26n is for 640×640 input. At 320×320 the original float model reaches 29.6.
 - The float model split in three gives the same outputs as the original model (and the same mAP, 29.57). All of the accuracy loss comes from quantization.
@@ -221,9 +224,14 @@ Measured on the Coral Dev Board (Debian 13, kernel 7.3, LiteRT 2.4.2) at 320×32
 | Segment C | 0.84 | 1.76 |
 | Three segments together | 13.1 | 45.6 |
 
-These are `benchmark_model` averages. Processing one image with `yolo26.py` (Python) takes about 20 ms on the Edge TPU: 6.2 ms for segment A, 4.4 ms for the attention (twice), 6.8 ms for segment B, 1.8 ms for segment C and 1.1 ms for post-processing. The same int8 models on the CPU take about 74 ms.
+These are `benchmark_model` averages. Processing one image with `yolo26.py` (Python) takes about 17 ms on the Edge TPU: 6.3 ms for segment A, 1.3 ms for the attention (twice), 6.7 ms for segment B, 1.5 ms for segment C and 1.5 ms for post-processing (average over the 500 evaluation images, 17.4 ms in total). The same int8 models on the CPU take about 52 ms.
 
-The tensors between the segments stay uint8 instead of going through float ([`Segment`](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/yolo26.py#L89)). Only where the output of one segment and the input of the next have different scales, a 256-entry table converts between them. The class probabilities are also compared with the threshold as uint8, and only the positions that pass are converted to float. An implementation that converted every tensor to float and back took about 34 ms per image.
+With the attention computed in NumPy it took about 21 ms per image (4.3 ms for the attention).
+
+!!! note "CPU frequency"
+    The default `schedutil` governor switches the board's CPU between 1.0 GHz and 1.5 GHz by load. With the attention in LiteRT the CPU is idle more of the time, and it can stay at 1.0 GHz even while images are processed back to back. All the Python code is then slower, about 20 ms per image. The values above are at 1.5 GHz (`performance`).
+
+The tensors between the segments stay uint8 instead of going through float ([`Segment`](https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py#L100)). Only where the output of one segment and the input of the next have different scales, a 256-entry table converts between them. The class probabilities are also compared with the threshold as uint8, and only the positions that pass are converted to float. An implementation that converted every tensor to float and back took about 34 ms per image.
 
 ## Use in edgetpuvision
 

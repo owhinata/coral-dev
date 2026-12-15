@@ -220,7 +220,7 @@ class QSplit(nn.Module):
         return ste(g, torch.clamp(torch.round(g * 256), 0, 255) / 256) if self.aq['sppf_cat'].enabled else g
 
     def mix(self, i, qkv, pev):
-        """The attention itself (yolo26.attention on the CPU when deployed)."""
+        """The attention itself (convert_attention.py builds it as a TFLite model for the CPU)."""
         nh, kd, hd, scale = self.at[i]
         B, _, H, W = qkv.shape
         q, k, v = qkv.view(B, nh, 2 * kd + hd, H * W).split([kd, kd, hd], dim=2)

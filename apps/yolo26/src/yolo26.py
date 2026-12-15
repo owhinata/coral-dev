@@ -1,5 +1,8 @@
 """YOLO26n as three int8 TFLite segments with the attention computed on the CPU in between.
 
+The segments run on the Edge TPU (or the CPU); the two attentions run as small float TFLite models
+(convert_attention.py) on the CPU.
+
 Runtime for the board and the PC. Needs only numpy, pillow and a TFLite interpreter
 (PyCoral for the Edge TPU, ai-edge-litert for the CPU).
 """
@@ -71,19 +74,27 @@ def dequantize(t):
     return (q.astype(np.float32) - zero) * np.float32(scale)
 
 
-def attention(qkv, pev, heads=2, key_dim=32):
-    """The self-attention of a PSA block: qkv (H, W, C2) and pev (H, W, C) -> (H, W, C).
+class Attention:
+    """One attention as a float TFLite model on the CPU (convert_attention.py wrote it).
 
-    qkv holds, per head, the query, key and value of every position; pev is the positional term.
-    The result goes through the block's projection conv in the next segment.
+    Takes the quantized qkv and pev and returns the quantized input of the next segment, with the
+    scale and zero point that segment expects.
     """
-    h, w, c = pev.shape
-    t = qkv.reshape(h * w, heads, -1).transpose(1, 0, 2)                    # head, position, channel
-    q, k, v = t[:, :, :key_dim], t[:, :, key_dim:2 * key_dim], t[:, :, 2 * key_dim:]
-    x = (q * np.float32(key_dim ** -0.5)) @ k.transpose(0, 2, 1)            # head, position, position
-    np.exp(x - x.max(2, keepdims=True), out=x)
-    x /= x.sum(2, keepdims=True)
-    return (x @ v).transpose(1, 0, 2).reshape(h, w, c) + pev
+
+    def __init__(self, path, quantization):
+        from ai_edge_litert.interpreter import Interpreter
+        self.it = Interpreter(model_path=path, num_threads=os.cpu_count())
+        self.it.allocate_tensors()
+        sig = list(self.it._get_full_signature_list().values())[0]
+        self.inputs = sig['inputs']                     # name -> tensor index
+        self.output = list(sig['outputs'].values())[0]
+        self.quantization = quantization
+
+    def run(self, qkv, pev):
+        self.it.set_tensor(self.inputs['qkv'], qkv[0][None])
+        self.it.set_tensor(self.inputs['pev'], pev[0][None])
+        self.it.invoke()
+        return (self.it.get_tensor(self.output)[0], *self.quantization)
 
 
 class Segment:
@@ -144,7 +155,11 @@ class Segment:
 
 
 class Detector:
-    """prefix names the files convert.py wrote: <prefix>.json and <prefix>_{a,b,c}[_edgetpu].tflite."""
+    """prefix names the files convert.py wrote: <prefix>.json and <prefix>_{a,b,c}[_edgetpu].tflite.
+
+    The attentions run as <prefix>_s10.tflite and <prefix>_s22.tflite (convert_attention.py) on the
+    CPU.
+    """
 
     def __init__(self, prefix, edgetpu=True):
         with open(prefix + '.json') as f:
@@ -152,6 +167,8 @@ class Detector:
         self.size = meta['size']
         suffix = '_edgetpu.tflite' if edgetpu else '.tflite'
         self.a, self.b, self.c = (Segment(f'{prefix}_{k}{suffix}', meta[k], edgetpu) for k in 'abc')
+        self.s10, self.s22 = (Attention(f'{prefix}_{name}.tflite', seg.inputs[name]['quantization'])
+                              for name, seg in (('s10', self.b), ('s22', self.c)))
         pts, strides = anchors(self.size)
         n = np.cumsum([0] + [(self.size // s) ** 2 for s in STRIDES])
         self.pts = {s: pts[n[i]:n[i + 1]] for i, s in enumerate(STRIDES)}
@@ -162,11 +179,11 @@ class Detector:
         t0 = time.perf_counter()
         a = self.a.run(images=image)
         t1 = time.perf_counter()
-        s10 = attention(dequantize(a['qkv10']), dequantize(a['pev10']))
+        s10 = self.s10.run(a['qkv10'], a['pev10'])
         t2 = time.perf_counter()
         b = self.b.run(f4=a['f4'], f6=a['f6'], a10=a['a10'], b10=a['b10'], s10=s10)
         t3 = time.perf_counter()
-        s22 = attention(dequantize(b['qkv22']), dequantize(b['pev22']))
+        s22 = self.s22.run(b['qkv22'], b['pev22'])
         t4 = time.perf_counter()
         c = self.c.run(cc22=b['cc22'], bn22=b['bn22'], s22=s22)
         t5 = time.perf_counter()

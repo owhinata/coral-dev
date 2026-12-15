@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.16)
 project(yolo26 NONE)
 
 # YOLO26n for the Edge TPU: splits the Ultralytics model into three conv-only int8 TFLite models
-# on the PC (the attention between them runs on the board's CPU), compiles them for the Edge TPU
+# on the PC (the attention between them runs on the board's CPU through LiteRT), compiles them for the Edge TPU
 # and deploys them to the board.
 #
 #   cmake --build <dir>                         # venv, dataset, convert, compile
@@ -96,7 +96,7 @@ set(MODEL_FILES "")
 set(DEPLOY_MODELS "")
 
 # yolo26_add_model(<name> [convert.py arguments...]): <name>_{a,b,c}.tflite, their Edge TPU
-# versions and <name>.json. The three segments are compiled together so that they share the
+# versions, <name>.json and the attentions <name>_s{10,22}.tflite. The three segments are compiled together so that they share the
 # Edge TPU's parameter cache and can run one after another without reloading.
 function(yolo26_add_model name)
     set(cpu "")
@@ -116,12 +116,20 @@ function(yolo26_add_model name)
         COMMAND ${COMPILER} -s -o ${WORK} ${cpu}
         DEPENDS ${COMPILER} ${cpu}
         COMMENT "Compiling ${name} for the Edge TPU")
-    set(deploy "${WORK}/${name}.json:${name}.json")
+    # The two attentions as float models for LiteRT on the board's CPU
+    set(att ${WORK}/${name}_s10.tflite ${WORK}/${name}_s22.tflite)
+    add_custom_command(OUTPUT ${att}
+        COMMAND ${PY} ${SRC}/convert_attention.py ${WORK}/${name}
+        DEPENDS ${VENV}/.ready ${WORK}/${name}.json ${SRC}/convert_attention.py
+        COMMENT "Converting the attentions of ${name} to TFLite")
+    set(deploy "${WORK}/${name}.json:${name}.json"
+               "${WORK}/${name}_s10.tflite:${name}_s10.tflite"
+               "${WORK}/${name}_s22.tflite:${name}_s22.tflite")
     foreach(seg a b c)
         list(APPEND deploy "${WORK}/${name}_${seg}.tflite:${name}_${seg}.tflite"
                            "${WORK}/${name}_${seg}_edgetpu.tflite:${name}_${seg}_edgetpu.tflite")
     endforeach()
-    set(MODEL_FILES ${MODEL_FILES} ${cpu} ${tpu} ${WORK}/${name}.json PARENT_SCOPE)
+    set(MODEL_FILES ${MODEL_FILES} ${cpu} ${tpu} ${att} ${WORK}/${name}.json PARENT_SCOPE)
     set(DEPLOY_MODELS ${DEPLOY_MODELS} ${deploy} PARENT_SCOPE)
 endfunction()
 
