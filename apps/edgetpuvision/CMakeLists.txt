@@ -111,6 +111,15 @@ add_custom_target(run-yolo26
     COMMENT "Running YOLO26n in edgetpuvision on Coral Dev Board"
 )
 
+# YOLO26n streamed to a browser: http://<board>:4664/ until Ctrl-C.
+add_custom_target(run-yolo26-server
+    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
+            ${_CORAL_SCRIPTS_DIR}/run.sh
+            "bash ${DEPLOY_DIR}/edgetpuvision.sh yolo26_server"
+    USES_TERMINAL
+    COMMENT "Running YOLO26n in edgetpuvision's streaming server on Coral Dev Board"
+)
+
 # --- Test (ctest): run headless for 10 s and check that frames were inferred ---
 enable_testing()
 

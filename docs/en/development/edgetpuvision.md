@@ -87,7 +87,7 @@ Detects with the models built by the [YOLO26n app](yolo26.md) instead of SSD Mob
 cmake --build build/yolo26 --target deploy                     # first the YOLO26n models and runtime
 cmake --build build/edgetpuvision --target deploy
 cmake --build build/edgetpuvision --target run-yolo26          # full screen on HDMI (Ctrl-C to stop)
-scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh yolo26_server'   # stream to a browser
+cmake --build build/edgetpuvision --target run-yolo26-server   # stream to a browser (Ctrl-C to stop)
 ```
 
 - The models and the runtime (`yolo26.py`) are the ones the YOLO26n app put in `~/work/yolo26/`. Because of their license (AGPL-3.0) this app does not deploy any model. The `YOLO26_DIR` environment variable changes the location.

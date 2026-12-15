@@ -87,7 +87,7 @@ SSD MobileNet V2 の代わりに、[YOLO26n のアプリ](yolo26.md)が作った
 cmake --build build/yolo26 --target deploy                     # 先に YOLO26n のモデルと実行部をボードへ
 cmake --build build/edgetpuvision --target deploy
 cmake --build build/edgetpuvision --target run-yolo26          # HDMI に全画面表示（Ctrl-C で停止）
-scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh yolo26_server'   # ブラウザに配信
+cmake --build build/edgetpuvision --target run-yolo26-server   # ブラウザに配信（Ctrl-C で停止）
 ```
 
 - モデルと実行部（`yolo26.py`）は YOLO26n のアプリが `~/work/yolo26/` に置いたものを使います。ライセンス（AGPL-3.0）の都合で、このアプリからはモデルを転送しません。場所は環境変数 `YOLO26_DIR` で変えられます。
