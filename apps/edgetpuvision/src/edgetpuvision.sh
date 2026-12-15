@@ -4,6 +4,7 @@
 # usage: edgetpuvision.sh APP [edgetpuvision arguments...]
 #   APP: detect | classify            (HDMI display, needs Weston)
 #        detect_server | classify_server  (browser: http://<board>:4664/)
+#        yolo26 | yolo26_server   YOLO26n (deploy apps/yolo26 first)
 #
 # --model / --labels default to the models deployed next to this script, and
 # --source defaults to the CSI camera (/dev/video0:UYVY:1280x960:30/1).
@@ -11,6 +12,7 @@
 # Environment variables:
 #   ETV_DURATION   Stop after this many seconds (default: run until Ctrl-C)
 #   BOARD_PYTHON   Python with PyCoral (default: ~/.litert/bin/python)
+#   YOLO26_DIR     Where apps/yolo26 deployed its models (default: ~/work/yolo26)
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -19,7 +21,13 @@ PYTHON="${BOARD_PYTHON:-$HOME/.litert/bin/python}"
 app="${1:?usage: edgetpuvision.sh detect|classify|detect_server|classify_server [arguments...]}"
 shift
 
+yolo_dir="${YOLO26_DIR:-$HOME/work/yolo26}"
 case "$app" in
+  yolo26*)
+    # The fine-tuned model if it was built (apps/yolo26 -DQAT_WEIGHTS=...), else the plain one.
+    model="$yolo_dir/yolo26n_320"
+    [ -f "$yolo_dir/yolo26n_320_qat.json" ] && model="$yolo_dir/yolo26n_320_qat"
+    labels="" ;;
   detect*)
     model="$DIR/ssd_mobilenet_v2_coco_quant_postprocess_edgetpu.tflite"
     labels="$DIR/coco_labels.txt" ;;
@@ -42,7 +50,10 @@ for arg in "$@"; do
   prev="$arg"
 done
 args=("$@")
-[ "$has_model" = 1 ] || args+=(--model "$model" --labels "$labels")
+if [ "$has_model" = 0 ]; then
+  args+=(--model "$model")
+  [ -n "$labels" ] && args+=(--labels "$labels")
+fi
 [ "$has_source" = 1 ] || args+=(--source "$source")
 
 # The mainline CSI pipeline has to be told the frame size on every entity
@@ -59,6 +70,8 @@ if [ -z "${WAYLAND_DISPLAY:-}" ] && [ -S /run/weston/wayland-1 ]; then
   export XDG_RUNTIME_DIR=/run/weston WAYLAND_DISPLAY=wayland-1
 fi
 export GST_PLUGIN_PATH="$DIR/plugins${GST_PLUGIN_PATH:+:$GST_PLUGIN_PATH}"
+# yolo26_detect.py imports the YOLO26n runtime that apps/yolo26 deploys.
+export PYTHONPATH="$yolo_dir${PYTHONPATH:+:$PYTHONPATH}"
 
 cd "$DIR"
 cmd=("$PYTHON" "$DIR/run_app.py" "$app" "${args[@]}")

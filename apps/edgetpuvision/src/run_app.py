@@ -6,13 +6,15 @@ keeps the venv's packages first, so PyCoral still gets the NumPy it was built
 against.
 
 usage: run_app.py APP [edgetpuvision arguments...]
+
+yolo26 / yolo26_server run YOLO26n (yolo26_detect.py, next to this file).
 """
 
 import runpy
 import sys
 
 SYSTEM_PACKAGES = '/usr/lib/python3/dist-packages'
-APPS = ('detect', 'classify', 'detect_server', 'classify_server')
+APPS = ('detect', 'classify', 'detect_server', 'classify_server', 'yolo26', 'yolo26_server')
 
 
 def main():
@@ -21,6 +23,11 @@ def main():
     app = sys.argv.pop(1)
     if SYSTEM_PACKAGES not in sys.path:
         sys.path.append(SYSTEM_PACKAGES)
+    if app.startswith('yolo26'):
+        import yolo26_detect
+        sys.argv[0] = app
+        (yolo26_detect.main_server if app.endswith('_server') else yolo26_detect.main)()
+        return
     sys.argv[0] = 'edgetpuvision.' + app
     runpy.run_module('edgetpuvision.' + app, run_name='__main__')
 
