@@ -61,6 +61,7 @@ nav:
       - development/camera_detect_stream.md
       - development/edgetpuvision.md
       - development/mobilenetv4.md
+      - development/yolo26.md
   - 技術情報:
       - technical/display_image.md
       - technical/linux_mainline_port.md

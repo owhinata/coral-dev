@@ -1,0 +1,6 @@
+# Training environment for src/qat.py. Install PyTorch (with torchvision) for your GPU first (see the guide).
+ultralytics==8.4.239
+pycocotools==2.0.11
+numpy
+pillow
+pyarrow

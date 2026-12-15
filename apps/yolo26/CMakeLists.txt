@@ -1,0 +1,207 @@
+cmake_minimum_required(VERSION 3.16)
+project(yolo26 NONE)
+
+# YOLO26n for the Edge TPU: splits the Ultralytics model into three conv-only int8 TFLite models
+# on the PC (the attention between them runs on the board's CPU), compiles them for the Edge TPU
+# and deploys them to the board.
+#
+#   cmake --build <dir>                         # venv, dataset, convert, compile
+#   cmake --build <dir> --target evaluate       # COCO mAP on the PC
+#   cmake --build <dir> --target deploy         # models + scripts to the board
+#   cmake --build <dir> --target run            # detect objects in a sample image on the Edge TPU
+#   cmake --build <dir> --target deploy-eval    # 500 validation images to the board
+#   cmake --build <dir> --target evaluate-board # COCO mAP of the Edge TPU on those images
+#
+# Ultralytics and its weights are AGPL-3.0, and so are the models built from them. They are
+# created in the build directory only; do not check them in.
+
+set(WORK ${CMAKE_CURRENT_BINARY_DIR})
+set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+set(VENV ${WORK}/venv)
+set(PY ${VENV}/bin/python)
+set(DATA ${WORK}/data)
+set(SIZE 320 CACHE STRING "Model input size (a multiple of 32)")
+set(NAME yolo26n_${SIZE})
+set(WEIGHTS ${WORK}/yolo26n.pt)
+# Optional: a checkpoint fine-tuned with src/qat.py on a GPU machine. When set, a second model
+# (${NAME_QAT}) is converted, compiled, deployed and tested next to the default one.
+set(QAT_WEIGHTS "" CACHE FILEPATH "Checkpoint from src/qat.py (optional)")
+set(NAME_QAT ${NAME}_qat)
+
+# The Edge TPU compiler is no longer distributed through apt (the Coral repository is gone).
+# The archived google-coral/edgetpu repository still carries version 14.1.
+set(EDGETPU_REPO https://github.com/google-coral/edgetpu.git)
+set(EDGETPU_COMMIT 5020de9386ff370dcc1f63291a2d0f98eeb98adb)
+set(COMPILER ${WORK}/edgetpu/compiler/x86_64/edgetpu_compiler)
+
+set(COCO_URL https://huggingface.co/datasets/detection-datasets/coco/resolve/main/data)
+set(COCO_VAL val-00000-of-00002-c4f2e391ee4aba11.parquet val-00001-of-00002-7af5414a3b178949.parquet)
+set(COCO_TRAIN train-00005-of-00040-29ccfc8f52cfc9cb.parquet)
+set(COCO_ANNOTATIONS_URL http://images.cocodataset.org/annotations/annotations_trainval2017.zip)
+set(TEST_DATA_URL https://github.com/google-coral/test_data/raw/master)
+
+# --- Sample image (small, fetched at configure time) ---
+set(SAMPLE grace_hopper.bmp)
+if(NOT EXISTS "${WORK}/${SAMPLE}")
+    message(STATUS "Downloading ${SAMPLE} ...")
+    file(DOWNLOAD "${TEST_DATA_URL}/${SAMPLE}" "${WORK}/${SAMPLE}")
+endif()
+
+# --- Conversion environment ---
+add_custom_command(OUTPUT ${VENV}/.ready
+    COMMAND python3 -m venv ${VENV}
+    COMMAND ${VENV}/bin/pip install --quiet -r ${CMAKE_CURRENT_SOURCE_DIR}/requirements.txt
+    COMMAND ${CMAKE_COMMAND} -E touch ${VENV}/.ready
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/requirements.txt
+    COMMENT "Creating the conversion environment (downloads PyTorch and TensorFlow)")
+
+# --- Calibration / evaluation data: COCO 2017 (1.5 GB download) ---
+set(_val "")
+set(_shards "")
+foreach(shard ${COCO_VAL} ${COCO_TRAIN})
+    add_custom_command(OUTPUT ${DATA}/${shard}
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${DATA}
+        COMMAND curl -fsSL -o ${DATA}/${shard}.part ${COCO_URL}/${shard}
+        COMMAND ${CMAKE_COMMAND} -E rename ${DATA}/${shard}.part ${DATA}/${shard}
+        COMMENT "Downloading ${shard}")
+    list(APPEND _shards ${DATA}/${shard})
+endforeach()
+foreach(shard ${COCO_VAL})
+    list(APPEND _val ${DATA}/${shard})
+endforeach()
+set(DATA_FILES ${DATA}/calib${SIZE}_uint8.npy ${DATA}/val${SIZE}_uint8.npy ${DATA}/val${SIZE}_meta.npy
+               ${DATA}/board${SIZE}_uint8.npy)
+add_custom_command(OUTPUT ${DATA_FILES}
+    COMMAND ${PY} ${SRC}/prepare_data.py --val ${_val} --train ${DATA}/${COCO_TRAIN} --size ${SIZE} --out ${DATA}
+    DEPENDS ${VENV}/.ready ${_shards} ${SRC}/prepare_data.py ${SRC}/yolo26.py
+    COMMENT "Preparing calibration / evaluation data")
+add_custom_command(OUTPUT ${DATA}/annotations/instances_val2017.json
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${DATA}
+    COMMAND curl -fsSL -o ${DATA}/annotations.zip ${COCO_ANNOTATIONS_URL}
+    COMMAND ${CMAKE_COMMAND} -E chdir ${DATA} unzip -q -o annotations.zip annotations/instances_val2017.json
+    COMMAND ${CMAKE_COMMAND} -E rm -f ${DATA}/annotations.zip
+    COMMAND ${CMAKE_COMMAND} -E touch ${DATA}/annotations/instances_val2017.json
+    COMMENT "Downloading the COCO annotations")
+
+# --- Convert and compile for the Edge TPU ---
+add_custom_command(OUTPUT ${COMPILER}
+    COMMAND ${CMAKE_COMMAND} -E rm -rf ${WORK}/edgetpu
+    COMMAND git clone --quiet --filter=blob:none --sparse ${EDGETPU_REPO} ${WORK}/edgetpu
+    COMMAND git -C ${WORK}/edgetpu sparse-checkout set compiler
+    COMMAND git -C ${WORK}/edgetpu checkout --quiet ${EDGETPU_COMMIT}
+    COMMENT "Fetching the Edge TPU compiler")
+
+set(CONVERT_SOURCES ${SRC}/convert.py ${SRC}/model.py ${SRC}/onnx_tf.py)
+set(MODEL_FILES "")
+set(DEPLOY_MODELS "")
+
+# yolo26_add_model(<name> [convert.py arguments...]): <name>_{a,b,c}.tflite, their Edge TPU
+# versions and <name>.json. The three segments are compiled together so that they share the
+# Edge TPU's parameter cache and can run one after another without reloading.
+function(yolo26_add_model name)
+    set(cpu "")
+    set(tpu "")
+    foreach(seg a b c)
+        list(APPEND cpu ${WORK}/${name}_${seg}.tflite)
+        list(APPEND tpu ${WORK}/${name}_${seg}_edgetpu.tflite)
+    endforeach()
+    # ultralytics downloads the weights and keeps its settings in the working directory
+    add_custom_command(OUTPUT ${cpu} ${WORK}/${name}.json
+        COMMAND ${PY} ${SRC}/convert.py --weights ${WEIGHTS} --calib ${DATA}/calib${SIZE}_uint8.npy
+                --out ${WORK}/${name} ${ARGN}
+        WORKING_DIRECTORY ${WORK}
+        DEPENDS ${VENV}/.ready ${DATA}/calib${SIZE}_uint8.npy ${CONVERT_SOURCES} ${QAT_WEIGHTS}
+        COMMENT "Converting ${name} to int8 TFLite")
+    add_custom_command(OUTPUT ${tpu}
+        COMMAND ${COMPILER} -s -o ${WORK} ${cpu}
+        DEPENDS ${COMPILER} ${cpu}
+        COMMENT "Compiling ${name} for the Edge TPU")
+    set(deploy "${WORK}/${name}.json:${name}.json")
+    foreach(seg a b c)
+        list(APPEND deploy "${WORK}/${name}_${seg}.tflite:${name}_${seg}.tflite"
+                           "${WORK}/${name}_${seg}_edgetpu.tflite:${name}_${seg}_edgetpu.tflite")
+    endforeach()
+    set(MODEL_FILES ${MODEL_FILES} ${cpu} ${tpu} ${WORK}/${name}.json PARENT_SCOPE)
+    set(DEPLOY_MODELS ${DEPLOY_MODELS} ${deploy} PARENT_SCOPE)
+endfunction()
+
+yolo26_add_model(${NAME})
+if(QAT_WEIGHTS)
+    yolo26_add_model(${NAME_QAT} --qat ${QAT_WEIGHTS})
+endif()
+
+add_custom_target(model ALL DEPENDS ${MODEL_FILES})
+
+# --- Accuracy on the PC (all 4952 validation images, a few minutes) ---
+set(EVAL_DATA ${DATA}/val${SIZE}_uint8.npy ${DATA}/annotations/instances_val2017.json)
+set(EVALUATE_COMMANDS COMMAND ${PY} ${SRC}/evaluate.py ${WORK}/${NAME} --data ${DATA})
+if(QAT_WEIGHTS)
+    list(APPEND EVALUATE_COMMANDS COMMAND ${PY} ${SRC}/evaluate.py ${WORK}/${NAME_QAT} --data ${DATA})
+endif()
+add_custom_target(evaluate
+    ${EVALUATE_COMMANDS}
+    DEPENDS model ${EVAL_DATA}
+    USES_TERMINAL)
+
+# --- Deploy ---
+include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/coral-deploy.cmake)
+
+set(DEPLOY_DIR /home/mendel/work/yolo26)
+set(BOARD_PYTHON /home/mendel/.litert/bin/python CACHE STRING
+    "Python interpreter on the board (venv with PyCoral)")
+
+coral_add_deploy_target(
+    DEPLOY_DIR ${DEPLOY_DIR}
+    DEPENDS model
+    FILES ${DEPLOY_MODELS}
+          "${WORK}/${SAMPLE}:${SAMPLE}"
+          "${SRC}/yolo26.py:yolo26.py"
+          "${SRC}/detect.py:detect.py"
+          "${SRC}/coco.py:coco.py"
+          "${SRC}/board_eval.py:board_eval.py"
+)
+
+# The first 500 validation images (about 150 MB), only needed for the accuracy test.
+add_custom_target(deploy-eval
+    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}" "CORAL_DEPLOY_DIR=${DEPLOY_DIR}"
+            ${_CORAL_SCRIPTS_DIR}/deploy.sh "${DATA}/board${SIZE}_uint8.npy:board${SIZE}_uint8.npy"
+    DEPENDS ${DATA}/board${SIZE}_uint8.npy
+    USES_TERMINAL)
+
+# Absolute paths: the run target passes the command through make, which would split "cd ... &&".
+set(DETECT "${BOARD_PYTHON} ${DEPLOY_DIR}/detect.py --input ${DEPLOY_DIR}/${SAMPLE}")
+coral_add_run_target(COMMAND "${DETECT} --model ${DEPLOY_DIR}/${NAME} --output ${DEPLOY_DIR}/result.jpg")
+
+# mAP of the Edge TPU: the board prints its detections, the PC scores them. Needs deploy-eval.
+set(BOARD_EVAL "${BOARD_PYTHON} ${DEPLOY_DIR}/board_eval.py")
+set(BOARD_COMMANDS
+    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}" ${_CORAL_SCRIPTS_DIR}/run.sh
+            "${BOARD_EVAL} ${DEPLOY_DIR}/${NAME} ${DEPLOY_DIR}/board${SIZE}_uint8.npy" > ${WORK}/board_${NAME}.txt
+    COMMAND ${PY} ${SRC}/evaluate.py --data ${DATA} --detections ${WORK}/board_${NAME}.txt)
+if(QAT_WEIGHTS)
+    list(APPEND BOARD_COMMANDS
+        COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}" ${_CORAL_SCRIPTS_DIR}/run.sh
+                "${BOARD_EVAL} ${DEPLOY_DIR}/${NAME_QAT} ${DEPLOY_DIR}/board${SIZE}_uint8.npy" > ${WORK}/board_${NAME_QAT}.txt
+        COMMAND ${PY} ${SRC}/evaluate.py --data ${DATA} --detections ${WORK}/board_${NAME_QAT}.txt)
+endif()
+add_custom_target(evaluate-board
+    ${BOARD_COMMANDS}
+    DEPENDS ${VENV}/.ready ${DATA}/val${SIZE}_meta.npy ${DATA}/annotations/instances_val2017.json
+    USES_TERMINAL)
+
+# --- Tests (ctest) ---
+enable_testing()
+
+add_test(NAME detect-edgetpu
+    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh "${DETECT} --model ${DEPLOY_DIR}/${NAME}")
+set_tests_properties(detect-edgetpu PROPERTIES LABELS "edgetpu" PASS_REGULAR_EXPRESSION "person: 0")
+
+add_test(NAME detect-cpu
+    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh "${DETECT} --model ${DEPLOY_DIR}/${NAME} --cpu")
+set_tests_properties(detect-cpu PROPERTIES LABELS "cpu" PASS_REGULAR_EXPRESSION "person: 0")
+
+if(QAT_WEIGHTS)
+    add_test(NAME detect-qat-edgetpu
+        COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh "${DETECT} --model ${DEPLOY_DIR}/${NAME_QAT}")
+    set_tests_properties(detect-qat-edgetpu PROPERTIES LABELS "edgetpu;qat" PASS_REGULAR_EXPRESSION "person: 0")
+endif()
