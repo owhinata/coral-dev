@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1200" viewBox="0 0 1120 1200" role="img" aria-label="Edge TPU のソフトウェアスタック。アプリから PyCoral と LiteRT、libedgetpu を通り、/dev/apex_0 の mmap と ioctl で gasket と apex ドライバに入り、PCIe で Edge TPU に届く。完了は MSI-X から eventfd で戻る。">
+<style>
+text{font-family:Inter,"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;fill:#14110f}
+.bg{fill:#fff}
+.band{fill:#f3f4f7}
+.box{fill:#fff;stroke:#14110f;stroke-width:1.2}
+.chip,.strip{fill:#f7f8fb;stroke:#9aa0ad;stroke-width:1}
+.cont{fill:none;stroke:#9aa0ad;stroke-width:1.2}
+.acccont{stroke:#1d2bd8;stroke-width:2}
+.lay{font-weight:700;font-size:15px}
+.laysub,.bs{font-size:11.5px;fill:#5b5f6b}
+.bt{font-weight:700;font-size:13.5px}
+.bts,.ct{font-weight:700;font-size:12.5px}
+.al{font-size:11.5px}
+.acct{fill:#1d2bd8;font-weight:700}
+.ar{stroke:#14110f;stroke-width:1.3}
+.acc{stroke:#1d2bd8;stroke-width:2.4}
+.ret{stroke:#14110f;stroke-width:1.3;stroke-dasharray:5 4}
+.bnd{stroke:#14110f;stroke-width:1.4;stroke-dasharray:9 5}
+.link{stroke:#14110f;stroke-width:3}
+</style>
+<defs>
+<marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#14110f"/></marker>
+<marker id="acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d2bd8"/></marker>
+</defs>
+<rect class="bg" width="1120" height="1200"/>
+<rect class="band" x="0" y="10" width="1120" height="98"/>
+<text class="lay" x="18" y="36">アプリ</text>
+<rect class="band" x="0" y="116" width="1120" height="98"/>
+<text class="lay" x="18" y="142">Python</text>
+<text class="laysub" x="18" y="160">バインディング</text>
+<rect class="band" x="0" y="222" width="1120" height="92"/>
+<text class="lay" x="18" y="248">LiteRT</text>
+<rect class="band" x="0" y="322" width="1120" height="382"/>
+<text class="lay" x="18" y="348">libedgetpu</text>
+<text class="laysub" x="18" y="366">ユーザー空間の</text>
+<text class="laysub" x="18" y="382">ドライバ</text>
+<rect class="band" x="0" y="752" width="1120" height="236"/>
+<text class="lay" x="18" y="778">カーネル</text>
+<text class="laysub" x="18" y="796">Linux 7.3</text>
+<rect class="band" x="0" y="996" width="1120" height="196"/>
+<text class="lay" x="18" y="1022">ハードウェア</text>
+<rect class="box" x="150" y="32" width="224" height="60" rx="6"/>
+<text class="bt" x="262.0" y="52" text-anchor="middle">edgetpuvision</text>
+<text class="bs" x="262.0" y="70" text-anchor="middle">カメラ → GStreamer → 推論</text>
+<rect class="box" x="392" y="32" width="224" height="60" rx="6"/>
+<text class="bt" x="504.0" y="52" text-anchor="middle">yolo26.py / detect.py</text>
+<text class="bs" x="504.0" y="70" text-anchor="middle">3 区間を順に invoke</text>
+<rect class="box" x="634" y="32" width="224" height="60" rx="6"/>
+<text class="bt" x="746.0" y="52" text-anchor="middle">PyCoral のサンプル</text>
+<text class="bs" x="746.0" y="70" text-anchor="middle">分類・検出・パイプライン</text>
+<rect class="box" x="876" y="32" width="224" height="60" rx="6"/>
+<text class="bt" x="988.0" y="52" text-anchor="middle">C++ アプリ</text>
+<text class="bs" x="988.0" y="70" text-anchor="middle">edgetpu.h + LiteRT C++ API</text>
+<rect class="box" x="150" y="136" width="466" height="62" rx="6"/>
+<text class="bt" x="383.0" y="156" text-anchor="middle">PyCoral 2.0.3</text>
+<text class="bs" x="383.0" y="174" text-anchor="middle">make_interpreter() · list_edge_tpus()</text>
+<text class="bs" x="383.0" y="189" text-anchor="middle">_pywrap_coral(libcoral)、libedgetpu.so.1 を同梱</text>
+<rect class="box" x="634" y="136" width="466" height="62" rx="6"/>
+<text class="bt" x="867.0" y="156" text-anchor="middle">ai-edge-litert 2.4.1</text>
+<text class="bs" x="867.0" y="174" text-anchor="middle">Interpreter · load_delegate()</text>
+<text class="bs" x="867.0" y="189" text-anchor="middle">LiteRT の Python ラッパー</text>
+<rect class="cont" x="150" y="228" width="950" height="80" rx="8"/>
+<text class="ct" x="162" y="248">TFLite インタープリタ(LiteRT 2.4.2 の tflite/)</text>
+<rect class="box" x="170" y="258" width="300" height="42" rx="6"/>
+<text class="bts" x="320.0" y="278" text-anchor="middle">XNNPACK</text>
+<text class="bs" x="320.0" y="296" text-anchor="middle">CPU の演算(Edge TPU に載らなかった部分)</text>
+<rect class="box" x="634" y="258" width="446" height="42" rx="6"/>
+<text class="bts" x="857.0" y="278" text-anchor="middle">デリゲート</text>
+<text class="bs" x="857.0" y="296" text-anchor="middle">edgetpu-custom-op ノードの Prepare / Invoke</text>
+<rect class="cont acccont" x="150" y="334" width="950" height="362" rx="8"/>
+<text class="ct" x="162" y="354">libedgetpu.so.1 — feranick 版 16.0(LiteRT 2.4.2 に対してビルド)</text>
+<rect class="box" x="170" y="360" width="446" height="58" rx="6"/>
+<text class="bt" x="393.0" y="380" text-anchor="middle">api/</text>
+<text class="bs" x="393.0" y="398" text-anchor="middle">EdgeTpuManager / EdgeTpuContext(edgetpu.h)</text>
+<text class="bs" x="393.0" y="413" text-anchor="middle">デバイスの列挙と open</text>
+<rect class="box" x="634" y="360" width="446" height="58" rx="6"/>
+<text class="bt" x="857.0" y="380" text-anchor="middle">tflite/</text>
+<text class="bs" x="857.0" y="398" text-anchor="middle">EdgeTpuDelegateForCustomOp</text>
+<text class="bs" x="857.0" y="413" text-anchor="middle">tflite_plugin_create_delegate · custom_op.cc</text>
+<rect class="cont" x="170" y="432" width="910" height="112" rx="8"/>
+<text class="ct" x="182" y="452">driver/ — ドライバ本体(DarwiNN)</text>
+<rect class="chip" x="178" y="460" width="170" height="74" rx="6"/>
+<text class="bts" x="263.0" y="480" text-anchor="middle">PackageRegistry</text>
+<text class="bs" x="263.0" y="498" text-anchor="middle">実行形式の解析</text>
+<text class="bs" x="263.0" y="513" text-anchor="middle">パラメータ キャッシュ</text>
+<rect class="chip" x="359" y="460" width="170" height="74" rx="6"/>
+<text class="bts" x="444.0" y="480" text-anchor="middle">RunController</text>
+<text class="bs" x="444.0" y="498" text-anchor="middle">Request ごとの</text>
+<text class="bs" x="444.0" y="513" text-anchor="middle">実行制御</text>
+<rect class="chip" x="540" y="460" width="170" height="74" rx="6"/>
+<text class="bts" x="625.0" y="480" text-anchor="middle">InstructionBuffers</text>
+<text class="bs" x="625.0" y="498" text-anchor="middle">命令列の組み立て</text>
+<rect class="chip" x="721" y="460" width="170" height="74" rx="6"/>
+<text class="bts" x="806.0" y="480" text-anchor="middle">DmaScheduler</text>
+<text class="bs" x="806.0" y="498" text-anchor="middle">入出力・パラメータの</text>
+<text class="bs" x="806.0" y="513" text-anchor="middle">DMA の順序付け</text>
+<rect class="chip" x="902" y="460" width="170" height="74" rx="6"/>
+<text class="bts" x="987.0" y="480" text-anchor="middle">ScalarCoreController</text>
+<text class="bs" x="987.0" y="498" text-anchor="middle">スカラーコアの</text>
+<text class="bs" x="987.0" y="513" text-anchor="middle">起動と停止</text>
+<rect class="cont" x="170" y="556" width="910" height="128" rx="8"/>
+<text class="ct" x="182" y="576">driver/kernel + driver/beagle — /dev/apex_0 を使う部分</text>
+<rect class="chip" x="178" y="584" width="170" height="88" rx="6"/>
+<text class="bts" x="263.0" y="604" text-anchor="middle">KernelRegisters</text>
+<text class="bs" x="263.0" y="622" text-anchor="middle">BAR2 を mmap し</text>
+<text class="bs" x="263.0" y="637" text-anchor="middle">レジスタを直接読み書き</text>
+<rect class="chip" x="359" y="584" width="170" height="88" rx="6"/>
+<text class="bts" x="444.0" y="604" text-anchor="middle">KernelMmuMapper</text>
+<text class="bs" x="444.0" y="622" text-anchor="middle">バッファを Edge TPU の</text>
+<text class="bs" x="444.0" y="637" text-anchor="middle">ページテーブルに載せる</text>
+<rect class="chip" x="540" y="584" width="170" height="88" rx="6"/>
+<text class="bts" x="625.0" y="604" text-anchor="middle">KernelCoherent</text>
+<text class="bts" x="625.0" y="620" text-anchor="middle">Allocator</text>
+<text class="bs" x="625.0" y="638" text-anchor="middle">コヒーレント領域</text>
+<rect class="chip" x="721" y="584" width="170" height="88" rx="6"/>
+<text class="bts" x="806.0" y="604" text-anchor="middle">KernelEvent</text>
+<text class="bts" x="806.0" y="620" text-anchor="middle">Handler</text>
+<text class="bs" x="806.0" y="638" text-anchor="middle">割り込みを eventfd で待つ</text>
+<rect class="chip" x="902" y="584" width="170" height="88" rx="6"/>
+<text class="bts" x="987.0" y="604" text-anchor="middle">BeagleKernel</text>
+<text class="bts" x="987.0" y="620" text-anchor="middle">TopLevelHandler</text>
+<text class="bs" x="987.0" y="638" text-anchor="middle">クロックゲート・性能</text>
+<line class="bnd" x1="0" y1="728" x2="1120" y2="728"/>
+<text class="lay" x="18" y="722">/dev/apex_0</text><text class="laysub" x="18" y="744">システムコール</text>
+<rect class="cont" x="150" y="764" width="740" height="140" rx="8"/>
+<text class="ct" x="162" y="784">gasket.ko</text>
+<rect class="strip" x="162" y="790" width="716" height="24" rx="6"/>
+<text class="bts" x="353" y="807" text-anchor="middle">gasket_ioctl(0xDC 番台)</text>
+<rect class="chip" x="178" y="822" width="170" height="74" rx="6"/>
+<text class="bts" x="263.0" y="842" text-anchor="middle">gasket_core</text>
+<text class="bs" x="263.0" y="860" text-anchor="middle">キャラクタデバイス</text>
+<text class="bs" x="263.0" y="875" text-anchor="middle">BAR の mmap</text>
+<rect class="chip" x="361" y="822" width="352" height="74" rx="6"/>
+<text class="bts" x="537.0" y="842" text-anchor="middle">gasket_page_table</text>
+<text class="bs" x="537.0" y="860" text-anchor="middle">ユーザーのページを固定 → DMA マップ</text>
+<text class="bs" x="537.0" y="875" text-anchor="middle">→ Edge TPU 側のページテーブルに書く</text>
+<text class="bs" x="537.0" y="890" text-anchor="middle">dma-buf の取り込み、コヒーレント領域</text>
+<rect class="chip" x="724" y="822" width="152" height="74" rx="6"/>
+<text class="bts" x="800.0" y="842" text-anchor="middle">gasket_interrupt</text>
+<text class="bs" x="800.0" y="860" text-anchor="middle">MSI-X を受けて</text>
+<text class="bs" x="800.0" y="875" text-anchor="middle">eventfd に通知</text>
+<rect class="box" x="910" y="764" width="190" height="140" rx="6"/>
+<text class="bt" x="1005.0" y="784" text-anchor="middle">apex.ko</text>
+<text class="bs" x="1005.0" y="802" text-anchor="middle">PCI 1ac1:089a を probe</text>
+<text class="bs" x="1005.0" y="817" text-anchor="middle">BAR2(1 MiB)を公開</text>
+<text class="bs" x="1005.0" y="832" text-anchor="middle">MSI-X 13 本</text>
+<text class="bs" x="1005.0" y="847" text-anchor="middle">温度監視・リセット</text>
+<text class="bs" x="1005.0" y="862" text-anchor="middle">ioctl 0x7F 番台</text>
+<rect class="box" x="150" y="918" width="430" height="56" rx="6"/>
+<text class="bt" x="365.0" y="938" text-anchor="middle">PCI コア + pci-imx6</text>
+<text class="bs" x="365.0" y="956" text-anchor="middle">DesignWare PCIe ホスト(PCIe1 @33c00000)</text>
+<rect class="box" x="596" y="918" width="160" height="56" rx="6"/>
+<text class="bt" x="676.0" y="938" text-anchor="middle">DMA API</text>
+<text class="bs" x="676.0" y="956" text-anchor="middle">dma_map_page()</text>
+<line class="ar" x1="263" y1="672" x2="263" y2="820" marker-end="url(#arw)"/>
+<text class="al" x="257" y="748" text-anchor="end">mmap</text>
+<line class="ar" x1="444" y1="672" x2="444" y2="820" marker-end="url(#arw)"/>
+<text class="al" x="438" y="748" text-anchor="end">MAP_BUFFER</text>
+<line class="ar" x1="625" y1="672" x2="625" y2="820" marker-end="url(#arw)"/>
+<text class="al" x="619" y="748" text-anchor="end">COHERENT</text>
+<line class="ar" x1="806" y1="672" x2="806" y2="820" marker-end="url(#arw)"/>
+<text class="al" x="800" y="748" text-anchor="end">SET_EVENTFD</text>
+<line class="ar" x1="987" y1="672" x2="987" y2="762" marker-end="url(#arw)"/>
+<text class="al" x="981" y="748" text-anchor="end">GATE_CLOCK</text>
+<line class="ret" x1="860" y1="822" x2="860" y2="674" marker-end="url(#arw)"/>
+<text class="al" x="866" y="716">eventfd</text>
+<line class="ar" x1="263" y1="896" x2="263" y2="916" marker-end="url(#arw)"/>
+<line class="ar" x1="537" y1="896" x2="650" y2="916" marker-end="url(#arw)"/>
+<rect class="cont" x="150" y="1010" width="430" height="172" rx="8"/>
+<text class="ct" x="162" y="1030">i.MX 8M Quad(SoC)</text>
+<rect class="chip" x="166" y="1038" width="190" height="44" rx="6"/>
+<text class="bts" x="261.0" y="1058" text-anchor="middle">Cortex-A53 ×4</text>
+<rect class="chip" x="374" y="1038" width="190" height="44" rx="6"/>
+<text class="bts" x="469.0" y="1058" text-anchor="middle">PCIe1 コントローラ</text>
+<rect class="chip" x="166" y="1096" width="398" height="72" rx="6"/>
+<text class="bts" x="365.0" y="1116" text-anchor="middle">DRAM</text>
+<text class="bs" x="365.0" y="1134" text-anchor="middle">入出力テンソル・命令列・パラメータ</text>
+<text class="bs" x="365.0" y="1149" text-anchor="middle">(Edge TPU は自分のページテーブル経由で読み書き)</text>
+<rect class="cont" x="710" y="1010" width="390" height="172" rx="8"/>
+<text class="ct" x="722" y="1030">Edge TPU(Apex)</text>
+<rect class="chip" x="726" y="1038" width="170" height="38" rx="6"/>
+<text class="bts" x="811.0" y="1058" text-anchor="middle">レジスタ(BAR2)</text>
+<rect class="chip" x="908" y="1038" width="170" height="38" rx="6"/>
+<text class="bts" x="993.0" y="1058" text-anchor="middle">MMU(ページテーブル)</text>
+<rect class="chip" x="726" y="1086" width="170" height="38" rx="6"/>
+<text class="bts" x="811.0" y="1106" text-anchor="middle">DMA キュー</text>
+<rect class="chip" x="908" y="1086" width="170" height="38" rx="6"/>
+<text class="bts" x="993.0" y="1106" text-anchor="middle">スカラーコア + タイル</text>
+<rect class="chip" x="726" y="1134" width="170" height="38" rx="6"/>
+<text class="bts" x="811.0" y="1154" text-anchor="middle">SRAM 8 MiB</text>
+<rect class="chip" x="908" y="1134" width="170" height="38" rx="6"/>
+<text class="bts" x="993.0" y="1154" text-anchor="middle">温度センサ</text>
+<line class="ar" x1="365" y1="974" x2="469" y2="1036" marker-end="url(#arw)"/>
+<line class="link" x1="564" y1="1060" x2="726" y2="1060"/>
+<text class="al" x="645" y="1052" text-anchor="middle">PCIe Gen2 x1</text>
+<line class="ar" x1="726" y1="1112" x2="566" y2="1112" marker-end="url(#arw)"/>
+<text class="al" x="645" y="1104" text-anchor="middle">DMA</text>
+<line class="ret" x1="764" y1="1008" x2="764" y2="898" marker-end="url(#arw)"/>
+<text class="al" x="770" y="992">MSI-X 割り込み</text>
+<line class="ar acc" x1="504" y1="92" x2="383" y2="134" marker-end="url(#acc)"/>
+<text class="al acct" x="428" y="116" text-anchor="end">make_interpreter</text>
+<line class="ar acc" x1="616" y1="167" x2="632" y2="167" marker-end="url(#acc)"/>
+<text class="al acct" x="625" y="129" text-anchor="middle">load_delegate</text>
+<line class="ar acc" x1="867" y1="198" x2="867" y2="256" marker-end="url(#acc)"/>
+<text class="al acct" x="874" y="222" text-anchor="start">invoke()</text>
+<line class="ar acc" x1="867" y1="300" x2="867" y2="358" marker-end="url(#acc)"/>
+<text class="al acct" x="874" y="326" text-anchor="start">custom op の Invoke</text>
+<line class="ar acc" x1="867" y1="418" x2="867" y2="446" marker-end="url(#acc)"/>
+</svg>
