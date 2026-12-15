@@ -65,9 +65,10 @@ def decode(box, prob, size, conf=0.25, max_det=300):
                            flat[idx, None], ci[:, None].astype(np.float32)], 1)
 
 
-def softmax(x):
-    e = np.exp(x - x.max(1, keepdims=True))
-    return e / e.sum(1, keepdims=True)
+def dequantize(t):
+    """A quantized tensor (uint8 array, scale, zero point) -> float32 array."""
+    q, scale, zero = t
+    return (q.astype(np.float32) - zero) * np.float32(scale)
 
 
 def attention(qkv, pev, heads=2, key_dim=32):
@@ -77,16 +78,22 @@ def attention(qkv, pev, heads=2, key_dim=32):
     The result goes through the block's projection conv in the next segment.
     """
     h, w, c = pev.shape
-    t = qkv.reshape(h * w, heads, -1)
-    out = []
-    for i in range(heads):
-        q, k, v = t[:, i, :key_dim], t[:, i, key_dim:2 * key_dim], t[:, i, 2 * key_dim:]
-        out.append(softmax((q * key_dim ** -0.5) @ k.T) @ v)
-    return np.concatenate(out, 1).reshape(h, w, c) + pev
+    t = qkv.reshape(h * w, heads, -1).transpose(1, 0, 2)                    # head, position, channel
+    q, k, v = t[:, :, :key_dim], t[:, :, key_dim:2 * key_dim], t[:, :, 2 * key_dim:]
+    x = (q * np.float32(key_dim ** -0.5)) @ k.transpose(0, 2, 1)            # head, position, position
+    np.exp(x - x.max(2, keepdims=True), out=x)
+    x /= x.sum(2, keepdims=True)
+    return (x @ v).transpose(1, 0, 2).reshape(h, w, c) + pev
 
 
 class Segment:
-    """One TFLite model with named float inputs and outputs (quantized and dequantized here)."""
+    """One TFLite model with named inputs and outputs.
+
+    Tensors stay quantized between the segments: an output is a tuple (uint8 array, scale, zero
+    point), and an input given as such a tuple is passed on as it is when the scales agree, or
+    converted through a 256-entry table when they differ. Converting every tensor to float and
+    back costs more time on the board than the Edge TPU needs for the inference itself.
+    """
 
     def __init__(self, path, meta, edgetpu):
         if edgetpu:
@@ -99,6 +106,7 @@ class Segment:
         ins, outs = self.it.get_input_details(), self.it.get_output_details()
         self.inputs = {n: self.find(ins, k) for n, k in zip(meta['in_names'], meta['inputs'])}
         self.outputs = {n: self.find(outs, k) for n, k in zip(meta['out_names'], meta['outputs'])}
+        self.tables = {}
 
     @staticmethod
     def find(details, key):
@@ -113,19 +121,26 @@ class Segment:
         assert len(m) == 1, (key, len(m))
         return m[0]
 
+    def quantized(self, name, v):
+        """v as the uint8 array input `name` expects. v: uint8 image, float array or quantized tensor."""
+        scale, zero = self.inputs[name]['quantization']
+        if not isinstance(v, tuple):
+            if v.dtype == np.uint8:
+                return v
+            return np.clip(np.rint(v / scale) + zero, 0, 255).astype(np.uint8)
+        q, s, z = v
+        if z == zero and abs(s - scale) < 1e-5 * scale:
+            return q
+        if name not in self.tables:
+            real = (np.arange(256, dtype=np.float64) - z) * s
+            self.tables[name] = np.clip(np.rint(real / scale) + zero, 0, 255).astype(np.uint8)
+        return self.tables[name][q]
+
     def run(self, **x):
         for name, v in x.items():
-            d = self.inputs[name]
-            if v.dtype != np.uint8:
-                scale, zero = d['quantization']
-                v = np.clip(np.rint(v / scale) + zero, 0, 255).astype(np.uint8)
-            self.it.set_tensor(d['index'], v[None])
+            self.it.set_tensor(self.inputs[name]['index'], self.quantized(name, v)[None])
         self.it.invoke()
-        r = {}
-        for name, d in self.outputs.items():
-            scale, zero = d['quantization']
-            r[name] = (self.it.get_tensor(d['index'])[0].astype(np.float32) - zero) * scale
-        return r
+        return {name: (self.it.get_tensor(d['index'])[0], *d['quantization']) for name, d in self.outputs.items()}
 
 
 class Detector:
@@ -137,27 +152,55 @@ class Detector:
         self.size = meta['size']
         suffix = '_edgetpu.tflite' if edgetpu else '.tflite'
         self.a, self.b, self.c = (Segment(f'{prefix}_{k}{suffix}', meta[k], edgetpu) for k in 'abc')
+        pts, strides = anchors(self.size)
+        n = np.cumsum([0] + [(self.size // s) ** 2 for s in STRIDES])
+        self.pts = {s: pts[n[i]:n[i + 1]] for i, s in enumerate(STRIDES)}
         self.times = {}
 
-    def raw(self, image):
-        """uint8 (size, size, 3) -> box (N, 4) and prob (N, 80), see decode()."""
+    def forward(self, image):
+        """uint8 (size, size, 3) -> the head outputs box8, cls8, ... cls32 as quantized tensors."""
         t0 = time.perf_counter()
         a = self.a.run(images=image)
         t1 = time.perf_counter()
-        s10 = attention(a['qkv10'], a['pev10'])
+        s10 = attention(dequantize(a['qkv10']), dequantize(a['pev10']))
         t2 = time.perf_counter()
         b = self.b.run(f4=a['f4'], f6=a['f6'], a10=a['a10'], b10=a['b10'], s10=s10)
         t3 = time.perf_counter()
-        s22 = attention(b['qkv22'], b['pev22'])
+        s22 = attention(dequantize(b['qkv22']), dequantize(b['pev22']))
         t4 = time.perf_counter()
         c = self.c.run(cc22=b['cc22'], bn22=b['bn22'], s22=s22)
         t5 = time.perf_counter()
         self.times = dict(a=t1 - t0, attention=t2 - t1 + t4 - t3, b=t3 - t2, c=t5 - t4)
-        o = {**b, **c}
-        return (np.concatenate([o[f'box{s}'].reshape(-1, 4) for s in STRIDES]),
-                np.concatenate([o[f'cls{s}'].reshape(-1, 80) for s in STRIDES]))
+        return {**b, **c}
+
+    def raw(self, image):
+        """uint8 (size, size, 3) -> box (N, 4) and prob (N, 80) as float, see decode()."""
+        o = self.forward(image)
+        return (np.concatenate([dequantize(o[f'box{s}']).reshape(-1, 4) for s in STRIDES]),
+                np.concatenate([dequantize(o[f'cls{s}']).reshape(-1, 80) for s in STRIDES]))
 
     def detect(self, image, conf=0.25, max_det=300):
-        """uint8 (size, size, 3) -> (K, 6) x1 y1 x2 y2 score class, see decode()."""
-        box, prob = self.raw(image)
-        return decode(box, prob, self.size, conf, max_det)
+        """uint8 (size, size, 3) -> (K, 6) x1 y1 x2 y2 score class, as decode() gives them.
+
+        Works on the quantized outputs: the score threshold is applied to the uint8 values, and
+        only the few cells that pass it are converted to float.
+        """
+        o = self.forward(image)
+        t = time.perf_counter()
+        rows = []
+        for s in STRIDES:
+            q, scale, zero = o[f'cls{s}']
+            q = q.reshape(-1, q.shape[-1])
+            n = q.shape[1]
+            idx = np.flatnonzero(q.ravel() >= max(int(np.ceil(conf / scale + zero - 1e-6)), 0))
+            ai, ci = idx // n, idx % n
+            score = (q[ai, ci].astype(np.float32) - zero) * np.float32(scale)
+            bq, bscale, bzero = o[f'box{s}']
+            box = (bq.reshape(-1, 4)[ai].astype(np.float32) - bzero) * np.float32(bscale)
+            pts = self.pts[s][ai]
+            rows.append(np.concatenate([(pts - box[:, :2]) * s, (pts + box[:, 2:]) * s,
+                                        score[:, None], ci[:, None].astype(np.float32)], 1))
+        d = np.concatenate(rows)
+        d = d[np.argsort(-d[:, 4], kind='stable')[:max_det]]
+        self.times['decode'] = time.perf_counter() - t
+        return d
