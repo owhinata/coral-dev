@@ -58,6 +58,7 @@ nav:
       - development/pycoral_benchmark.md
       - development/litert_benchmark.md
       - development/pycoral_examples.md
+      - development/edgetpu_classify.md
       - development/camera_detect_stream.md
       - development/edgetpuvision.md
       - development/mobilenetv4.md
