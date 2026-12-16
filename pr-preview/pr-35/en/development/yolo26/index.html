@@ -1,0 +1,1764 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Google Coral Dev Board セットアップ・使い方ガイド">
+      
+      
+      
+        <link rel="canonical" href="https://owhinata.github.io/coral-dev/pr-preview/pr-35/en/development/yolo26/">
+      
+      
+        <link rel="prev" href="../mobilenetv4/">
+      
+      
+        <link rel="next" href="../../technical/display_image/">
+      
+      
+        
+          <link rel="alternate" href="../../../development/yolo26/" hreflang="ja">
+        
+          <link rel="alternate" href="./" hreflang="en">
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>YOLO26n - Coral Dev Board Guide</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="orange" data-md-color-accent="orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#yolo26n" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../" title="Coral Dev Board Guide" class="md-header__button md-logo" aria-label="Coral Dev Board Guide" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Coral Dev Board Guide
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              YOLO26n
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="orange" data-md-color-accent="orange"  aria-label="ダークモードに切り替え"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="ダークモードに切り替え" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="orange" data-md-color-accent="orange"  aria-label="ライトモードに切り替え"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="ライトモードに切り替え" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../development/yolo26/" hreflang="ja" class="md-select__link">
+              日本語
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/owhinata/coral-dev" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Coral Dev Board Guide
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../setup/getting_started/" class="md-tabs__link">
+          
+  
+  
+  Setup
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../hello_world/" class="md-tabs__link">
+          
+  
+  
+  Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../technical/display_image/" class="md-tabs__link">
+          
+  
+  
+  Technical
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="Coral Dev Board Guide" class="md-nav__button md-logo" aria-label="Coral Dev Board Guide" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Coral Dev Board Guide
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/owhinata/coral-dev" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coral Dev Board Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setup
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Setup
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../setup/getting_started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../setup/sd_home/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Move /home to SD Card
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hello_world/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hello World
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coremark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CoreMark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pycoral_benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    pycoral Benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../litert_benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LiteRT Benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pycoral_examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PyCoral API Examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../edgetpu_classify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Image Classification on the Edge TPU (C++)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../camera_detect_stream/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Camera Object Detection Streaming
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../edgetpuvision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    edgetpuvision
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mobilenetv4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MobileNetV4 Conv-S
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    YOLO26n
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    YOLO26n
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Layout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#prerequisites" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prerequisites
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Build
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deploy-and-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deploy and run
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Deploy and run">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#accuracy-on-the-board" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Accuracy on the board
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-conversion-does" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the conversion does
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What the conversion does">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#split" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Split into three at the attention blocks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-replace-tensor-slices-by-convolutions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Replace tensor slices by convolutions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-translate-onnx-to-tensorflow-with-our-own-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Translate ONNX to TensorFlow with our own code
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#per-tensor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Quantize the weights per tensor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-post-processing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Post-processing
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#qat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quantization-aware training (QAT)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Quantization-aware training (QAT)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Steps
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#training-progress" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Training progress
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edge-tpu-compiler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edge TPU compiler
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Results">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#accuracy-map50-95" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Accuracy (mAP50-95)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#speed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Speed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#use-in-edgetpuvision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Use in edgetpuvision
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limitations
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Technical
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Technical
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../technical/display_image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Displaying Images
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../technical/linux_mainline_port/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Porting Mainline Linux 7.3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../technical/debian13_migration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating the Coral Dev Board to Debian 13
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../technical/litert_pycoral/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PyCoral on LiteRT and Python 3.13
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../technical/edgetpu_software_stack/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Edge TPU Software Stack
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../technical/edgetpuvision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notes on edgetpuvision
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="yolo26n">YOLO26n<a class="headerlink" href="#yolo26n" title="Permanent link">&para;</a></h1>
+<p>An app for running YOLO26n, the smallest model of <a href="https://docs.ultralytics.com/models/yolo26/">Ultralytics YOLO26</a>, on the Edge TPU. It splits the pretrained model into three int8 TFLite models on the PC, compiles them for the Edge TPU and deploys them to the board.</p>
+<p>YOLO26n has two attention blocks that the Edge TPU cannot run. This app cuts the model at both: the three conv-only segments run on the Edge TPU and the attention runs on the board's CPU through LiteRT. At 320×320 input, the Edge TPU inference takes 13.1 ms for the three segments together, and about 17 ms per image including the Python code around it (<a href="#results">Results</a>).</p>
+<div class="admonition warning">
+<p class="admonition-title">License</p>
+<p>The Ultralytics code and pretrained weights are AGPL-3.0. The same license applies to models converted from them, so this repository contains no converted models. They are only created in the build directory.</p>
+</div>
+<h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/CMakeLists.txt">CMakeLists.txt</a></td>
+<td>Environment, data, conversion, compilation, deployment, ctest</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/requirements.txt">requirements.txt</a></td>
+<td>Conversion environment on the PC (PyTorch, Ultralytics, TensorFlow)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/model.py">src/model.py</a></td>
+<td>The three-way split and the simulated quantization</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/onnx_tf.py">src/onnx_tf.py</a></td>
+<td>ONNX → TensorFlow translation (for conv-only graphs)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/convert.py">src/convert.py</a></td>
+<td>Pretrained model → three int8 TFLite models</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/convert_attention.py">src/convert_attention.py</a></td>
+<td>The two attentions → float TFLite models for the CPU</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/prepare_data.py">src/prepare_data.py</a></td>
+<td>COCO → calibration and evaluation arrays</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py">src/yolo26.py</a></td>
+<td>Runtime (three segments + attention + post-processing), used on the board and the PC</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/detect.py">src/detect.py</a></td>
+<td>Detect objects in one image on the board</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/board_eval.py">src/board_eval.py</a></td>
+<td>Run the detector over the evaluation images on the board</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/evaluate.py">src/evaluate.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/coco.py">coco.py</a></td>
+<td>mAP measurement (PC)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/qat.py">src/qat.py</a></td>
+<td>Quantization-aware training (optional, on a machine with a GPU)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/requirements-qat.txt">requirements-qat.txt</a></td>
+<td>Training environment for QAT</td>
+</tr>
+</tbody>
+</table>
+<h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
+<ul>
+<li>CMake 3.16 or later, Python 3.12, git, curl, unzip</li>
+<li>Internet access. The first build downloads PyTorch / TensorFlow (several GB), part of COCO 2017 (1.5 GB), its annotations (250 MB) and the YOLO26n weights</li>
+<li><code>~/.litert</code> (<code>ai-edge-litert</code> + PyCoral) on the board (see <a href="../../technical/litert_pycoral/">LiteRT + PyCoral</a>)</li>
+</ul>
+<p>The conversion needs no GPU and takes a few minutes on the PC's CPU (only the optional <a href="#qat">QAT</a> needs a GPU).</p>
+<h2 id="build">Build<a class="headerlink" href="#build" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/yolo26<span class="w"> </span>-S<span class="w"> </span>apps/yolo26
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w">                    </span><span class="c1"># environment, data, conversion, compilation</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>evaluate<span class="w">  </span><span class="c1"># mAP on the PC (4952 images, a few minutes)</span>
+</code></pre></div>
+<p>This creates the following files in <code>build/yolo26/</code>.</p>
+<ul>
+<li><code>yolo26n_320_a.tflite</code>, <code>_b.tflite</code>, <code>_c.tflite</code> — int8 models (for the CPU)</li>
+<li><code>yolo26n_320_a_edgetpu.tflite</code>, <code>_b_edgetpu.tflite</code>, <code>_c_edgetpu.tflite</code> — for the Edge TPU</li>
+<li><code>yolo26n_320_s10.tflite</code>, <code>_s22.tflite</code> — float models of the two attentions (for the CPU)</li>
+<li><code>yolo26n_320.json</code> — the input and output tensors of each segment</li>
+</ul>
+<p>The input size can be changed with <code>cmake -DSIZE=&lt;value&gt;</code> (a multiple of 32). Only the default, 320, has been verified.</p>
+<h2 id="deploy-and-run">Deploy and run<a class="headerlink" href="#deploy-and-run" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">    </span><span class="c1"># models and scripts to the board</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run<span class="w">       </span><span class="c1"># detect objects in a sample image on the Edge TPU</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-V<span class="w">                   </span><span class="c1"># detect on the Edge TPU and on the CPU</span>
+</code></pre></div>
+<p>Example output of <code>run</code>. The first inference is slower because the weights are written to the Edge TPU. The values in parentheses are the parts (segment A, attention, segment B, segment C, post-processing).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>27.2 ms  (a 10.2, attention 2.2, b 10.6, c 2.7, decode 1.4)
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>17.0 ms  (a 6.2, attention 1.4, b 6.6, c 1.6, decode 1.2)
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>17.1 ms  (a 6.3, attention 1.3, b 6.7, c 1.5, decode 1.2)
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>17.0 ms  (a 6.2, attention 1.3, b 6.7, c 1.5, decode 1.2)
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>17.2 ms  (a 6.2, attention 1.4, b 6.6, c 1.7, decode 1.2)
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>person: 0.97 [14, 15, 505, 600]
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>tie: 0.50 [217, 410, 301, 539]
+</code></pre></div>
+<p>The image with the boxes drawn is saved as <code>~/work/yolo26/result.jpg</code> on the board. To try another image, run the following on the board. <code>--cpu</code> runs the int8 models on the CPU.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">cd</span><span class="w"> </span>~/work/yolo26
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>~/.litert/bin/python<span class="w"> </span>detect.py<span class="w"> </span>--model<span class="w"> </span>yolo26n_320<span class="w"> </span>--input<span class="w"> </span>&lt;image&gt;<span class="w"> </span>--output<span class="w"> </span>result.jpg
+</code></pre></div>
+<p>In your own program, use <a href="https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py#L157"><code>Detector</code></a>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">PIL</span><span class="w"> </span><span class="kn">import</span> <span class="n">Image</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">yolo26</span><span class="w"> </span><span class="kn">import</span> <span class="n">Detector</span><span class="p">,</span> <span class="n">letterbox</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">det</span> <span class="o">=</span> <span class="n">Detector</span><span class="p">(</span><span class="s1">'yolo26n_320'</span><span class="p">)</span>                    <span class="c1"># Edge TPU; edgetpu=False for the CPU</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">image</span><span class="p">,</span> <span class="n">scale</span><span class="p">,</span> <span class="n">pad_x</span><span class="p">,</span> <span class="n">pad_y</span> <span class="o">=</span> <span class="n">letterbox</span><span class="p">(</span><span class="n">Image</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s1">'input.jpg'</span><span class="p">),</span> <span class="n">det</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">for</span> <span class="n">x1</span><span class="p">,</span> <span class="n">y1</span><span class="p">,</span> <span class="n">x2</span><span class="p">,</span> <span class="n">y2</span><span class="p">,</span> <span class="n">score</span><span class="p">,</span> <span class="bp">cls</span> <span class="ow">in</span> <span class="n">det</span><span class="o">.</span><span class="n">detect</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">conf</span><span class="o">=</span><span class="mf">0.25</span><span class="p">):</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="o">...</span>                                          <span class="c1"># coordinates are pixels of the model input (320×320)</span>
+</code></pre></div>
+<h3 id="accuracy-on-the-board">Accuracy on the board<a class="headerlink" href="#accuracy-on-the-board" title="Permanent link">&para;</a></h3>
+<p>Copy the evaluation images (500 images, about 150 MB) to the board; the PC then scores the detections the board prints. The board needs no <code>pycocotools</code>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>deploy-eval
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>evaluate-board
+</code></pre></div>
+<h2 id="what-the-conversion-does">What the conversion does<a class="headerlink" href="#what-the-conversion-does" title="Permanent link">&para;</a></h2>
+<h3 id="split">1. Split into three at the attention blocks<a class="headerlink" href="#split" title="Permanent link">&para;</a></h3>
+<p>YOLO26n applies self-attention twice (layers 10 and 22) to the stride-32 feature map (10×10 at 320 input). Self-attention uses matrix products and a softmax, which the Edge TPU cannot run. Compiling the whole model as it is stops the compiler with an internal error.</p>
+<p>Removing the attention without retraining drops the float mAP from 29.6 to 18.6. So the attention stays, and the model is cut before and after it (<a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/model.py#L149"><code>QSplit</code></a>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Segment A (Edge TPU): image → f4, f6, a10, b10, qkv10, pev10
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>          CPU       : s10 = attention(qkv10, pev10)
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>Segment B (Edge TPU): f4, f6, a10, b10, s10 → box8, cls8, box16, cls16, cc22, bn22, qkv22, pev22
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>          CPU       : s22 = attention(qkv22, pev22)
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>Segment C (Edge TPU): cc22, bn22, s22 → box32, cls32
+</code></pre></div>
+<ul>
+<li><code>qkv</code> holds the query, key and value of every position, <code>pev</code> the positional term. The CPU computes only <code>value × softmax(query・key) + pev</code>; all convolutions around it are in the Edge TPU segments. It covers 100 positions and 2 heads.</li>
+<li>Each attention is a small float TFLite model that LiteRT runs on the CPU (<a href="https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/convert_attention.py#L18">convert_attention.py</a>, <a href="https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py#L77"><code>Attention</code></a>). It takes the uint8 <code>qkv</code> and <code>pev</code> of one segment and gives the uint8 <code>s</code> that the next segment takes as it is, so the conversion to float, the attention and the conversion back to uint8 are a single LiteRT call. Both attentions together take about 1.3 ms on the board's CPU.</li>
+<li><code>box*</code> / <code>cls*</code> are the head outputs for the strides 8, 16 and 32 (distances to the four box edges, and the probabilities of the 80 classes).</li>
+<li>The three models are compiled in one call (co-compilation). Their weights total 2.85 MiB and fit into the Edge TPU's SRAM together, so switching between segments does not reload weights.</li>
+</ul>
+<h3 id="2-replace-tensor-slices-by-convolutions">2. Replace tensor slices by convolutions<a class="headerlink" href="#2-replace-tensor-slices-by-convolutions" title="Permanent link">&para;</a></h3>
+<p>The original model often splits a convolution's output in two along the channels (<code>chunk</code> / <code>split</code>). In TFLite that becomes <code>STRIDED_SLICE</code> or <code>SPLIT</code>, which gets in the way of mapping to the Edge TPU. This app splits the convolution before the slice into two: one that produces only the first half of the channels and one that produces the second half (<a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/model.py#L112"><code>part</code></a>). The result is the same.</p>
+<h3 id="3-translate-onnx-to-tensorflow-with-our-own-code">3. Translate ONNX to TensorFlow with our own code<a class="headerlink" href="#3-translate-onnx-to-tensorflow-with-our-own-code" title="Permanent link">&para;</a></h3>
+<p><a href="https://github.com/PINTO0309/onnx2tf">onnx2tf</a> puts <code>TRANSPOSE</code> around concatenations, and Edge TPU Compiler 14.1 leaves everything after the first one to the CPU. The segments use only nine kinds of operations, so a small translator builds every tensor as NHWC from the start (<a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/onnx_tf.py">onnx_tf.py</a>). The result contains no <code>TRANSPOSE</code>.</p>
+<p>Upsampling uses <code>tf.compat.v1.image.resize_nearest_neighbor</code>: the <code>RESIZE_NEAREST_NEIGHBOR</code> that <code>tf.image.resize</code> produces has a newer operation version, which the compiler rejects.</p>
+<h3 id="per-tensor">4. Quantize the weights per tensor<a class="headerlink" href="#per-tensor" title="Permanent link">&para;</a></h3>
+<p>By default the TFLite converter quantizes convolution weights with a separate scale per output channel. Such models compile, but on the Edge TPU the results differed widely from the CPU (by up to 187 steps in the class outputs) and objects that are not there were detected. With one scale per weight tensor (<a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/convert.py#L56">convert.py</a>), the outputs of the Edge TPU and the CPU matched exactly in the segment examined.</p>
+<p>This costs about 2 points of accuracy (mAP on the PC 27.7 → 25.5). <a href="#qat">QAT</a> recovers part of it.</p>
+<h3 id="5-post-processing">5. Post-processing<a class="headerlink" href="#5-post-processing" title="Permanent link">&para;</a></h3>
+<p>The YOLO26 head is trained to give exactly one box per object. No NMS is needed; the boxes are simply taken in order of probability (<a href="https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py#L199"><code>Detector.detect</code></a>).</p>
+<p>The Edge TPU compiler reorders a model's inputs and outputs and drops their names. <code>convert.py</code> therefore records the shape, scale and zero point of every tensor in the JSON file, and the runtime finds the tensors by those three values (<a href="https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py#L123"><code>Segment.find</code></a>).</p>
+<p>The quantized operations are <code>CONV_2D</code>, <code>DEPTHWISE_CONV_2D</code>, <code>LOGISTIC</code>, <code>MUL</code>, <code>ADD</code>, <code>CONCATENATION</code>, <code>MAX_POOL_2D</code>, <code>RESIZE_NEAREST_NEIGHBOR</code>, <code>PAD</code> and <code>QUANTIZE</code>; all 386 of the three segments are mapped to the Edge TPU.</p>
+<h2 id="qat">Quantization-aware training (QAT)<a class="headerlink" href="#qat" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/qat.py">qat.py</a> fine-tunes the model to recover accuracy lost in quantization. It is optional and runs on a machine with a GPU.</p>
+<ul>
+<li><strong>Simulated quantization</strong>: the forward pass applies the same quantization as the TFLite converter (symmetric int8 weights per tensor, 8 bits over a min/max range per activation tensor, 1/256 steps after a sigmoid) (<a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/model.py#L88"><code>QC</code></a>). The backward pass passes straight through it. Before training the simulated int8 mAP is 29.1, close to the 29.4 of the real int8 model (same 500 images).</li>
+<li><strong>Distillation</strong>: the model learns to reproduce the head outputs (boxes and class scores) of the original float model. No labels are needed, so COCO train2017 (about 117,000 images) is used without its annotations.</li>
+<li><strong>Output</strong>: ordinary float weights. The quantization itself is done by <code>convert.py</code>, as without training.</li>
+</ul>
+<h3 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h3>
+<p>Put the scripts from <code>src/</code> and the arrays made by <code>prepare_data.py</code> on the training machine. The training images are downloaded with <a href="https://github.com/owhinata/coral-dev/blob/eaebfc0d73daf60e2e650100e589ab5c4654369e/apps/mobilenetv4/src/fetch_coco.py">fetch_coco.py</a> of the MobileNetV4 app.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># from the PC to the training machine</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>scp<span class="w"> </span>apps/yolo26/src/<span class="o">{</span>qat,model,coco,yolo26<span class="o">}</span>.py<span class="w"> </span>apps/mobilenetv4/src/fetch_coco.py<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span>apps/yolo26/requirements-qat.txt<span class="w"> </span>&lt;host&gt;:yolo26/
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>ssh<span class="w"> </span>&lt;host&gt;<span class="w"> </span>mkdir<span class="w"> </span>-p<span class="w"> </span>yolo26/data/annotations
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>scp<span class="w"> </span>build/yolo26/data/<span class="o">{</span>calib320_uint8,val320_uint8,val320_meta<span class="o">}</span>.npy<span class="w"> </span>&lt;host&gt;:yolo26/data/
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>scp<span class="w"> </span>build/yolo26/data/annotations/instances_val2017.json<span class="w"> </span>&lt;host&gt;:yolo26/data/annotations/
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="c1"># on the training machine (install PyTorch and torchvision for your GPU first)</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="nb">cd</span><span class="w"> </span>yolo26
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-qat.txt
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>python<span class="w"> </span>fetch_coco.py<span class="w"> </span>coco<span class="w">                       </span><span class="c1"># COCO train2017, 18 GB</span>
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>python<span class="w"> </span>qat.py<span class="w"> </span>--images<span class="w"> </span>coco<span class="w"> </span>--data<span class="w"> </span>data<span class="w"> </span>--out<span class="w"> </span>qat.pt
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="c1"># back on the PC: convert, compile, deploy</span>
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>scp<span class="w"> </span>&lt;host&gt;:yolo26/qat.pt<span class="w"> </span>build/yolo26/qat.pt
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/yolo26<span class="w"> </span>-S<span class="w"> </span>apps/yolo26<span class="w"> </span>-DQAT_WEIGHTS<span class="o">=</span><span class="nv">$PWD</span>/build/yolo26/qat.pt
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>evaluate
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>deploy
+</code></pre></div>
+<p>With <code>QAT_WEIGHTS</code> set, <code>yolo26n_320_qat_{a,b,c}.tflite</code>, their <code>_edgetpu.tflite</code> versions and <code>yolo26n_320_qat.json</code> are built as well and become part of the deployment, <code>evaluate</code>, <code>evaluate-board</code> and ctest (<code>detect-qat-edgetpu</code>).</p>
+<p><code>val320_uint8.npy</code> is 1.5 GB. Only its first 500 images are used, for the progress reports during training.</p>
+<h3 id="training-progress">Training progress<a class="headerlink" href="#training-progress" title="Permanent link">&para;</a></h3>
+<p>An example on a Ryzen AI Max+ 395 (Radeon 8060S, ROCm). The default 3 epochs (5496 steps, batch 64) took about 1 hour at about 95 images per second. For installing PyTorch there, see the note in the <a href="../mobilenetv4/#qat">MobileNetV4 guide</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Point</th>
+<th>mAP50-95 with simulated quantization (500 images)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Before training</td>
+<td>29.13</td>
+</tr>
+<tr>
+<td>1000 steps</td>
+<td>30.16</td>
+</tr>
+<tr>
+<td>3000 steps</td>
+<td>30.30</td>
+</tr>
+<tr>
+<td>5496 steps (end)</td>
+<td>30.92</td>
+</tr>
+</tbody>
+</table>
+<p>Another setting of the loss weights and learning rate (class weight 1, learning rate 2e-5, 2 epochs) gave an mAP of 26.77 on all images, 0.4 points below the default setting (27.15).</p>
+<h2 id="edge-tpu-compiler">Edge TPU compiler<a class="headerlink" href="#edge-tpu-compiler" title="Permanent link">&para;</a></h2>
+<p>As in the <a href="../mobilenetv4/">MobileNetV4 app</a>, the version 14.1 binary that remains in the archived <a href="https://github.com/google-coral/edgetpu">google-coral/edgetpu</a> repository is fetched at a pinned commit. Steps 3 and 4 of the conversion above are there because of this old compiler's limits.</p>
+<h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
+<p>Measured on the Coral Dev Board (Debian 13, kernel 7.3, LiteRT 2.4.2) at 320×320 input on COCO val2017.</p>
+<h3 id="accuracy-map50-95">Accuracy (mAP50-95)<a class="headerlink" href="#accuracy-map50-95" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>All 4952 images (PC)</th>
+<th>First 500 images (PC)</th>
+<th>First 500 images (Edge TPU)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>YOLO26n (float, original model)</td>
+<td>29.57</td>
+<td>32.79</td>
+<td>—</td>
+</tr>
+<tr>
+<td>YOLO26n (int8, no training)</td>
+<td>25.44</td>
+<td>29.39</td>
+<td>29.25</td>
+</tr>
+<tr>
+<td>YOLO26n (int8, QAT)</td>
+<td>27.16</td>
+<td>30.35</td>
+<td>30.35</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The mAP Ultralytics publishes for YOLO26n is for 640×640 input. At 320×320 the original float model reaches 29.6.</li>
+<li>The float model split in three gives the same outputs as the original model (and the same mAP, 29.57). All of the accuracy loss comes from quantization.</li>
+<li>The mAP on the Edge TPU and on the PC (the same int8 models on the CPU) agree within 0.1 points.</li>
+<li>The int8 model with per-channel weights reaches 27.73 on the PC but does not work correctly on the Edge TPU (<a href="#per-tensor">4. Quantize the weights per tensor</a>).</li>
+</ul>
+<h3 id="speed">Speed<a class="headerlink" href="#speed" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Edge TPU (ms)</th>
+<th>CPU, 4 threads (ms)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Segment A</td>
+<td>6.59</td>
+<td>24.80</td>
+</tr>
+<tr>
+<td>Segment B</td>
+<td>5.69</td>
+<td>19.04</td>
+</tr>
+<tr>
+<td>Segment C</td>
+<td>0.84</td>
+<td>1.76</td>
+</tr>
+<tr>
+<td>Three segments together</td>
+<td>13.1</td>
+<td>45.6</td>
+</tr>
+</tbody>
+</table>
+<p>These are <code>benchmark_model</code> averages. Processing one image with <code>yolo26.py</code> (Python) takes about 17 ms on the Edge TPU: 6.3 ms for segment A, 1.3 ms for the attention (twice), 6.7 ms for segment B, 1.5 ms for segment C and 1.5 ms for post-processing (average over the 500 evaluation images, 17.4 ms in total). The same int8 models on the CPU take about 52 ms.</p>
+<p>With the attention computed in NumPy it took about 21 ms per image (4.3 ms for the attention).</p>
+<div class="admonition note">
+<p class="admonition-title">CPU frequency</p>
+<p>The default <code>schedutil</code> governor switches the board's CPU between 1.0 GHz and 1.5 GHz by load. With the attention in LiteRT the CPU is idle more of the time, and it can stay at 1.0 GHz even while images are processed back to back. All the Python code is then slower, about 20 ms per image. The values above are at 1.5 GHz (<code>performance</code>).</p>
+</div>
+<p>The tensors between the segments stay uint8 instead of going through float (<a href="https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py#L100"><code>Segment</code></a>). Only where the output of one segment and the input of the next have different scales, a 256-entry table converts between them. The class probabilities are also compared with the threshold as uint8, and only the positions that pass are converted to float. An implementation that converted every tensor to float and back took about 34 ms per image.</p>
+<h2 id="use-in-edgetpuvision">Use in edgetpuvision<a class="headerlink" href="#use-in-edgetpuvision" title="Permanent link">&para;</a></h2>
+<p>To detect objects in the camera image with YOLO26n and show them on the display or in a browser, see <a href="../edgetpuvision/#yolo26">edgetpuvision</a>.</p>
+<h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Only the 320×320 input size has been verified.</li>
+<li>Only the detection model YOLO26n is covered. Segmentation and pose models, and the sizes s and up, have not been tried.</li>
+<li>Inside segment B a few layers still give slightly different values on the Edge TPU and the CPU. This does not affect the mAP.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.top", "navigation.sections", "toc.integrate", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
