@@ -718,6 +718,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../development/edgetpu_classify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Image Classification on the Edge TPU (C++)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../development/camera_detect_stream/" class="md-nav__link">
         
   
@@ -1307,6 +1335,11 @@
 <td><a href="https://github.com/google-ai-edge/LiteRT">google-ai-edge/LiteRT</a></td>
 </tr>
 <tr>
+<td>LiteRT C API (for C/C++ apps)</td>
+<td><code>libtensorflowlite_c.so.2</code> (built from v2.4.2, with XNNPACK)</td>
+<td>Same as above</td>
+</tr>
+<tr>
 <td>libedgetpu</td>
 <td>16.0 (built for LiteRT v2.4.2)</td>
 <td><a href="https://github.com/feranick/libedgetpu">feranick/libedgetpu</a></td>
@@ -1336,7 +1369,7 @@
 <p>Run from the repository root. Artifacts are written to <code>edgetpu/out/dist/</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>edgetpu/build.sh<span class="w"> </span>all
 </code></pre></div>
-<p><code>all</code> runs these four stages in order. Each can also be run on its own.</p>
+<p><code>all</code> runs these five stages in order. Each can also be run on its own.</p>
 <table>
 <thead>
 <tr>
@@ -1358,8 +1391,12 @@
 <td>Build the host flatc, <code>libedgetpu.so.1</code> (std / max), and <code>_pywrap_coral</code></td>
 </tr>
 <tr>
+<td><code>edgetpu/build.sh litert</code></td>
+<td>Build LiteRT's C API as the shared library <code>libtensorflowlite_c.so.2</code> (with XNNPACK)</td>
+</tr>
+<tr>
 <td><code>edgetpu/build.sh package</code></td>
-<td>Create the <code>.deb</code> packages and the PyCoral wheel</td>
+<td>Create the <code>.deb</code> packages and the PyCoral wheel. Unpack the <code>.deb</code> packages for the board into <code>edgetpu/out/sysroot/</code>, for linking C/C++ apps</td>
 </tr>
 </tbody>
 </table>
@@ -1392,6 +1429,14 @@
 <td><code>libedgetpu-dev_16.0litert2.4.2-1_arm64.deb</code></td>
 <td><code>edgetpu.h</code> / <code>edgetpu_c.h</code></td>
 </tr>
+<tr>
+<td><code>libtensorflowlite-c2_2.4.2-1_arm64.deb</code></td>
+<td>LiteRT's C API (<code>libtensorflowlite_c.so.2</code>)</td>
+</tr>
+<tr>
+<td><code>libtensorflowlite-c-dev_2.4.2-1_arm64.deb</code></td>
+<td>Headers of the C API and the XNNPACK delegate (<code>/usr/include/tflite/</code>)</td>
+</tr>
 </tbody>
 </table>
 <p>std and max differ only in the operating frequency of the USB Accelerator. The Edge TPU on the Dev Board is attached over PCIe, so both behave the same there. The two wheels differ only in the bundled <code>libedgetpu.so.1</code>; the version string ends in <code>.std</code> or <code>.max</code>.</p>
@@ -1400,7 +1445,7 @@
 </code></pre></div>
 <p><a href="https://github.com/owhinata/coral-dev/blob/03e24389b14508e944487e8b1e14cd19757d7fc4/edgetpu/install-board.sh">install-board.sh</a> transfers the <code>.deb</code> packages and the wheel to the board and then does the following. The sudo password is read from the terminal (or from the <code>CORAL_SUDO_PASSWORD</code> environment variable).</p>
 <ol>
-<li>Installs <code>libedgetpu1-std</code> (<code>libedgetpu1-max</code> with <code>--variant max</code>) and <code>libedgetpu-dev</code> system-wide with <code>dpkg -i</code></li>
+<li>Installs <code>libedgetpu1-std</code> (<code>libedgetpu1-max</code> with <code>--variant max</code>), <code>libedgetpu-dev</code> and LiteRT's C API (<code>libtensorflowlite-c2</code>, <code>libtensorflowlite-c-dev</code>) system-wide with <code>dpkg -i</code></li>
 <li>Creates <code>~/.litert</code> (when <code>ensurepip</code> is missing, pip is installed with <code>get-pip.py</code>)</li>
 <li>Installs Pillow, <code>opencv-python-headless</code>, and the PyCoral wheel with pip (<code>ai-edge-litert</code> comes in as a dependency of the wheel)</li>
 <li>Checks the imports and Edge TPU detection</li>
@@ -1464,7 +1509,7 @@
 <a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">interpreter</span> <span class="o">=</span> <span class="n">Interpreter</span><span class="p">(</span><span class="n">model_path</span><span class="o">=</span><span class="s2">"model_edgetpu.tflite"</span><span class="p">,</span>
 <a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>                          <span class="n">experimental_delegates</span><span class="o">=</span><span class="p">[</span><span class="n">load_delegate</span><span class="p">(</span><span class="n">lib</span><span class="p">)])</span>
 </code></pre></div>
-<p>With the <code>.deb</code> packages installed system-wide, <code>load_delegate("libedgetpu.so.1")</code> by name loads a library from the same build. C++ code can use <code>/usr/include/edgetpu.h</code> and <code>-ledgetpu</code>.</p>
+<p>With the <code>.deb</code> packages installed system-wide, <code>load_delegate("libedgetpu.so.1")</code> by name loads a library from the same build. C/C++ code uses LiteRT's C API (<code>libtensorflowlite_c.so.2</code>) and <code>edgetpu_c.h</code> (<a href="../../development/edgetpu_classify/">Image Classification on the Edge TPU (C++)</a>).</p>
 <h2 id="verification-results">Verification results<a class="headerlink" href="#verification-results" title="Permanent link">&para;</a></h2>
 <p>Results of running the <a href="../../development/pycoral_examples/">PyCoral API Examples</a> in the new environment:</p>
 <table>

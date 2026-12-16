@@ -718,6 +718,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../development/edgetpu_classify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Edge TPU で画像分類（C++）
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../development/camera_detect_stream/" class="md-nav__link">
         
   
@@ -1307,6 +1335,11 @@
 <td><a href="https://github.com/google-ai-edge/LiteRT">google-ai-edge/LiteRT</a></td>
 </tr>
 <tr>
+<td>LiteRT C API（C/C++ アプリ用）</td>
+<td><code>libtensorflowlite_c.so.2</code>（v2.4.2 からビルド、XNNPACK 付き）</td>
+<td>同上</td>
+</tr>
+<tr>
 <td>libedgetpu</td>
 <td>16.0（LiteRT v2.4.2 向けビルド）</td>
 <td><a href="https://github.com/feranick/libedgetpu">feranick/libedgetpu</a></td>
@@ -1336,7 +1369,7 @@
 <p>リポジトリのルートで実行します。成果物は <code>edgetpu/out/dist/</code> に出力されます。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>edgetpu/build.sh<span class="w"> </span>all
 </code></pre></div>
-<p><code>all</code> は次の 4 段階を順に実行します。個別にも実行できます。</p>
+<p><code>all</code> は次の 5 段階を順に実行します。個別にも実行できます。</p>
 <table>
 <thead>
 <tr>
@@ -1358,8 +1391,12 @@
 <td>ホスト用 flatc、<code>libedgetpu.so.1</code>（std / max）、<code>_pywrap_coral</code> をビルド</td>
 </tr>
 <tr>
+<td><code>edgetpu/build.sh litert</code></td>
+<td>LiteRT の C API を共有ライブラリ <code>libtensorflowlite_c.so.2</code> としてビルド（XNNPACK 付き）</td>
+</tr>
+<tr>
 <td><code>edgetpu/build.sh package</code></td>
-<td><code>.deb</code> と PyCoral の wheel を作成</td>
+<td><code>.deb</code> と PyCoral の wheel を作成。C/C++ アプリのリンク用に、ボードに入れる <code>.deb</code> を <code>edgetpu/out/sysroot/</code> に展開</td>
 </tr>
 </tbody>
 </table>
@@ -1392,6 +1429,14 @@
 <td><code>libedgetpu-dev_16.0litert2.4.2-1_arm64.deb</code></td>
 <td><code>edgetpu.h</code> / <code>edgetpu_c.h</code></td>
 </tr>
+<tr>
+<td><code>libtensorflowlite-c2_2.4.2-1_arm64.deb</code></td>
+<td>LiteRT の C API（<code>libtensorflowlite_c.so.2</code>）</td>
+</tr>
+<tr>
+<td><code>libtensorflowlite-c-dev_2.4.2-1_arm64.deb</code></td>
+<td>C API と XNNPACK デリゲートのヘッダー（<code>/usr/include/tflite/</code>）</td>
+</tr>
 </tbody>
 </table>
 <p>std と max の違いは USB Accelerator の動作周波数だけです。Dev Board の Edge TPU は PCIe 接続のため、どちらでも動作は変わりません。wheel は同梱する <code>libedgetpu.so.1</code> だけが違い、バージョン文字列の末尾（<code>.std</code> / <code>.max</code>）で区別できます。</p>
@@ -1400,7 +1445,7 @@
 </code></pre></div>
 <p><a href="https://github.com/owhinata/coral-dev/blob/03e24389b14508e944487e8b1e14cd19757d7fc4/edgetpu/install-board.sh">install-board.sh</a> は <code>.deb</code> と wheel をボードに転送し、次を行います。sudo のパスワードは端末から入力します（環境変数 <code>CORAL_SUDO_PASSWORD</code> でも指定できます）。</p>
 <ol>
-<li><code>libedgetpu1-std</code>（<code>--variant max</code> なら <code>libedgetpu1-max</code>）と <code>libedgetpu-dev</code> を <code>dpkg -i</code> でシステムにインストール</li>
+<li><code>libedgetpu1-std</code>（<code>--variant max</code> なら <code>libedgetpu1-max</code>）、<code>libedgetpu-dev</code>、LiteRT の C API（<code>libtensorflowlite-c2</code>、<code>libtensorflowlite-c-dev</code>）を <code>dpkg -i</code> でシステムにインストール</li>
 <li><code>~/.litert</code> を作成（<code>ensurepip</code> が無い場合、pip は <code>get-pip.py</code> で導入）</li>
 <li>Pillow、<code>opencv-python-headless</code>、PyCoral の wheel を pip でインストール（<code>ai-edge-litert</code> は wheel の依存として入ります）</li>
 <li>import と Edge TPU の検出を確認</li>
@@ -1464,7 +1509,7 @@
 <a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">interpreter</span> <span class="o">=</span> <span class="n">Interpreter</span><span class="p">(</span><span class="n">model_path</span><span class="o">=</span><span class="s2">"model_edgetpu.tflite"</span><span class="p">,</span>
 <a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>                          <span class="n">experimental_delegates</span><span class="o">=</span><span class="p">[</span><span class="n">load_delegate</span><span class="p">(</span><span class="n">lib</span><span class="p">)])</span>
 </code></pre></div>
-<p><code>.deb</code> をシステムにインストールしてあれば、<code>load_delegate("libedgetpu.so.1")</code> と名前だけで指定しても同じビルドのライブラリが読み込まれます。C++ からは <code>/usr/include/edgetpu.h</code> と <code>-ledgetpu</code> を使えます。</p>
+<p><code>.deb</code> をシステムにインストールしてあれば、<code>load_delegate("libedgetpu.so.1")</code> と名前だけで指定しても同じビルドのライブラリが読み込まれます。C/C++ からは、LiteRT の C API（<code>libtensorflowlite_c.so.2</code>）と <code>edgetpu_c.h</code> を使います（<a href="../../development/edgetpu_classify/">Edge TPU で画像分類（C++）</a>）。</p>
 <h2 id="_6">動作確認結果<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
 <p><a href="../../development/pycoral_examples/">PyCoral API Examples</a> のサンプルを新しい環境で実行した結果です。</p>
 <table>
