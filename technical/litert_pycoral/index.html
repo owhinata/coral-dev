@@ -1088,7 +1088,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_3" class="md-nav__link">
+  <a href="#build" class="md-nav__link">
     <span class="md-ellipsis">
       
         ビルド
@@ -1099,7 +1099,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_4" class="md-nav__link">
+  <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         ボードへのインストール
@@ -1121,7 +1121,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_5" class="md-nav__link">
+  <a href="#_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         使い方
@@ -1132,7 +1132,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_6" class="md-nav__link">
+  <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         動作確認結果
@@ -1143,7 +1143,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_7" class="md-nav__link">
+  <a href="#_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         仕組み
@@ -1204,7 +1204,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_8" class="md-nav__link">
+  <a href="#_7" class="md-nav__link">
     <span class="md-ellipsis">
       
         制限
@@ -1365,41 +1365,35 @@
 <li>ボードからインターネットに接続できること（pip を使います）。</li>
 <li>ボードの sudo パスワード（<code>.deb</code> のインストールに使います）。</li>
 </ul>
-<h2 id="_3">ビルド<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
-<p>リポジトリのルートで実行します。成果物は <code>edgetpu/out/dist/</code> に出力されます。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>edgetpu/build.sh<span class="w"> </span>all
+<h2 id="build">ビルド<a class="headerlink" href="#build" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt">edgetpu/CMakeLists.txt</a> を、アプリと同じツールチェーン（<a href="../../setup/getting_started/#cross-compiler">クロスコンパイラ</a>）でビルドします。リポジトリのルートで実行します。成果物は <code>build/edgetpu/dist/</code> に出力されます。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cmake<span class="w"> </span>-G<span class="w"> </span>Ninja<span class="w"> </span>-B<span class="w"> </span>build/edgetpu<span class="w"> </span>-S<span class="w"> </span>edgetpu<span class="w"> </span>-DCMAKE_TOOLCHAIN_FILE<span class="o">=</span><span class="k">$(</span><span class="nb">pwd</span><span class="k">)</span>/cmake/toolchain-coral-aarch64.cmake
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpu
 </code></pre></div>
-<p><code>all</code> は次の 5 段階を順に実行します。個別にも実行できます。</p>
+<p><code>cmake</code> の設定時と <code>cmake --build</code> で、次を行います。</p>
 <table>
 <thead>
 <tr>
-<th>コマンド</th>
+<th>段階</th>
 <th>内容</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>edgetpu/build.sh image</code></td>
-<td>ビルド用 Docker イメージ <code>coral-edgetpu-builder</code>（Debian trixie + arm64 クロスコンパイラ）を作成</td>
+<td>設定時</td>
+<td>ビルド用 Docker イメージ <code>coral-edgetpu-builder</code>（Debian trixie + arm64 クロスコンパイラ）がなければ作成。<code>versions.env</code> で固定したコミットのソースを <code>edgetpu/src/</code> に取得してパッチを適用（固定コミットかパッチが変わったときだけ取り直す）。ビルドに使う flatc をビルド</td>
 </tr>
 <tr>
-<td><code>edgetpu/build.sh fetch</code></td>
-<td>固定コミットのソースを <code>edgetpu/src/</code> に取得し、パッチを適用</td>
+<td>ビルド</td>
+<td>LiteRT（XNNPACK 付き）を 1 回だけビルドし、それを使って <code>libedgetpu.so.1</code>（std / max）、<code>_pywrap_coral</code>、LiteRT の C API の共有ライブラリ <code>libtensorflowlite_c.so.2</code> をビルド</td>
 </tr>
 <tr>
-<td><code>edgetpu/build.sh build</code></td>
-<td>ホスト用 flatc、<code>libedgetpu.so.1</code>（std / max）、<code>_pywrap_coral</code> をビルド</td>
-</tr>
-<tr>
-<td><code>edgetpu/build.sh litert</code></td>
-<td>LiteRT の C API を共有ライブラリ <code>libtensorflowlite_c.so.2</code> としてビルド（XNNPACK 付き）</td>
-</tr>
-<tr>
-<td><code>edgetpu/build.sh package</code></td>
-<td><code>.deb</code> と PyCoral の wheel を作成。C/C++ アプリのリンク用に、ボードに入れる <code>.deb</code> を <code>edgetpu/out/sysroot/</code> に展開</td>
+<td>ビルド（<code>packages</code>）</td>
+<td><code>.deb</code> と PyCoral の wheel を作成。C/C++ アプリのリンク用に、ボードに入れる <code>.deb</code> を <code>build/edgetpu/sysroot/</code> に展開</td>
 </tr>
 </tbody>
 </table>
+<p>コンパイラ、flatc、<code>.deb</code> と wheel の作成は、どれもビルド用のコンテナの中で実行します（<code>cmake/docker/</code>）。LiteRT の <code>benchmark_model</code> は <code>--target benchmark</code> で別にビルドします（<a href="../../development/litert_benchmark/">LiteRT ベンチマーク</a>）。</p>
 <p>出力されるファイルは次のとおりです。</p>
 <table>
 <thead>
@@ -1440,7 +1434,7 @@
 </tbody>
 </table>
 <p>std と max の違いは USB Accelerator の動作周波数だけです。Dev Board の Edge TPU は PCIe 接続のため、どちらでも動作は変わりません。wheel は同梱する <code>libedgetpu.so.1</code> だけが違い、バージョン文字列の末尾（<code>.std</code> / <code>.max</code>）で区別できます。</p>
-<h2 id="_4">ボードへのインストール<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<h2 id="_3">ボードへのインストール<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>edgetpu/install-board.sh
 </code></pre></div>
 <p><a href="https://github.com/owhinata/coral-dev/blob/03e24389b14508e944487e8b1e14cd19757d7fc4/edgetpu/install-board.sh">install-board.sh</a> は <code>.deb</code> と wheel をボードに転送し、次を行います。sudo のパスワードは端末から入力します（環境変数 <code>CORAL_SUDO_PASSWORD</code> でも指定できます）。</p>
@@ -1494,7 +1488,7 @@
 </tbody>
 </table>
 <p>Debian の rootfs を作る <code>kernel/debian13/prepare-rootfs.sh</code> も、4 番目の引数で版を選べます（<a href="../debian13_migration/">Debian 13 への移行</a> を参照）。</p>
-<h2 id="_5">使い方<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
+<h2 id="_4">使い方<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">source</span><span class="w"> </span>~/.litert/bin/activate
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">cd</span><span class="w"> </span>~/work/pycoral-examples
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>python<span class="w"> </span>classify_image.py<span class="w"> </span>-m<span class="w"> </span>mobilenet_v2_1.0_224_inat_bird_quant_edgetpu.tflite<span class="w"> </span><span class="se">\</span>
@@ -1510,7 +1504,7 @@
 <a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>                          <span class="n">experimental_delegates</span><span class="o">=</span><span class="p">[</span><span class="n">load_delegate</span><span class="p">(</span><span class="n">lib</span><span class="p">)])</span>
 </code></pre></div>
 <p><code>.deb</code> をシステムにインストールしてあれば、<code>load_delegate("libedgetpu.so.1")</code> と名前だけで指定しても同じビルドのライブラリが読み込まれます。C/C++ からは、LiteRT の C API（<code>libtensorflowlite_c.so.2</code>）と <code>edgetpu_c.h</code> を使います（<a href="../../development/edgetpu_classify/">Edge TPU で画像分類（C++）</a>）。</p>
-<h2 id="_6">動作確認結果<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
+<h2 id="_5">動作確認結果<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <p><a href="../../development/pycoral_examples/">PyCoral API Examples</a> のサンプルを新しい環境で実行した結果です。</p>
 <table>
 <thead>
@@ -1574,12 +1568,12 @@
 <p>別件として、feranick 版の libcoral そのままでは、Edge TPU delegate を付けていないインタープリタ（CPU 用モデル）を <code>PipelinedModelRunner</code> に渡すと、コンストラクタ内でセグメンテーションフォルトになります。XNNPACK の有無は関係ありません。</p>
 <p>libcoral の <code>SegmentRunner</code> のコンストラクタが、インタープリタから Edge TPU のコンテキストを取り出し、<a href="https://github.com/feranick/libcoral/blob/4e721ac1e0c983b8b8eaffb68093869452c6ecc6/coral/pipeline/internal/segment_runner.h#L80-L86">null かどうかを確かめずに参照している</a>ためです。Edge TPU delegate のないインタープリタではこのコンテキストが null になります。google-coral 版の libcoral も同じコードです。<a href="https://github.com/owhinata/coral-dev/blob/bb040638fcae17a26025d274faa2c7fd4761fc67/edgetpu/patches/libcoral.patch">libcoral.patch</a> でこの 1 か所に null チェックを入れてあり、ここでビルドする wheel では CPU 用モデルも全フレーム正しい結果を返します。Edge TPU 用モデルの結果は変わりません。</p>
 </div>
-<h2 id="_7">仕組み<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
+<h2 id="_6">仕組み<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
 <h3 id="include">include パスの読み替え<a class="headerlink" href="#include" title="Permanent link">&para;</a></h3>
-<p>LiteRT のソースは <code>tflite/...</code> を include しますが、libedgetpu / libcoral / pycoral は TensorFlow 時代の <code>tensorflow/lite/...</code> を include します。ビルドディレクトリに <code>tensorflow/lite -&gt; LiteRT/tflite</code> の<a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt#L37-L39">シンボリックリンク</a>を置くことで、C++ ソースを変更せずにビルドしています。</p>
+<p>LiteRT のソースは <code>tflite/...</code> を include しますが、libedgetpu / libcoral / pycoral は TensorFlow 時代の <code>tensorflow/lite/...</code> を include します。ビルドディレクトリに <code>tensorflow/lite -&gt; LiteRT/tflite</code> の<a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L103-L105">シンボリックリンク</a>を置くことで、C++ ソースを変更せずにビルドしています。</p>
 <h3 id="pycoral-litert">PyCoral と LiteRT のバージョンを揃える理由<a class="headerlink" href="#pycoral-litert" title="Permanent link">&para;</a></h3>
-<p>PyCoral のネイティブ拡張 <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt#L169-L203"><code>_pywrap_coral</code></a> は、<code>ai-edge-litert</code> が作った <code>tflite::Interpreter</code> のポインタ（<code>interpreter._native_handle()</code>）を受け取り、自分に静的リンクした LiteRT のコードで操作します。<code>ai-edge-litert</code> の wheel は TFLite の C++ シンボルを公開していないため、動的リンクはできません。クラスのメモリ配置が一致している必要があるので、wheel と同じバージョンの LiteRT ソースでビルドします。<code>ai-edge-litert</code> を更新するときは、<code>versions.env</code> の LiteRT も合わせて再ビルドしてください。</p>
-<p>Python 拡張は未解決シンボルを許してリンクされるため、<a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/build.sh#L66-L73">ビルド後に未解決シンボルを検査</a>しています。</p>
+<p>PyCoral のネイティブ拡張 <a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L236-L273"><code>_pywrap_coral</code></a> は、<code>ai-edge-litert</code> が作った <code>tflite::Interpreter</code> のポインタ（<code>interpreter._native_handle()</code>）を受け取り、自分に静的リンクした LiteRT のコードで操作します。<code>ai-edge-litert</code> の wheel は TFLite の C++ シンボルを公開していないため、動的リンクはできません。クラスのメモリ配置が一致している必要があるので、wheel と同じバージョンの LiteRT ソースでビルドします。<code>ai-edge-litert</code> を更新するときは、<code>versions.env</code> の LiteRT も合わせて再ビルドしてください。</p>
+<p>Python 拡張は未解決シンボルを許してリンクされるため、<a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L275-L280">ビルド後に未解決シンボルを検査</a>しています。</p>
 <h3 id="libedgetpu">libedgetpu の同梱<a class="headerlink" href="#libedgetpu" title="Permanent link">&para;</a></h3>
 <p>wheel は <code>pycoral/pybind/libedgetpu.so.1</code> を同梱し、<code>_pywrap_coral</code> が <code>RUNPATH=$ORIGIN</code> で読み込みます。PyCoral 側は<a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/pycoral.patch#L25-L32">同梱ライブラリを優先する</a>ようパッチを当てています。これにより venv は、システムにインストールされた libedgetpu のバージョンに左右されません。<code>--venv-only</code> なら root 権限なしでも使えます。</p>
 <h3 id="feranick">feranick 版への変更<a class="headerlink" href="#feranick" title="Permanent link">&para;</a></h3>
@@ -1607,7 +1601,7 @@
 </tbody>
 </table>
 <p>feranick 版は Bazel で TensorFlow リポジトリを取り込みますが、ここでは LiteRT の CMake ビルドに載せた <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt">CMakeLists.txt</a> を使います。libedgetpu のソース一覧は feranick 版の <code>makefile_build/Makefile</code> と同じです。</p>
-<h2 id="_8">制限<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<h2 id="_7">制限<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Edge TPU 用モデルを作る <code>edgetpu_compiler</code> は 2021 年の 16.0 で更新が止まっています。ランタイムを新しくしても、Edge TPU で実行できる演算は増えません。</li>
 <li>CPU 実行用の XNNPACK デリゲートは <code>ai-edge-litert</code> 側のものが使われます。PyCoral に静的リンクした LiteRT では無効にしています。</li>

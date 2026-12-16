@@ -1321,7 +1321,7 @@
 <li>シリアルコンソール、電源を切って交換できる <strong>試験用 SD カード</strong>（8 GB 以上）と既存の <code>/home</code> 用 SD カード。</li>
 <li>Mendel を保存した元の環境で <code>mendel</code> の SSH 鍵、Wi-Fi 設定、<code>mdt-services</code>、<code>usb-gadget</code> が利用可能なこと。<code>prepare-rootfs.sh</code> はこれらをコピーするため、移行済み Debian だけからの新規作成には使えません。</li>
 <li><a href="../linux_mainline_port/">Mainline カーネル移植</a>の 7.3.0-imx-coral+ が元のボードで稼働し、<code>kernel/out/</code> に Image と DTB があること。ボード固有の Wi-Fi board data と DTB を使います。</li>
-<li><code>edgetpu/build.sh all</code> で作成した <code>edgetpu/out/dist/</code> の <code>.deb</code> と PyCoral の wheel（<a href="../litert_pycoral/#_3">手順</a>）。</li>
+<li><code>edgetpu/</code> をビルドして作成した <code>build/edgetpu/dist/</code> の <code>.deb</code> と PyCoral の wheel（<a href="../litert_pycoral/#build">手順</a>）。</li>
 <li>PC に Docker、<code>sgdisk</code>、<code>partprobe</code>、<code>mkimage</code>（u-boot-tools）、<code>e2fsprogs</code>、<code>python3</code>、SSH、<code>gzip</code>、十分なバックアップ空き領域。ボードにネットワーク接続が必要です。</li>
 <li>コマンドはリポジトリのルートから実行します。IP が自動検出できない場合は <code>export CORAL_IP=&lt;ボードのIP&gt;</code> を指定します。</li>
 </ul>
@@ -1335,8 +1335,8 @@
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/debian13-build<span class="w"> </span>scripts/deploy.sh<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span>build/debian13-arm64-base.tar:base.tar<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span>kernel/debian13/prepare-rootfs.sh:prepare-rootfs.sh
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="k">for</span><span class="w"> </span>f<span class="w"> </span><span class="k">in</span><span class="w"> </span>edgetpu/out/dist/libedgetpu1-std_*_arm64.deb<span class="w"> </span>edgetpu/out/dist/libedgetpu-dev_*_arm64.deb<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">         </span>edgetpu/out/dist/pycoral-*.std-cp313-cp313-linux_aarch64.whl<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="k">for</span><span class="w"> </span>f<span class="w"> </span><span class="k">in</span><span class="w"> </span>build/edgetpu/dist/libedgetpu1-std_*_arm64.deb<span class="w"> </span>build/edgetpu/dist/libedgetpu-dev_*_arm64.deb<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">         </span>build/edgetpu/dist/pycoral-*.std-cp313-cp313-linux_aarch64.whl<span class="p">;</span><span class="w"> </span><span class="k">do</span>
 <a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/debian13-build/edgetpu-dist<span class="w"> </span>scripts/deploy.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">:</span><span class="k">$(</span>basename<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="k">)</span><span class="s2">"</span>
 <a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="k">done</span>
 </code></pre></div>

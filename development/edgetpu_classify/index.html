@@ -1354,7 +1354,7 @@
 </code></pre></div>
 <p>初回の <code>cmake</code> は、次の 2 つを自動で行います。</p>
 <ul>
-<li><code>edgetpu/out/sysroot/</code> がなければ、<code>edgetpu/build.sh</code> で libedgetpu と LiteRT をビルドし、ボードに入れるのと同じ <code>.deb</code> を展開します（初回は十数分）。アプリはこの中のライブラリにリンクします。</li>
+<li><code>build/edgetpu/</code> で libedgetpu と LiteRT をビルドし、ボードに入れるのと同じ <code>.deb</code> を <code>build/edgetpu/sysroot/</code> に展開します（初回は十数分）。アプリはこの中のライブラリにリンクします。</li>
 <li>モデル（<code>mobilenet_v2_1.0_224_quant_edgetpu.tflite</code>、CPU 用の <code>mobilenet_v2_1.0_224_quant.tflite</code>）、ラベル、サンプル画像を <a href="https://github.com/google-coral/test_data">google-coral/test_data</a> から取得します。</li>
 </ul>
 <h2 id="_4">デプロイと実行<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
@@ -1436,13 +1436,13 @@
 <h3 id="litert">LiteRT を共有ライブラリにする理由<a class="headerlink" href="#litert" title="Permanent link">&para;</a></h3>
 <p>libedgetpu が公開しているのは、Edge TPU のデバイス管理とデリゲートの関数（15 個）だけです。モデルの読み込みや CPU の演算を行うインタープリターは含まれていません。ボードの LiteRT は Python の wheel（<code>ai-edge-litert</code>）の中にしかないため、C/C++ 用に LiteRT の C API を共有ライブラリとしてビルドし、<code>.deb</code> でシステムにインストールしています。</p>
 <ul>
-<li><strong>C API を使う</strong>: C++ の API は ABI が安定していないため、バージョンの異なるライブラリと組み合わせると壊れます。C API は 2.x の間で互換性が保たれます。SONAME は <code>libtensorflowlite_c.so.2</code> です（上流のビルドには版番号がないため付けています。<a href="https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/edgetpu/cmake/litert-c-soname.cmake">litert-c-soname.cmake</a>）。</li>
+<li><strong>C API を使う</strong>: C++ の API は ABI が安定していないため、バージョンの異なるライブラリと組み合わせると壊れます。C API は 2.x の間で互換性が保たれます。SONAME は <code>libtensorflowlite_c.so.2</code> です（上流のビルドには版番号がないため付けています。<a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L282-L297">edgetpu/CMakeLists.txt</a>）。</li>
 <li><strong>バージョンを揃える</strong>: libedgetpu をビルドしたのと同じ LiteRT v2.4.2 のソースからビルドします。</li>
 <li><strong>ヘッダー</strong>: C API のヘッダーは互いを <code>tflite/...</code> で参照し、<code>edgetpu_c.h</code> は <code>tensorflow/lite/c/common.h</code> を参照します。<code>libtensorflowlite-c-dev</code> は <code>/usr/include/tflite/</code> に必要な 16 個のヘッダーを入れ、<code>/usr/include/tensorflow/lite</code> を <code>tflite</code> へのシンボリックリンクにしています。</li>
 </ul>
 <h3 id="sysroot">sysroot<a class="headerlink" href="#sysroot" title="Permanent link">&para;</a></h3>
-<p><a href="https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/cmake/coral-edgetpu.cmake">coral-edgetpu.cmake</a> は、<code>edgetpu/out/sysroot/</code> のライブラリとヘッダーを <code>coral::edgetpu</code> / <code>coral::litert</code> として定義します。sysroot は <code>edgetpu/build.sh package</code> がボード用の <code>.deb</code> を展開したもので、アプリはボードにインストールされるものと同じライブラリにリンクします。</p>
-<p>sysroot がない場合や、<code>edgetpu/versions.env</code> が sysroot を作ったときから変わっている場合は、<code>cmake</code> の設定時に <code>edgetpu/build.sh</code> の <code>fetch</code>、<code>build</code>、<code>litert</code>、<code>package</code> を順に実行します。</p>
+<p><a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/cmake/coral-edgetpu.cmake">coral-edgetpu.cmake</a> は、<code>build/edgetpu/sysroot/</code> のライブラリとヘッダーを <code>coral::edgetpu</code> / <code>coral::litert</code> として定義します。sysroot は <a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L299-L312">edgetpu/CMakeLists.txt</a> がボード用の <code>.deb</code> を展開したもので、アプリはボードにインストールされるものと同じライブラリにリンクします。</p>
+<p>アプリの <code>cmake</code> の設定時に、<code>build/edgetpu</code> を設定（初回だけ）してビルドします。最新なら何もしません。<code>edgetpu/versions.env</code> やパッチを変更した場合も、ここでソースの取り直しとビルドが行われます。</p>
 <h3 id="cpu-xnnpack-qu8">CPU では XNNPACK の QU8 を有効にする<a class="headerlink" href="#cpu-xnnpack-qu8" title="Permanent link">&para;</a></h3>
 <p>Coral のモデルは uint8 で量子化されています。XNNPACK のデリゲートは、既定では uint8 の演算を受け持たず、LiteRT 自身の遅い実装で計算されます。<code>--cpu</code> では、<code>TFLITE_XNNPACK_DELEGATE_FLAG_QU8</code> を付けた XNNPACK のデリゲートを明示的に作っています。</p>
 <h2 id="_7">測定結果<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>

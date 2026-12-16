@@ -1366,40 +1366,34 @@
 <li>The board's sudo password (used to install the <code>.deb</code> packages).</li>
 </ul>
 <h2 id="build">Build<a class="headerlink" href="#build" title="Permanent link">&para;</a></h2>
-<p>Run from the repository root. Artifacts are written to <code>edgetpu/out/dist/</code>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>edgetpu/build.sh<span class="w"> </span>all
+<p><a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt">edgetpu/CMakeLists.txt</a> is built with the same toolchain as the apps (see <a href="../../setup/getting_started/#cross-compiler">Cross-Compiler</a>). Run from the repository root. Artifacts are written to <code>build/edgetpu/dist/</code>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cmake<span class="w"> </span>-G<span class="w"> </span>Ninja<span class="w"> </span>-B<span class="w"> </span>build/edgetpu<span class="w"> </span>-S<span class="w"> </span>edgetpu<span class="w"> </span>-DCMAKE_TOOLCHAIN_FILE<span class="o">=</span><span class="k">$(</span><span class="nb">pwd</span><span class="k">)</span>/cmake/toolchain-coral-aarch64.cmake
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpu
 </code></pre></div>
-<p><code>all</code> runs these five stages in order. Each can also be run on its own.</p>
+<p>Configuring and building do the following:</p>
 <table>
 <thead>
 <tr>
-<th>Command</th>
+<th>Stage</th>
 <th>Action</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>edgetpu/build.sh image</code></td>
-<td>Build the <code>coral-edgetpu-builder</code> Docker image (Debian trixie with the arm64 cross compiler)</td>
+<td>Configure</td>
+<td>Create the <code>coral-edgetpu-builder</code> Docker image (Debian trixie with the arm64 cross compiler) if it is missing. Fetch the sources at the commits pinned in <code>versions.env</code> into <code>edgetpu/src/</code> and apply the patches (fetched again only when a pinned commit or a patch changes). Build the flatc used during the build</td>
 </tr>
 <tr>
-<td><code>edgetpu/build.sh fetch</code></td>
-<td>Fetch the pinned sources into <code>edgetpu/src/</code> and apply the patches</td>
+<td>Build</td>
+<td>Build LiteRT (with XNNPACK) once, and with it <code>libedgetpu.so.1</code> (std / max), <code>_pywrap_coral</code>, and LiteRT's C API as the shared library <code>libtensorflowlite_c.so.2</code></td>
 </tr>
 <tr>
-<td><code>edgetpu/build.sh build</code></td>
-<td>Build the host flatc, <code>libedgetpu.so.1</code> (std / max), and <code>_pywrap_coral</code></td>
-</tr>
-<tr>
-<td><code>edgetpu/build.sh litert</code></td>
-<td>Build LiteRT's C API as the shared library <code>libtensorflowlite_c.so.2</code> (with XNNPACK)</td>
-</tr>
-<tr>
-<td><code>edgetpu/build.sh package</code></td>
-<td>Create the <code>.deb</code> packages and the PyCoral wheel. Unpack the <code>.deb</code> packages for the board into <code>edgetpu/out/sysroot/</code>, for linking C/C++ apps</td>
+<td>Build (<code>packages</code>)</td>
+<td>Create the <code>.deb</code> packages and the PyCoral wheels. Unpack the <code>.deb</code> packages for the board into <code>build/edgetpu/sysroot/</code>, for linking C/C++ apps</td>
 </tr>
 </tbody>
 </table>
+<p>The compilers, flatc, and the packaging all run in the builder container (<code>cmake/docker/</code>). LiteRT's <code>benchmark_model</code> is built separately with <code>--target benchmark</code> (see <a href="../../development/litert_benchmark/">LiteRT Benchmark</a>).</p>
 <p>The output files are:</p>
 <table>
 <thead>
@@ -1576,10 +1570,10 @@
 </div>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <h3 id="include-path-mapping">Include path mapping<a class="headerlink" href="#include-path-mapping" title="Permanent link">&para;</a></h3>
-<p>The LiteRT sources include <code>tflite/...</code>, while libedgetpu, libcoral, and pycoral still include the TensorFlow-era <code>tensorflow/lite/...</code>. A <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt#L37-L39">symlink</a> <code>tensorflow/lite -&gt; LiteRT/tflite</code> in the build directory lets them build without changes to the C++ sources.</p>
+<p>The LiteRT sources include <code>tflite/...</code>, while libedgetpu, libcoral, and pycoral still include the TensorFlow-era <code>tensorflow/lite/...</code>. A <a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L103-L105">symlink</a> <code>tensorflow/lite -&gt; LiteRT/tflite</code> in the build directory lets them build without changes to the C++ sources.</p>
 <h3 id="why-pycoral-and-litert-versions-must-match">Why PyCoral and LiteRT versions must match<a class="headerlink" href="#why-pycoral-and-litert-versions-must-match" title="Permanent link">&para;</a></h3>
-<p>The PyCoral native extension <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt#L169-L203"><code>_pywrap_coral</code></a> receives the <code>tflite::Interpreter</code> pointer created by <code>ai-edge-litert</code> (<code>interpreter._native_handle()</code>) and operates on it with its own statically linked copy of LiteRT. The <code>ai-edge-litert</code> wheel does not export the TFLite C++ symbols, so dynamic linking is not possible. The class layouts must agree, so the extension is built from the same LiteRT version as the wheel. When updating <code>ai-edge-litert</code>, update LiteRT in <code>versions.env</code> and rebuild.</p>
-<p>A Python extension links with unresolved symbols allowed, so the build <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/build.sh#L66-L73">checks for unresolved symbols</a> afterwards.</p>
+<p>The PyCoral native extension <a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L236-L273"><code>_pywrap_coral</code></a> receives the <code>tflite::Interpreter</code> pointer created by <code>ai-edge-litert</code> (<code>interpreter._native_handle()</code>) and operates on it with its own statically linked copy of LiteRT. The <code>ai-edge-litert</code> wheel does not export the TFLite C++ symbols, so dynamic linking is not possible. The class layouts must agree, so the extension is built from the same LiteRT version as the wheel. When updating <code>ai-edge-litert</code>, update LiteRT in <code>versions.env</code> and rebuild.</p>
+<p>A Python extension links with unresolved symbols allowed, so the build <a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L275-L280">checks for unresolved symbols</a> afterwards.</p>
 <h3 id="bundled-libedgetpu">Bundled libedgetpu<a class="headerlink" href="#bundled-libedgetpu" title="Permanent link">&para;</a></h3>
 <p>The wheel bundles <code>pycoral/pybind/libedgetpu.so.1</code>, which <code>_pywrap_coral</code> loads through <code>RUNPATH=$ORIGIN</code>. PyCoral is patched to <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/pycoral.patch#L25-L32">prefer the bundled library</a>. The venv therefore does not depend on which libedgetpu version is installed system-wide, and with <code>--venv-only</code> it works without root access.</p>
 <h3 id="changes-to-the-feranick-forks">Changes to the feranick forks<a class="headerlink" href="#changes-to-the-feranick-forks" title="Permanent link">&para;</a></h3>
