@@ -9,22 +9,20 @@ Unlike the [pycoral benchmark](pycoral_benchmark.md), the measurement is pure C+
 | File | Content |
 |---|---|
 | [edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L314-L322) | The `benchmark` target cross-builds `benchmark_model` |
-| [apps/litert-benchmark/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/fcfd2bf99ba25c524cbbf6d5caa677b9708923f9/apps/litert-benchmark/CMakeLists.txt) | Model download, deploy, ctest |
+| [apps/litert-benchmark/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/d777934c3157696f1813e0b2e3dcb0d493344109/apps/litert-benchmark/CMakeLists.txt) | Building `benchmark_model`, model download, deploy, ctest |
 | [apps/litert-benchmark/src/litert-benchmark.sh](https://github.com/owhinata/coral-dev/blob/fcfd2bf99ba25c524cbbf6d5caa677b9708923f9/apps/litert-benchmark/src/litert-benchmark.sh) | Script that measures several models and prints a table |
 
-`benchmark_model` comes from the same LiteRT build (with XNNPACK) as libedgetpu and PyCoral. The Edge TPU is used as an external delegate by passing `libedgetpu.so.1` to `--external_delegate_path`.
+`benchmark_model` comes from the same LiteRT build (with XNNPACK) as libedgetpu and PyCoral. Configuring `apps/litert-benchmark` builds the `benchmark` target of `build/edgetpu` (configuring `build/edgetpu` first if needed, which takes ten minutes or more the first time). The Edge TPU is used as an external delegate by passing `libedgetpu.so.1` to `--external_delegate_path`.
 
 ## Prerequisites
 
-- `build/edgetpu` has been configured (see [Building LiteRT + PyCoral](../technical/litert_pycoral.md#build))
 - `libedgetpu1-std` or `libedgetpu1-max` is installed on the board (see [LiteRT + PyCoral](../technical/litert_pycoral.md))
 - CMake 3.16 or later, and an internet connection (for the first model download only)
 
 ## Build and deploy
 
 ```bash
-cmake --build build/edgetpu --target benchmark          # build/edgetpu/tools/benchmark_model
-cmake -B build/litert-benchmark -S apps/litert-benchmark # download the models
+cmake -B build/litert-benchmark -S apps/litert-benchmark # build benchmark_model, download the models
 cmake --build build/litert-benchmark --target deploy     # copy to ~/work/litert-benchmark/ on the board
 ```
 

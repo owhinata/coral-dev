@@ -44,7 +44,7 @@ cmake --build build/edgetpu
 | ビルド | LiteRT（XNNPACK 付き）を 1 回だけビルドし、それを使って `libedgetpu.so.1`（std / max）、`_pywrap_coral`、LiteRT の C API の共有ライブラリ `libtensorflowlite_c.so.2` をビルド |
 | ビルド（`packages`） | `.deb` と PyCoral の wheel を作成。C/C++ アプリのリンク用に、ボードに入れる `.deb` を `build/edgetpu/sysroot/` に展開 |
 
-コンパイラ、flatc、`.deb` と wheel の作成は、どれもビルド用のコンテナの中で実行します（`cmake/docker/`）。LiteRT の `benchmark_model` は `--target benchmark` で別にビルドします（[LiteRT ベンチマーク](../development/litert_benchmark.md)）。
+コンパイラ、flatc、`.deb` と wheel の作成は、どれもビルド用のコンテナの中で実行します（`cmake/docker/`）。LiteRT の `benchmark_model` は既定ではビルドせず、`apps/litert-benchmark` の設定時に `--target benchmark` でビルドします（[LiteRT ベンチマーク](../development/litert_benchmark.md)）。
 
 出力されるファイルは次のとおりです。
 
