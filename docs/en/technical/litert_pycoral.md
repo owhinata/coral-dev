@@ -44,7 +44,7 @@ Configuring and building do the following:
 | Build | Build LiteRT (with XNNPACK) once, and with it `libedgetpu.so.1` (std / max), `_pywrap_coral`, and LiteRT's C API as the shared library `libtensorflowlite_c.so.2` |
 | Build (`packages`) | Create the `.deb` packages and the PyCoral wheels. Unpack the `.deb` packages for the board into `build/edgetpu/sysroot/`, for linking C/C++ apps |
 
-The compilers, flatc, and the packaging all run in the builder container (`cmake/docker/`). LiteRT's `benchmark_model` is built separately with `--target benchmark` (see [LiteRT Benchmark](../development/litert_benchmark.md)).
+The compilers, flatc, and the packaging all run in the builder container (`cmake/docker/`). LiteRT's `benchmark_model` is not built by default: `apps/litert-benchmark` builds it with `--target benchmark` when it is built (see [LiteRT Benchmark](../development/litert_benchmark.md)).
 
 The output files are:
 
