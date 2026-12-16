@@ -65,13 +65,17 @@ cmake --build build/hello_world
 cmake --build build/hello_world --target deploy
 ```
 
+転送するのは、ボード上のファイルと内容（SHA-256）が違うものだけです。変更がなければ何も送りません。すべてを送り直すときは `--target deploy-force` を使います（[scripts/deploy.sh](https://github.com/owhinata/coral-dev/blob/62a8a2a89d6ca6187b0bd5611b0c1d7a2a26cfc8/scripts/deploy.sh) を直接使う場合は `--force`）。
+
 ## 実行
 
-ボード上でリモート実行します。
+ボード上でリモート実行します。`run` は先に `deploy` を行うので、ビルドと転送も済ませてから実行します。
 
 ```bash
 cmake --build build/hello_world --target run
 ```
+
+Ctrl-C を押すと、ボード上のプログラムも止まります。
 
 期待される出力:
 

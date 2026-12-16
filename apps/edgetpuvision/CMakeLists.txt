@@ -79,13 +79,16 @@ coral_add_deploy_target(
     DEPENDS edgetpuvision
     FILES ${DEPLOY_FILES}
 )
-# Unpack on the board, replacing the previous copy.
-add_custom_command(TARGET deploy POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
-            ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && rm -rf edgetpuvision plugins && tar -xzf edgetpuvision.tar.gz && rm edgetpuvision.tar.gz"
-    VERBATIM
-)
+# Unpack on the board, replacing the previous copy, when the tarball has changed. It stays
+# there, so deploying again does not send it again.
+foreach(target deploy deploy-force)
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
+                ${_CORAL_SCRIPTS_DIR}/run.sh
+                "cd ${DEPLOY_DIR} && if ! sha256sum -c --status .edgetpuvision.sha256 2>/dev/null || [ ! -d edgetpuvision ]; then rm -rf edgetpuvision plugins && tar -xzf edgetpuvision.tar.gz && sha256sum edgetpuvision.tar.gz > .edgetpuvision.sha256; fi"
+        VERBATIM
+    )
+endforeach()
 
 # Object detection on the HDMI display (Weston) until Ctrl-C.
 coral_add_run_target(
@@ -100,6 +103,7 @@ add_custom_target(run-server
     USES_TERMINAL
     COMMENT "Running edgetpu_detect_server on Coral Dev Board"
 )
+add_dependencies(run-server deploy)
 
 # YOLO26n on the HDMI display. The models and the runtime come from apps/yolo26
 # (cmake --build build/yolo26 --target deploy) and are not deployed from here.
@@ -110,6 +114,7 @@ add_custom_target(run-yolo26
     USES_TERMINAL
     COMMENT "Running YOLO26n in edgetpuvision on Coral Dev Board"
 )
+add_dependencies(run-yolo26 deploy)
 
 # YOLO26n streamed to a browser: http://<board>:4664/ until Ctrl-C.
 add_custom_target(run-yolo26-server
@@ -119,6 +124,7 @@ add_custom_target(run-yolo26-server
     USES_TERMINAL
     COMMENT "Running YOLO26n in edgetpuvision's streaming server on Coral Dev Board"
 )
+add_dependencies(run-yolo26-server deploy)
 
 # --- Test (ctest): run headless for 10 s and check that frames were inferred ---
 enable_testing()

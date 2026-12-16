@@ -96,10 +96,10 @@ cmake --build build/<app>
 mdt (Mendel Development Tool) 経由でデプロイ・実行する。SSH 鍵の設定は不要。
 
 ```bash
-# デプロイ（mdt でボードへ転送）
+# デプロイ（mdt でボードへ転送。ボード上と内容が違うファイルだけ送る。全部送るなら deploy-force）
 cmake --build build/<app> --target deploy
 
-# リモート実行
+# リモート実行（先に deploy も行う。Ctrl-C でボード上のプロセスも止まる）
 cmake --build build/<app> --target run
 ```
 
