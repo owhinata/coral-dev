@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.16)
 project(litert-benchmark NONE)
 
-# LiteRT's benchmark_model, cross-built by the edgetpu project (target benchmark), which is
-# configured and built here (the first time takes ten minutes or more).
+# LiteRT's benchmark_model, cross-built by the edgetpu project (target benchmark). The default
+# target of this project builds it there (the first time takes ten minutes or more).
 include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/edgetpu-build.cmake)
-edgetpu_build(TARGET benchmark)
+edgetpu_add_build_target(benchmark_model ALL TARGET benchmark)
 set(BENCHMARK_MODEL "${EDGETPU_BUILD_DIR}/tools/benchmark_model")
 
 # --- Download test models from google-coral/test_data ---
@@ -50,6 +50,7 @@ coral_add_deploy_target(
     DEPLOY_DIR ${DEPLOY_DIR}
     FILES ${DEPLOY_FILES}
 )
+add_dependencies(deploy benchmark_model)
 
 coral_add_run_target(
     COMMAND "bash ${DEPLOY_DIR}/litert-benchmark.sh --device edgetpu"

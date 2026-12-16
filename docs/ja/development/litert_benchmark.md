@@ -12,7 +12,7 @@ LiteRT 付属のベンチマークツール [`benchmark_model`](https://github.c
 | [apps/litert-benchmark/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/d777934c3157696f1813e0b2e3dcb0d493344109/apps/litert-benchmark/CMakeLists.txt) | `benchmark_model` のビルド、モデルのダウンロード、デプロイ、ctest |
 | [apps/litert-benchmark/src/litert-benchmark.sh](https://github.com/owhinata/coral-dev/blob/fcfd2bf99ba25c524cbbf6d5caa677b9708923f9/apps/litert-benchmark/src/litert-benchmark.sh) | 複数モデルをまとめて測り、表にするスクリプト |
 
-`benchmark_model` は、libedgetpu / PyCoral と同じ LiteRT のビルド（XNNPACK 付き）から作ります。`apps/litert-benchmark` の `cmake` の設定時に `build/edgetpu` の `benchmark` ターゲットをビルドします（`build/edgetpu` が未設定なら設定も行い、初回は十数分かかります）。Edge TPU は外部デリゲートとして `--external_delegate_path` に `libedgetpu.so.1` を渡して使います。
+`benchmark_model` は、libedgetpu / PyCoral と同じ LiteRT のビルド（XNNPACK 付き）から作ります。`apps/litert-benchmark` をビルドすると、`build/edgetpu` の `benchmark` ターゲットをビルドします（初回は十数分かかります。`build/edgetpu` が未設定なら、`apps/litert-benchmark` の設定時に設定します）。Edge TPU は外部デリゲートとして `--external_delegate_path` に `libedgetpu.so.1` を渡して使います。
 
 ## 前提条件
 
@@ -22,7 +22,8 @@ LiteRT 付属のベンチマークツール [`benchmark_model`](https://github.c
 ## ビルドとデプロイ
 
 ```bash
-cmake -B build/litert-benchmark -S apps/litert-benchmark # benchmark_model のビルド、モデルのダウンロード
+cmake -B build/litert-benchmark -S apps/litert-benchmark # モデルをダウンロード
+cmake --build build/litert-benchmark                     # benchmark_model をビルド
 cmake --build build/litert-benchmark --target deploy     # ボードの ~/work/litert-benchmark/ へ転送
 ```
 

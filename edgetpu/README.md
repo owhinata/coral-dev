@@ -16,7 +16,7 @@ PyCoral を使うためのビルド一式です。PC 上の Docker でクロス�
 ```bash
 cmake -G Ninja -B build/edgetpu -S edgetpu -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
 cmake --build build/edgetpu                     # .deb と wheel を build/edgetpu/dist/ に
-cmake --build build/edgetpu --target benchmark  # LiteRT の benchmark_model を build/edgetpu/tools/ に（apps/litert-benchmark の設定時にも実行）
+cmake --build build/edgetpu --target benchmark  # LiteRT の benchmark_model を build/edgetpu/tools/ に（apps/litert-benchmark のビルドでも実行）
 edgetpu/install-board.sh    # .deb をシステムに、PyCoral を ~/.litert にインストール
 edgetpu/install-board.sh --variant max --accept-max-warning   # max 版に切り替え（std に戻すときは引数なし）
 ```
