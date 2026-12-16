@@ -1255,15 +1255,16 @@
 </tr>
 </tbody>
 </table>
-<p><code>benchmark_model</code> comes from the same LiteRT build (with XNNPACK) as libedgetpu and PyCoral. Configuring <code>apps/litert-benchmark</code> builds the <code>benchmark</code> target of <code>build/edgetpu</code> (configuring <code>build/edgetpu</code> first if needed, which takes ten minutes or more the first time). The Edge TPU is used as an external delegate by passing <code>libedgetpu.so.1</code> to <code>--external_delegate_path</code>.</p>
+<p><code>benchmark_model</code> comes from the same LiteRT build (with XNNPACK) as libedgetpu and PyCoral. Building <code>apps/litert-benchmark</code> builds the <code>benchmark</code> target of <code>build/edgetpu</code> (ten minutes or more the first time; <code>build/edgetpu</code> is configured when <code>apps/litert-benchmark</code> is, if it is not yet). The Edge TPU is used as an external delegate by passing <code>libedgetpu.so.1</code> to <code>--external_delegate_path</code>.</p>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>libedgetpu1-std</code> or <code>libedgetpu1-max</code> is installed on the board (see <a href="../../technical/litert_pycoral/">LiteRT + PyCoral</a>)</li>
 <li>CMake 3.16 or later, and an internet connection (for the first model download only)</li>
 </ul>
 <h2 id="build-and-deploy">Build and deploy<a class="headerlink" href="#build-and-deploy" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/litert-benchmark<span class="w"> </span>-S<span class="w"> </span>apps/litert-benchmark<span class="w"> </span><span class="c1"># build benchmark_model, download the models</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/litert-benchmark<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">     </span><span class="c1"># copy to ~/work/litert-benchmark/ on the board</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/litert-benchmark<span class="w"> </span>-S<span class="w"> </span>apps/litert-benchmark<span class="w"> </span><span class="c1"># download the models</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/litert-benchmark<span class="w">                     </span><span class="c1"># build benchmark_model</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/litert-benchmark<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">     </span><span class="c1"># copy to ~/work/litert-benchmark/ on the board</span>
 </code></pre></div>
 <p>The models are the same six as in the pycoral benchmark (CPU and Edge TPU versions).</p>
 <h2 id="run">Run<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
