@@ -4,7 +4,7 @@
 
 ## 前提条件
 
-- aarch64 クロスコンパイラが `toolchain/` に展開済みであること
+- Docker が使えること（クロスコンパイラは Docker イメージの中で動きます。[クロスコンパイラ](../setup/getting_started.md#cross-compiler)参照）
 - ホスト OS: x86_64 Linux
 - CMake 3.16 以上
 - インターネット接続（初回の FetchContent 取得時のみ）
@@ -19,7 +19,7 @@ CoreMark の upstream `posix/` port は以下の設定で動作します:
 - `SEED_METHOD=SEED_ARG` → コマンドライン引数でシード設定（引数なしで自動検出）
 - `MEM_METHOD=MEM_MALLOC` → 標準ヒープ割り当て
 
-Coral Dev Board の Mendel Linux (Debian ベース / glibc) で問題なく動作します。
+Coral Dev Board の Debian 13 (glibc) で問題なく動作します。
 
 ### カスタムソースファイル不要の理由
 
@@ -112,7 +112,7 @@ file build/coremark/coremark
 期待される出力:
 
 ```
-coremark: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), dynamically linked, ...
+coremark: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, ...
 ```
 
 ## デプロイと実行
@@ -129,11 +129,11 @@ cmake --build build/coremark --target run
 ```
 2K performance run parameters for coremark.
 CoreMark Size    : 666
-Total ticks      : 12187
-Total time (secs): 12.187000
-Iterations/Sec   : 4923.278904
+Total ticks      : 12017
+Total time (secs): 12.017000
+Iterations/Sec   : 4992.926687
 Iterations       : 60000
-Compiler version : GCC8.3.0
+Compiler version : GCC14.2.0
 Compiler flags   : -O2
 Memory location  : Please put data memory location here
 		(e.g. code in flash, data on heap etc)
@@ -143,7 +143,7 @@ seedcrc          : 0xe9f5
 [0]crcstate      : 0x8e3a
 [0]crcfinal      : 0xbd59
 Correct operation validated. See README.md for run and reporting rules.
-CoreMark 1.0 : 4923.278904 / GCC8.3.0 -O2 / Heap
+CoreMark 1.0 : 4992.926687 / GCC14.2.0 -O2 / Heap
 ```
 
 ## 実行オプション

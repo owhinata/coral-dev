@@ -61,16 +61,14 @@ nmcli dev wifi connect <SSID> password <PASSWORD>
 ip addr show wlan0
 ```
 
-## 5. Install the Cross-Compiler
+## 5. Cross-Compiler { #cross-compiler }
 
-Install ARM GNU Toolchain 8.3 that matches the Coral Dev Board's Mendel Linux
-(Debian 10 Buster, glibc 2.28) using the setup script.
+C/C++ apps are built with the cross-compiler inside the Docker image `coral-edgetpu-builder` ([edgetpu/docker/Dockerfile](https://github.com/owhinata/coral-dev/blob/main/edgetpu/docker/Dockerfile)). The image is Debian 13 with the same GCC 14 and glibc / libstdc++ as the board.
 
-```bash
-./cmake/setup-toolchain.sh
-```
+Only Docker is needed (`docker` must run without `sudo`); no compiler has to be installed.
 
-The toolchain is downloaded and extracted into the `toolchain/` directory.
+- Running `cmake` with the toolchain file `cmake/toolchain-coral-aarch64.cmake` builds the image on the spot if it is missing or the Dockerfile has changed (a few minutes the first time).
+- The compiler that CMake calls is a wrapper (`cmake/docker/`) that runs the compiler in the image with `docker run`. It mounts the repository at the same path inside the container, so keep the source and build directories inside the repository (e.g. `build/`).
 
 ## Next Steps
 

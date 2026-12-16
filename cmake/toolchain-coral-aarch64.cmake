@@ -1,37 +1,50 @@
 # toolchain-coral-aarch64.cmake
-# Coral Dev Board (Mendel Linux) 向けクロスコンパイル設定
-# ARM GNU Toolchain 8.3-2019.03 (glibc 2.28, Mendel Linux / Debian 10 互換)
+# Coral Dev Board (Debian 13 arm64) 向けクロスコンパイル設定
+#
+# コンパイラは edgetpu/docker のイメージ（Debian 13、GCC 14、ボードと同じ glibc / libstdc++）
+# の中で動かす（cmake/docker/docker-cc）。イメージがない、または Dockerfile が変わった場合は、
+# 設定時にイメージを作る。ソースとビルドディレクトリはリポジトリの中に置くこと。
 
 set(CMAKE_SYSTEM_NAME Linux)
 set(CMAKE_SYSTEM_PROCESSOR aarch64)
 
-# Toolchain path (setup-toolchain.sh でダウンロード)
-file(REAL_PATH "${CMAKE_CURRENT_LIST_DIR}/../toolchain/gcc-arm-8.3-2019.03-x86_64-aarch64-linux-gnu" TC_ROOT)
-set(TC_BIN "${TC_ROOT}/bin")
+get_filename_component(CORAL_REPO_DIR "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+set(CORAL_BUILDER_IMAGE coral-edgetpu-builder)
 
-if(NOT EXISTS "${TC_BIN}/aarch64-linux-gnu-gcc")
-    message(FATAL_ERROR
-        "Cross-compiler not found at ${TC_BIN}\n"
-        "Run: ./cmake/setup-toolchain.sh")
+# The compiler sees only the repository (mounted at the same path).
+foreach(_dir "${CMAKE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}")
+    file(RELATIVE_PATH _rel "${CORAL_REPO_DIR}" "${_dir}")
+    if(_rel MATCHES "^\\.\\./")
+        message(FATAL_ERROR "${_dir} is outside ${CORAL_REPO_DIR}: the cross compiler runs in "
+                            "Docker and sees only the repository.")
+    endif()
+endforeach()
+
+# Build the image if it is missing or older than the Dockerfile. Skipped inside try_compile,
+# which reads this file again.
+if(NOT CMAKE_IN_TRY_COMPILE)
+    set(_docker_dir "${CORAL_REPO_DIR}/edgetpu/docker")
+    file(SHA256 "${_docker_dir}/Dockerfile" _hash)
+    execute_process(
+        COMMAND docker image inspect -f "{{index .Config.Labels \"coral.dockerfile\"}}" ${CORAL_BUILDER_IMAGE}
+        OUTPUT_VARIABLE _label OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    if(NOT _label STREQUAL _hash)
+        message(STATUS "Building the Docker image ${CORAL_BUILDER_IMAGE} (first time: a few minutes)")
+        execute_process(
+            COMMAND docker build --label coral.dockerfile=${_hash} -t ${CORAL_BUILDER_IMAGE} ${_docker_dir}
+            RESULT_VARIABLE _rc)
+        if(_rc)
+            message(FATAL_ERROR "docker build failed")
+        endif()
+    endif()
 endif()
 
-set(CMAKE_C_COMPILER   "${TC_BIN}/aarch64-linux-gnu-gcc")
-set(CMAKE_CXX_COMPILER "${TC_BIN}/aarch64-linux-gnu-g++")
+set(CMAKE_C_COMPILER   "${CMAKE_CURRENT_LIST_DIR}/docker/aarch64-linux-gnu-gcc")
+set(CMAKE_CXX_COMPILER "${CMAKE_CURRENT_LIST_DIR}/docker/aarch64-linux-gnu-g++")
 
 # Compile flags
-set(CMAKE_C_FLAGS   "-Wall -O2 -g" CACHE STRING "" FORCE)
-set(CMAKE_CXX_FLAGS "-Wall -O2 -g" CACHE STRING "" FORCE)
+set(CMAKE_C_FLAGS_INIT   "-Wall -O2 -g")
+set(CMAKE_CXX_FLAGS_INIT "-Wall -O2 -g")
 
-# Dynamic linking (Mendel Linux has standard shared libraries)
-set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build static libraries by default")
-
-# Edge TPU paths on target
-set(EDGETPU_INCLUDE_DIR "/usr/include" CACHE PATH "Edge TPU header directory on target")
-set(EDGETPU_LIB_DIR "/usr/lib/aarch64-linux-gnu" CACHE PATH "Edge TPU library directory on target")
-
-# Prevent CMake from searching host libraries
-set(CMAKE_FIND_ROOT_PATH "${TC_ROOT}/aarch64-linux-gnu")
+# Host programs only; the target headers and libraries are those of the image.
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
-set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
-set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
-set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)

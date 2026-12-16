@@ -82,7 +82,7 @@ GitHub パーマリンク（コミットハッシュ + 行番号）を使用。�
 
 | ファイル | ターゲット |
 |---------|-----------|
-| `toolchain-coral-aarch64.cmake` | Coral Dev Board (Mendel Linux, aarch64) |
+| `toolchain-coral-aarch64.cmake` | Coral Dev Board (Debian 13, aarch64)。コンパイラは `edgetpu/docker` のイメージ内で実行（初回にイメージを自動作成）。ソース・ビルドディレクトリはリポジトリ内に置く |
 
 ### ビルド
 
