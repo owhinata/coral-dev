@@ -37,6 +37,21 @@ if(NOT CMAKE_IN_TRY_COMPILE)
             message(FATAL_ERROR "docker build failed")
         endif()
     endif()
+
+    # The compiler runs in a long-lived container (cmake/docker/docker-cc). Replace it if it
+    # was started from another image, so a rebuilt image takes effect at once.
+    execute_process(COMMAND id -u OUTPUT_VARIABLE _uid OUTPUT_STRIP_TRAILING_WHITESPACE)
+    execute_process(COMMAND sh -c "printf %s '${CORAL_REPO_DIR}' | cksum | cut -d' ' -f1"
+                    OUTPUT_VARIABLE _cksum OUTPUT_STRIP_TRAILING_WHITESPACE)
+    set(_container "coral-builder-${_uid}-${_cksum}")
+    execute_process(COMMAND docker container inspect -f "{{.Image}}" ${_container}
+                    OUTPUT_VARIABLE _running_image OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    execute_process(COMMAND docker image inspect -f "{{.Id}}" ${CORAL_BUILDER_IMAGE}
+                    OUTPUT_VARIABLE _image OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    if(_running_image AND NOT _running_image STREQUAL _image)
+        message(STATUS "Replacing the build container ${_container} (image changed)")
+        execute_process(COMMAND docker rm -f ${_container} OUTPUT_QUIET ERROR_QUIET)
+    endif()
 endif()
 
 set(CMAKE_C_COMPILER   "${CMAKE_CURRENT_LIST_DIR}/docker/aarch64-linux-gnu-gcc")
