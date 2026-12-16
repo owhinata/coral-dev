@@ -583,10 +583,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5" class="md-nav__link">
+  <a href="#cross-compiler" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. クロスコンパイラのインストール
+        5. クロスコンパイラ
       
     </span>
   </a>
@@ -1255,12 +1255,13 @@ OS の再インストールが必要な場合のみこのステップを実行�
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># IP アドレスの確認</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>ip<span class="w"> </span>addr<span class="w"> </span>show<span class="w"> </span>wlan0
 </code></pre></div>
-<h2 id="5">5. クロスコンパイラのインストール<a class="headerlink" href="#5" title="Permanent link">&para;</a></h2>
-<p>Coral Dev Board の Mendel Linux (Debian 10 Buster, glibc 2.28) に合わせた
-ARM GNU Toolchain 8.3 をセットアップスクリプトでインストールします。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>./cmake/setup-toolchain.sh
-</code></pre></div>
-<p>ツールチェーンは <code>toolchain/</code> ディレクトリにダウンロード・展開されます。</p>
+<h2 id="cross-compiler">5. クロスコンパイラ<a class="headerlink" href="#cross-compiler" title="Permanent link">&para;</a></h2>
+<p>C/C++ のアプリは、Docker イメージ <code>coral-edgetpu-builder</code>（<a href="https://github.com/owhinata/coral-dev/blob/main/edgetpu/docker/Dockerfile">edgetpu/docker/Dockerfile</a>）の中のクロスコンパイラでビルドします。イメージは Debian 13 で、ボードと同じ GCC 14 と glibc / libstdc++ を使います。</p>
+<p>必要なのは Docker だけです（<code>sudo</code> なしで <code>docker</code> を実行できること）。コンパイラを別途インストールする必要はありません。</p>
+<ul>
+<li>ツールチェーンファイル <code>cmake/toolchain-coral-aarch64.cmake</code> を指定して <code>cmake</code> を実行すると、イメージがない場合、または Dockerfile が変わった場合に、その場でイメージを作ります（初回は数分）。</li>
+<li>CMake が呼ぶコンパイラは、<code>docker run</code> でイメージの中のコンパイラを実行するラッパー（<code>cmake/docker/</code>）です。リポジトリを同じパスでコンテナにマウントするので、ソースとビルドディレクトリはリポジトリの中に置いてください（<code>build/</code> など）。</li>
+</ul>
 <h2 id="_3">次のステップ<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
 <p>環境が整ったら、<a href="../../development/hello_world/">Hello World</a> でビルド・デプロイを試しましょう。</p>
 

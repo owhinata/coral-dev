@@ -583,10 +583,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-install-the-cross-compiler" class="md-nav__link">
+  <a href="#cross-compiler" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Install the Cross-Compiler
+        5. Cross-Compiler
       
     </span>
   </a>
@@ -1255,12 +1255,13 @@ The deploy scripts also use this key, so no manual SSH key setup is required.</p
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># Check IP address</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>ip<span class="w"> </span>addr<span class="w"> </span>show<span class="w"> </span>wlan0
 </code></pre></div>
-<h2 id="5-install-the-cross-compiler">5. Install the Cross-Compiler<a class="headerlink" href="#5-install-the-cross-compiler" title="Permanent link">&para;</a></h2>
-<p>Install ARM GNU Toolchain 8.3 that matches the Coral Dev Board's Mendel Linux
-(Debian 10 Buster, glibc 2.28) using the setup script.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>./cmake/setup-toolchain.sh
-</code></pre></div>
-<p>The toolchain is downloaded and extracted into the <code>toolchain/</code> directory.</p>
+<h2 id="cross-compiler">5. Cross-Compiler<a class="headerlink" href="#cross-compiler" title="Permanent link">&para;</a></h2>
+<p>C/C++ apps are built with the cross-compiler inside the Docker image <code>coral-edgetpu-builder</code> (<a href="https://github.com/owhinata/coral-dev/blob/main/edgetpu/docker/Dockerfile">edgetpu/docker/Dockerfile</a>). The image is Debian 13 with the same GCC 14 and glibc / libstdc++ as the board.</p>
+<p>Only Docker is needed (<code>docker</code> must run without <code>sudo</code>); no compiler has to be installed.</p>
+<ul>
+<li>Running <code>cmake</code> with the toolchain file <code>cmake/toolchain-coral-aarch64.cmake</code> builds the image on the spot if it is missing or the Dockerfile has changed (a few minutes the first time).</li>
+<li>The compiler that CMake calls is a wrapper (<code>cmake/docker/</code>) that runs the compiler in the image with <code>docker run</code>. It mounts the repository at the same path inside the container, so keep the source and build directories inside the repository (e.g. <code>build/</code>).</li>
+</ul>
 <h2 id="next-steps">Next Steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <p>Once the environment is ready, try building and deploying with <a href="../../development/hello_world/">Hello World</a>.</p>
 

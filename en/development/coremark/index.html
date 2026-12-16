@@ -1333,7 +1333,7 @@
 <p><a href="https://github.com/eembc/coremark">CoreMark</a> is a CPU benchmark provided by EEMBC. <code>apps/coremark/</code> uses CMake FetchContent to automatically fetch the upstream source and builds with <strong>no custom source files</strong> — only a CMakeLists.txt.</p>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
-<li>aarch64 cross-compiler extracted in <code>toolchain/</code></li>
+<li>Docker (the cross-compiler runs inside a Docker image; see <a href="../../setup/getting_started/#cross-compiler">Cross-Compiler</a>)</li>
 <li>Host OS: x86_64 Linux</li>
 <li>CMake 3.16 or later</li>
 <li>Internet connection (only for the initial FetchContent download)</li>
@@ -1346,7 +1346,7 @@
 <li><code>SEED_METHOD=SEED_ARG</code> → seed configurable via command-line arguments (auto-detect when no arguments)</li>
 <li><code>MEM_METHOD=MEM_MALLOC</code> → standard heap allocation</li>
 </ul>
-<p>This works out of the box on the Coral Dev Board's Mendel Linux (Debian-based / glibc).</p>
+<p>This works out of the box on the Coral Dev Board's Debian 13 (glibc).</p>
 <h3 id="why-no-custom-source-files-are-needed">Why no custom source files are needed<a class="headerlink" href="#why-no-custom-source-files-are-needed" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>CORETIMETYPE</code> is only used within <code>core_portme.c</code> (<code>core_main.c</code> uses <code>CORE_TICKS</code>=<code>clock_t</code>)</li>
@@ -1414,7 +1414,7 @@
 <p>FetchContent automatically downloads the CoreMark source at build time, so no manual source placement is needed. It builds the 5 core files plus <code>posix/core_portme.c</code> from the sources extracted into <code>coremark_src_SOURCE_DIR</code>.</p>
 <h2 id="build">Build<a class="headerlink" href="#build" title="Permanent link">&para;</a></h2>
 <p>Run from the repository root directory.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/coremark<span class="w"> </span>-S<span class="w"> </span>apps/coremark<span class="w"> </span><span class="se">\</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>-G<span class="w"> </span>Ninja<span class="w"> </span>-B<span class="w"> </span>build/coremark<span class="w"> </span>-S<span class="w"> </span>apps/coremark<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span>-DCMAKE_TOOLCHAIN_FILE<span class="o">=</span><span class="k">$(</span><span class="nb">pwd</span><span class="k">)</span>/cmake/toolchain-coral-aarch64.cmake
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/coremark
 </code></pre></div>
@@ -1422,7 +1422,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>file<span class="w"> </span>build/coremark/coremark
 </code></pre></div>
 <p>Expected output:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>coremark: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), dynamically linked, ...
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>coremark: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, ...
 </code></pre></div>
 <h2 id="deploy-and-run">Deploy and Run<a class="headerlink" href="#deploy-and-run" title="Permanent link">&para;</a></h2>
 <p>The CMake <code>deploy</code> / <code>run</code> targets handle transfer and execution in one command:</p>
@@ -1432,11 +1432,11 @@
 <p>Example output:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>2K performance run parameters for coremark.
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>CoreMark Size    : 666
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>Total ticks      : 12187
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>Total time (secs): 12.187000
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>Iterations/Sec   : 4923.278904
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>Total ticks      : 12017
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>Total time (secs): 12.017000
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>Iterations/Sec   : 4992.926687
 <a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>Iterations       : 60000
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>Compiler version : GCC8.3.0
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>Compiler version : GCC14.2.0
 <a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>Compiler flags   : -O2
 <a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>Memory location  : Please put data memory location here
 <a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>        (e.g. code in flash, data on heap etc)
@@ -1446,7 +1446,7 @@
 <a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>[0]crcstate      : 0x8e3a
 <a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>[0]crcfinal      : 0xbd59
 <a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>Correct operation validated. See README.md for run and reporting rules.
-<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>CoreMark 1.0 : 4923.278904 / GCC8.3.0 -O2 / Heap
+<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>CoreMark 1.0 : 4992.926687 / GCC14.2.0 -O2 / Heap
 </code></pre></div>
 <h2 id="runtime-options">Runtime Options<a class="headerlink" href="#runtime-options" title="Permanent link">&para;</a></h2>
 <p>CoreMark runs with default settings (auto-detect ITERATIONS, auto-select SEED) when executed without arguments.</p>
@@ -1479,7 +1479,7 @@
 <hr />
 <h2 id="cmake-targets">CMake Targets<a class="headerlink" href="#cmake-targets" title="Permanent link">&para;</a></h2>
 <h3 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/coremark<span class="w"> </span>-S<span class="w"> </span>apps/coremark<span class="w"> </span><span class="se">\</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>cmake<span class="w"> </span>-G<span class="w"> </span>Ninja<span class="w"> </span>-B<span class="w"> </span>build/coremark<span class="w"> </span>-S<span class="w"> </span>apps/coremark<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">    </span>-DCMAKE_TOOLCHAIN_FILE<span class="o">=</span><span class="k">$(</span><span class="nb">pwd</span><span class="k">)</span>/cmake/toolchain-coral-aarch64.cmake
 </code></pre></div>
 <h3 id="target-list">Target List<a class="headerlink" href="#target-list" title="Permanent link">&para;</a></h3>
