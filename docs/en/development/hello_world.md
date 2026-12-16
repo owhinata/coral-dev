@@ -52,7 +52,7 @@ Including `coral-deploy.cmake` adds the `deploy` and `run` targets.
 ## Build
 
 ```bash
-cmake -B build/hello_world -S apps/hello_world \
+cmake -G Ninja -B build/hello_world -S apps/hello_world \
     -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
 cmake --build build/hello_world
 ```

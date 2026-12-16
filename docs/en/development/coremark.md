@@ -98,7 +98,7 @@ FetchContent automatically downloads the CoreMark source at build time, so no ma
 Run from the repository root directory.
 
 ```bash
-cmake -B build/coremark -S apps/coremark \
+cmake -G Ninja -B build/coremark -S apps/coremark \
     -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
 cmake --build build/coremark
 ```
@@ -172,7 +172,7 @@ scripts/run.sh '/home/mendel/work/coremark/coremark 0 0 0x66 50000'
 ### Configuration
 
 ```bash
-cmake -B build/coremark -S apps/coremark \
+cmake -G Ninja -B build/coremark -S apps/coremark \
     -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
 ```
 

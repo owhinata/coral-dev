@@ -98,7 +98,7 @@ FetchContent でビルド時に CoreMark ソースを自動取得するため、
 リポジトリのルートディレクトリから実行します。
 
 ```bash
-cmake -B build/coremark -S apps/coremark \
+cmake -G Ninja -B build/coremark -S apps/coremark \
     -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
 cmake --build build/coremark
 ```
@@ -172,7 +172,7 @@ scripts/run.sh '/home/mendel/work/coremark/coremark 0 0 0x66 50000'
 ### 設定
 
 ```bash
-cmake -B build/coremark -S apps/coremark \
+cmake -G Ninja -B build/coremark -S apps/coremark \
     -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
 ```
 

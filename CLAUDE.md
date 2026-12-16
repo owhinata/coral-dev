@@ -87,7 +87,7 @@ GitHub パーマリンク（コミットハッシュ + 行番号）を使用。�
 ### ビルド
 
 ```bash
-cmake -B build/<app> -S apps/<app> -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
+cmake -G Ninja -B build/<app> -S apps/<app> -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
 cmake --build build/<app>
 ```
 

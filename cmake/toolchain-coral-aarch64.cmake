@@ -42,6 +42,9 @@ endif()
 set(CMAKE_C_COMPILER   "${CMAKE_CURRENT_LIST_DIR}/docker/aarch64-linux-gnu-gcc")
 set(CMAKE_CXX_COMPILER "${CMAKE_CURRENT_LIST_DIR}/docker/aarch64-linux-gnu-g++")
 
+# Dependency files without the image's system headers (see the file)
+set(CMAKE_USER_MAKE_RULES_OVERRIDE "${CMAKE_CURRENT_LIST_DIR}/docker/rules-override.cmake")
+
 # Compile flags
 set(CMAKE_C_FLAGS_INIT   "-Wall -O2 -g")
 set(CMAKE_CXX_FLAGS_INIT "-Wall -O2 -g")

@@ -52,7 +52,7 @@ coral_add_run_target(
 ## ビルド
 
 ```bash
-cmake -B build/hello_world -S apps/hello_world \
+cmake -G Ninja -B build/hello_world -S apps/hello_world \
     -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
 cmake --build build/hello_world
 ```
