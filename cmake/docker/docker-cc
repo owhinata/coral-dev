@@ -1,7 +1,7 @@
 #!/bin/sh
 # Cross compiler wrapper called by CMake (see cmake/toolchain-coral-aarch64.cmake).
 #
-# Runs the program this file is named after (aarch64-linux-gnu-gcc, ...) inside the builder
+# Runs the program this file is named after (aarch64-linux-gnu-gcc, gcc, ...) inside the builder
 # image (edgetpu/docker: Debian 13, the same GCC and libraries as the board). The repository
 # is mounted at the same path, so the absolute paths CMake passes stay valid; source and build
 # directories must be inside the repository.
@@ -36,4 +36,10 @@ while [ \$((\$(date +%s) - \$(stat -c %Y /tmp/last-use))) -lt $IDLE ]; do sleep 
         sleep 0.1
     done
 fi
-exec docker exec -i -w "$PWD" "$NAME" sh -c 'touch /tmp/last-use; exec "$@"' sh "$(basename "$0")" "$@"
+# Called as "run": run the given command in the container (build tools of edgetpu/CMakeLists.txt).
+TOOL=$(basename "$0")
+if [ "$TOOL" = run ]; then
+    TOOL=$1
+    shift
+fi
+exec docker exec -i -w "$PWD" "$NAME" sh -c 'touch /tmp/last-use; exec "$@"' sh "$TOOL" "$@"

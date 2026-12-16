@@ -1,12 +1,12 @@
 cmake_minimum_required(VERSION 3.16)
 project(litert-benchmark NONE)
 
-# LiteRT's benchmark_model, cross-built by `edgetpu/build.sh benchmark`.
-set(BENCHMARK_MODEL "${CMAKE_CURRENT_LIST_DIR}/../../edgetpu/out/tools/benchmark_model"
+# LiteRT's benchmark_model, cross-built by the edgetpu project (target benchmark).
+set(BENCHMARK_MODEL "${CMAKE_CURRENT_LIST_DIR}/../../build/edgetpu/tools/benchmark_model"
     CACHE FILEPATH "benchmark_model binary for the board")
 if(NOT EXISTS "${BENCHMARK_MODEL}")
     message(FATAL_ERROR
-        "${BENCHMARK_MODEL} not found. Build it first: edgetpu/build.sh benchmark")
+        "${BENCHMARK_MODEL} not found. Build it first: cmake --build build/edgetpu --target benchmark")
 endif()
 
 # --- Download test models from google-coral/test_data ---
