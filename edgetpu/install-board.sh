@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # install-board.sh — Install the LiteRT + PyCoral environment on the board.
 #
-# 1. Installs libedgetpu1-<variant> and libedgetpu-dev system-wide with dpkg
-#    (needs the board's sudo password). The other variant is removed first:
-#    the two packages conflict.
+# 1. Installs libedgetpu1-<variant>, libedgetpu-dev and LiteRT's C API
+#    (libtensorflowlite-c2, libtensorflowlite-c-dev; for C/C++ apps) system-wide
+#    with dpkg (needs the board's sudo password). The other libedgetpu variant
+#    is removed first: the two packages conflict.
 # 2. Creates the venv ~/.litert (system Python 3.13) and installs
 #    ai-edge-litert plus the PyCoral wheel of the same variant built by
 #    edgetpu/build.sh.
@@ -74,7 +75,9 @@ files=("$wheel")
 if [ "$system" = 1 ]; then
     lib=$(ls "$DIST"/libedgetpu1-"$variant"_*_arm64.deb)
     dev=$(ls "$DIST"/libedgetpu-dev_*_arm64.deb)
-    files+=("$lib" "$dev")
+    litert=$(ls "$DIST"/libtensorflowlite-c2_*_arm64.deb)
+    litert_dev=$(ls "$DIST"/libtensorflowlite-c-dev_*_arm64.deb)
+    files+=("$lib" "$dev" "$litert" "$litert_dev")
 fi
 mappings=()
 for f in "${files[@]}"; do mappings+=("$f:$(basename "$f")"); done
@@ -96,7 +99,8 @@ fi
 if dpkg -s libedgetpu1-$other >/dev/null 2>&1; then
     dpkg -r libedgetpu-dev libedgetpu1-$other
 fi
-dpkg -i $REMOTE_DIR/$(basename "$lib") $REMOTE_DIR/$(basename "$dev")'"
+dpkg -i $REMOTE_DIR/$(basename "$lib") $REMOTE_DIR/$(basename "$dev") \
+        $REMOTE_DIR/$(basename "$litert") $REMOTE_DIR/$(basename "$litert_dev")'"
 fi
 
 "$REPO/scripts/run.sh" "set -e
@@ -123,4 +127,4 @@ print(\"edgetpu runtime:\", edgetpu.get_runtime_version())
 print(\"edgetpu devices:\", edgetpu.list_edge_tpus())
 '
 $VENV/bin/python -m pip list 2>/dev/null | grep -i '^pycoral '
-dpkg -l 'libedgetpu*' 2>/dev/null | awk '/^ii/ {print \$2, \$3}'"
+dpkg -l 'libedgetpu*' 'libtensorflowlite*' 2>/dev/null | awk '/^ii/ {print \$2, \$3}'"

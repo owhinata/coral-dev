@@ -6,10 +6,12 @@
 #   edgetpu/build.sh image     # Docker image build
 #   edgetpu/build.sh fetch     # clone pinned sources into edgetpu/src + patch
 #   edgetpu/build.sh build     # host flatc, libedgetpu, _pywrap_coral
-#   edgetpu/build.sh package   # .deb packages + PyCoral wheel -> edgetpu/out/dist
+#   edgetpu/build.sh litert    # LiteRT C API shared library (libtensorflowlite_c.so)
+#   edgetpu/build.sh package   # .deb packages + PyCoral wheel -> edgetpu/out/dist,
+#                              # and the packages unpacked into edgetpu/out/sysroot
 #   edgetpu/build.sh benchmark # LiteRT benchmark_model -> edgetpu/out/tools (not part of all)
 #   edgetpu/build.sh shell     # interactive shell in the container
-#   edgetpu/build.sh all       # image + fetch + build + package
+#   edgetpu/build.sh all       # image + fetch + build + litert + package
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -75,6 +77,25 @@ case "$cmd" in
                 echo "Unresolved symbols in _pywrap_coral:" >&2; echo "$missing" >&2; exit 1
             fi
         ' ;;
+    litert)
+        # LiteRT's C API as a shared library for C/C++ apps on the board
+        # (cmake/coral-edgetpu.cmake). With XNNPACK for the CPU ops; the Edge TPU
+        # comes in as a delegate from libedgetpu (edgetpu_c.h).
+        run bash -euo pipefail -c '
+            source versions.env
+            cmake -G Ninja -S src/LiteRT/tflite/tools/cmake/native_tools/flatbuffers \
+                  -B out/host-flatc -DCMAKE_BUILD_TYPE=Release
+            cmake --build out/host-flatc -j"$JOBS"
+            flatc=$(find "$PWD/out/host-flatc" -type f -name flatc -perm -u+x | head -1)
+            cmake -G Ninja -S src/LiteRT/tflite/c -B out/litert-c -DCMAKE_BUILD_TYPE=Release \
+                  -DCMAKE_TOOLCHAIN_FILE="$PWD/cmake/toolchain-aarch64.cmake" \
+                  -DTFLITE_HOST_TOOLS_DIR="$(dirname "$flatc")" \
+                  -DTFLITE_ENABLE_XNNPACK=ON -DTFLITE_ENABLE_GPU=OFF -DTFLITE_ENABLE_NNAPI=OFF \
+                  -DCMAKE_PROJECT_tensorflow-lite-c_INCLUDE="$PWD/cmake/litert-c-soname.cmake" \
+                  -DLITERT_VERSION="$LITERT_VERSION"
+            cmake --build out/litert-c -j"$JOBS" --target tensorflowlite_c
+            ls -l out/litert-c/libtensorflowlite_c.so*
+        ' ;;
     package)
         run ./package.sh ;;
     benchmark)
@@ -100,7 +121,7 @@ case "$cmd" in
     shell)
         run bash ;;
     all)
-        "$0" image && "$0" fetch && "$0" build && "$0" package ;;
+        "$0" image && "$0" fetch && "$0" build && "$0" litert && "$0" package ;;
     *)
         echo "Unknown command: $cmd" >&2; exit 1 ;;
 esac

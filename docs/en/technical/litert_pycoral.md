@@ -11,6 +11,7 @@ The Python 3.7 environment copied from Mendel (`~/.venvs/pycoral`), in use at th
 | Python | 3.13.5 | Debian 13 system Python |
 | LiteRT runtime | `ai-edge-litert` 2.4.1 | PyPI |
 | LiteRT sources | v2.4.2 | [google-ai-edge/LiteRT](https://github.com/google-ai-edge/LiteRT) |
+| LiteRT C API (for C/C++ apps) | `libtensorflowlite_c.so.2` (built from v2.4.2, with XNNPACK) | Same as above |
 | libedgetpu | 16.0 (built for LiteRT v2.4.2) | [feranick/libedgetpu](https://github.com/feranick/libedgetpu) |
 | PyCoral | 2.0.3 (built for cp313) | [feranick/pycoral](https://github.com/feranick/pycoral), [feranick/libcoral](https://github.com/feranick/libcoral) |
 | Kernel drivers | gasket / apex | From the [mainline kernel port](linux_mainline_port.md) |
@@ -34,14 +35,15 @@ Run from the repository root. Artifacts are written to `edgetpu/out/dist/`.
 edgetpu/build.sh all
 ```
 
-`all` runs these four stages in order. Each can also be run on its own.
+`all` runs these five stages in order. Each can also be run on its own.
 
 | Command | Action |
 |---|---|
 | `edgetpu/build.sh image` | Build the `coral-edgetpu-builder` Docker image (Debian trixie with the arm64 cross compiler) |
 | `edgetpu/build.sh fetch` | Fetch the pinned sources into `edgetpu/src/` and apply the patches |
 | `edgetpu/build.sh build` | Build the host flatc, `libedgetpu.so.1` (std / max), and `_pywrap_coral` |
-| `edgetpu/build.sh package` | Create the `.deb` packages and the PyCoral wheel |
+| `edgetpu/build.sh litert` | Build LiteRT's C API as the shared library `libtensorflowlite_c.so.2` (with XNNPACK) |
+| `edgetpu/build.sh package` | Create the `.deb` packages and the PyCoral wheel. Unpack the `.deb` packages for the board into `edgetpu/out/sysroot/`, for linking C/C++ apps |
 
 The output files are:
 
@@ -52,6 +54,8 @@ The output files are:
 | `libedgetpu1-std_16.0litert2.4.2-1_arm64.deb` | libedgetpu (reduced operating frequency over USB) |
 | `libedgetpu1-max_16.0litert2.4.2-1_arm64.deb` | libedgetpu (maximum operating frequency over USB) |
 | `libedgetpu-dev_16.0litert2.4.2-1_arm64.deb` | `edgetpu.h` / `edgetpu_c.h` |
+| `libtensorflowlite-c2_2.4.2-1_arm64.deb` | LiteRT's C API (`libtensorflowlite_c.so.2`) |
+| `libtensorflowlite-c-dev_2.4.2-1_arm64.deb` | Headers of the C API and the XNNPACK delegate (`/usr/include/tflite/`) |
 
 std and max differ only in the operating frequency of the USB Accelerator. The Edge TPU on the Dev Board is attached over PCIe, so both behave the same there. The two wheels differ only in the bundled `libedgetpu.so.1`; the version string ends in `.std` or `.max`.
 
@@ -63,7 +67,7 @@ edgetpu/install-board.sh
 
 [install-board.sh](https://github.com/owhinata/coral-dev/blob/03e24389b14508e944487e8b1e14cd19757d7fc4/edgetpu/install-board.sh) transfers the `.deb` packages and the wheel to the board and then does the following. The sudo password is read from the terminal (or from the `CORAL_SUDO_PASSWORD` environment variable).
 
-1. Installs `libedgetpu1-std` (`libedgetpu1-max` with `--variant max`) and `libedgetpu-dev` system-wide with `dpkg -i`
+1. Installs `libedgetpu1-std` (`libedgetpu1-max` with `--variant max`), `libedgetpu-dev` and LiteRT's C API (`libtensorflowlite-c2`, `libtensorflowlite-c-dev`) system-wide with `dpkg -i`
 2. Creates `~/.litert` (when `ensurepip` is missing, pip is installed with `get-pip.py`)
 3. Installs Pillow, `opencv-python-headless`, and the PyCoral wheel with pip (`ai-edge-litert` comes in as a dependency of the wheel)
 4. Checks the imports and Edge TPU detection
@@ -126,7 +130,7 @@ interpreter = Interpreter(model_path="model_edgetpu.tflite",
                           experimental_delegates=[load_delegate(lib)])
 ```
 
-With the `.deb` packages installed system-wide, `load_delegate("libedgetpu.so.1")` by name loads a library from the same build. C++ code can use `/usr/include/edgetpu.h` and `-ledgetpu`.
+With the `.deb` packages installed system-wide, `load_delegate("libedgetpu.so.1")` by name loads a library from the same build. C/C++ code uses LiteRT's C API (`libtensorflowlite_c.so.2`) and `edgetpu_c.h` ([Image Classification on the Edge TPU (C++)](../development/edgetpu_classify.md)).
 
 ## Verification results
 

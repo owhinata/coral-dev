@@ -11,6 +11,7 @@ Debian 13 に移行した Coral Dev Board で、システムの Python 3.13 と 
 | Python | 3.13.5 | Debian 13 のシステム Python |
 | LiteRT ランタイム | `ai-edge-litert` 2.4.1 | PyPI |
 | LiteRT ソース | v2.4.2 | [google-ai-edge/LiteRT](https://github.com/google-ai-edge/LiteRT) |
+| LiteRT C API（C/C++ アプリ用） | `libtensorflowlite_c.so.2`（v2.4.2 からビルド、XNNPACK 付き） | 同上 |
 | libedgetpu | 16.0（LiteRT v2.4.2 向けビルド） | [feranick/libedgetpu](https://github.com/feranick/libedgetpu) |
 | PyCoral | 2.0.3（cp313 向けビルド） | [feranick/pycoral](https://github.com/feranick/pycoral), [feranick/libcoral](https://github.com/feranick/libcoral) |
 | カーネルドライバ | gasket / apex | [Mainline カーネル移植](linux_mainline_port.md)のもの |
@@ -34,14 +35,15 @@ PyPI の `ai-edge-litert` は 2.4.1 が最新です。LiteRT の v2.4.1 と v2.4
 edgetpu/build.sh all
 ```
 
-`all` は次の 4 段階を順に実行します。個別にも実行できます。
+`all` は次の 5 段階を順に実行します。個別にも実行できます。
 
 | コマンド | 内容 |
 |---|---|
 | `edgetpu/build.sh image` | ビルド用 Docker イメージ `coral-edgetpu-builder`（Debian trixie + arm64 クロスコンパイラ）を作成 |
 | `edgetpu/build.sh fetch` | 固定コミットのソースを `edgetpu/src/` に取得し、パッチを適用 |
 | `edgetpu/build.sh build` | ホスト用 flatc、`libedgetpu.so.1`（std / max）、`_pywrap_coral` をビルド |
-| `edgetpu/build.sh package` | `.deb` と PyCoral の wheel を作成 |
+| `edgetpu/build.sh litert` | LiteRT の C API を共有ライブラリ `libtensorflowlite_c.so.2` としてビルド（XNNPACK 付き） |
+| `edgetpu/build.sh package` | `.deb` と PyCoral の wheel を作成。C/C++ アプリのリンク用に、ボードに入れる `.deb` を `edgetpu/out/sysroot/` に展開 |
 
 出力されるファイルは次のとおりです。
 
@@ -52,6 +54,8 @@ edgetpu/build.sh all
 | `libedgetpu1-std_16.0litert2.4.2-1_arm64.deb` | libedgetpu（USB 接続時に動作周波数を抑える版） |
 | `libedgetpu1-max_16.0litert2.4.2-1_arm64.deb` | libedgetpu（USB 接続時も最大周波数の版） |
 | `libedgetpu-dev_16.0litert2.4.2-1_arm64.deb` | `edgetpu.h` / `edgetpu_c.h` |
+| `libtensorflowlite-c2_2.4.2-1_arm64.deb` | LiteRT の C API（`libtensorflowlite_c.so.2`） |
+| `libtensorflowlite-c-dev_2.4.2-1_arm64.deb` | C API と XNNPACK デリゲートのヘッダー（`/usr/include/tflite/`） |
 
 std と max の違いは USB Accelerator の動作周波数だけです。Dev Board の Edge TPU は PCIe 接続のため、どちらでも動作は変わりません。wheel は同梱する `libedgetpu.so.1` だけが違い、バージョン文字列の末尾（`.std` / `.max`）で区別できます。
 
@@ -63,7 +67,7 @@ edgetpu/install-board.sh
 
 [install-board.sh](https://github.com/owhinata/coral-dev/blob/03e24389b14508e944487e8b1e14cd19757d7fc4/edgetpu/install-board.sh) は `.deb` と wheel をボードに転送し、次を行います。sudo のパスワードは端末から入力します（環境変数 `CORAL_SUDO_PASSWORD` でも指定できます）。
 
-1. `libedgetpu1-std`（`--variant max` なら `libedgetpu1-max`）と `libedgetpu-dev` を `dpkg -i` でシステムにインストール
+1. `libedgetpu1-std`（`--variant max` なら `libedgetpu1-max`）、`libedgetpu-dev`、LiteRT の C API（`libtensorflowlite-c2`、`libtensorflowlite-c-dev`）を `dpkg -i` でシステムにインストール
 2. `~/.litert` を作成（`ensurepip` が無い場合、pip は `get-pip.py` で導入）
 3. Pillow、`opencv-python-headless`、PyCoral の wheel を pip でインストール（`ai-edge-litert` は wheel の依存として入ります）
 4. import と Edge TPU の検出を確認
@@ -126,7 +130,7 @@ interpreter = Interpreter(model_path="model_edgetpu.tflite",
                           experimental_delegates=[load_delegate(lib)])
 ```
 
-`.deb` をシステムにインストールしてあれば、`load_delegate("libedgetpu.so.1")` と名前だけで指定しても同じビルドのライブラリが読み込まれます。C++ からは `/usr/include/edgetpu.h` と `-ledgetpu` を使えます。
+`.deb` をシステムにインストールしてあれば、`load_delegate("libedgetpu.so.1")` と名前だけで指定しても同じビルドのライブラリが読み込まれます。C/C++ からは、LiteRT の C API（`libtensorflowlite_c.so.2`）と `edgetpu_c.h` を使います（[Edge TPU で画像分類（C++）](../development/edgetpu_classify.md)）。
 
 ## 動作確認結果
 
