@@ -54,7 +54,7 @@ python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
 - シリアルコンソール、電源を切って交換できる **試験用 SD カード**（8 GB 以上）と既存の `/home` 用 SD カード。
 - Mendel を保存した元の環境で `mendel` の SSH 鍵、Wi-Fi 設定、`mdt-services`、`usb-gadget` が利用可能なこと。`prepare-rootfs.sh` はこれらをコピーするため、移行済み Debian だけからの新規作成には使えません。
 - [Mainline カーネル移植](linux_mainline_port.md)の 7.3.0-imx-coral+ が元のボードで稼働し、`kernel/out/` に Image と DTB があること。ボード固有の Wi-Fi board data と DTB を使います。
-- `edgetpu/build.sh all` で作成した `edgetpu/out/dist/` の `.deb` と PyCoral の wheel（[手順](litert_pycoral.md#_3)）。
+- `edgetpu/` をビルドして作成した `build/edgetpu/dist/` の `.deb` と PyCoral の wheel（[手順](litert_pycoral.md#build)）。
 - PC に Docker、`sgdisk`、`partprobe`、`mkimage`（u-boot-tools）、`e2fsprogs`、`python3`、SSH、`gzip`、十分なバックアップ空き領域。ボードにネットワーク接続が必要です。
 - コマンドはリポジトリのルートから実行します。IP が自動検出できない場合は `export CORAL_IP=<ボードのIP>` を指定します。
 
@@ -71,8 +71,8 @@ docker rm coral-debian13-base
 CORAL_DEPLOY_DIR=/home/mendel/debian13-build scripts/deploy.sh \
   build/debian13-arm64-base.tar:base.tar \
   kernel/debian13/prepare-rootfs.sh:prepare-rootfs.sh
-for f in edgetpu/out/dist/libedgetpu1-std_*_arm64.deb edgetpu/out/dist/libedgetpu-dev_*_arm64.deb \
-         edgetpu/out/dist/pycoral-*.std-cp313-cp313-linux_aarch64.whl; do
+for f in build/edgetpu/dist/libedgetpu1-std_*_arm64.deb build/edgetpu/dist/libedgetpu-dev_*_arm64.deb \
+         build/edgetpu/dist/pycoral-*.std-cp313-cp313-linux_aarch64.whl; do
   CORAL_DEPLOY_DIR=/home/mendel/debian13-build/edgetpu-dist scripts/deploy.sh "$f:$(basename "$f")"
 done
 ```

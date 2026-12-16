@@ -23,7 +23,7 @@ Coral Dev Board（Debian 13、Linux 7.3）で、アプリから Edge TPU まで�
 
 | 層 | 版 | 入手とビルド |
 |---|---|---|
-| アプリ・Python | PyCoral 2.0.3（feranick 版にパッチ）、ai-edge-litert 2.4.1 | `edgetpu/build.sh` で wheel を作り、`install-board.sh` でボードの `~/.litert` に入れる |
+| アプリ・Python | PyCoral 2.0.3（feranick 版にパッチ）、ai-edge-litert 2.4.1 | `edgetpu/`（CMake）で wheel を作り、`install-board.sh` でボードの `~/.litert` に入れる |
 | LiteRT | LiteRT 2.4.2 の `tflite/` | PyPI の ai-edge-litert。PyCoral の C++ 部分は同じ版のソースに対してビルド |
 | libedgetpu | feranick 版 [c38ac3f](https://github.com/feranick/libedgetpu/tree/c38ac3f6d67dcb726e5a9339ac54527868c38598)（16.0） | `.deb`（`/usr/lib/aarch64-linux-gnu/libedgetpu.so.1`）と、wheel に同梱したものの 2 つ。PyCoral は同梱の方を使う |
 | gasket / apex | google/gasket-driver [5815ee3](https://github.com/google/gasket-driver/tree/5815ee3908a46a415aac616ac7b9aedcb98a504c/src) + Linux 7.3 向けパッチ | `kernel/build.sh gasket` で外部モジュールとしてビルド（[パッチ](https://github.com/owhinata/coral-dev/blob/b9feab9f1442a48e22703443e4c28d774986aa67/kernel/patches/gasket-driver-linux-7.3.patch)） |

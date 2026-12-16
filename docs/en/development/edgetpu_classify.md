@@ -39,7 +39,7 @@ cmake --build build/edgetpu-classify
 
 The first `cmake` run does two things on its own:
 
-- If `edgetpu/out/sysroot/` is missing, it builds libedgetpu and LiteRT with `edgetpu/build.sh` and unpacks the same `.deb` packages that go onto the board (ten minutes or more the first time). The app links against the libraries in there.
+- It builds libedgetpu and LiteRT in `build/edgetpu/` and unpacks the same `.deb` packages that go onto the board into `build/edgetpu/sysroot/` (ten minutes or more the first time). The app links against the libraries in there.
 - It downloads the models (`mobilenet_v2_1.0_224_quant_edgetpu.tflite`, and `mobilenet_v2_1.0_224_quant.tflite` for the CPU), the labels and a sample image from [google-coral/test_data](https://github.com/google-coral/test_data).
 
 ## Deploy and Run
@@ -127,15 +127,15 @@ TfLiteModelDelete(model);
 
 libedgetpu exports only the device handling and delegate functions of the Edge TPU (15 of them). The interpreter, which loads models and runs the CPU ops, is not in it. On the board LiteRT exists only inside the Python wheel (`ai-edge-litert`), so LiteRT's C API is built as a shared library for C/C++ and installed system-wide as a `.deb`.
 
-- **The C API**: the C++ API has no stable ABI and breaks when combined with a library of another version. The C API stays compatible within 2.x. The soname is `libtensorflowlite_c.so.2` (the upstream build has no version in it, so one is added: [litert-c-soname.cmake](https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/edgetpu/cmake/litert-c-soname.cmake)).
+- **The C API**: the C++ API has no stable ABI and breaks when combined with a library of another version. The C API stays compatible within 2.x. The soname is `libtensorflowlite_c.so.2` (the upstream build has no version in it, so one is added: [edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L282-L297)).
 - **Same version**: it is built from the same LiteRT v2.4.2 sources as libedgetpu.
 - **Headers**: the C API headers include each other as `tflite/...`, and `edgetpu_c.h` includes `tensorflow/lite/c/common.h`. `libtensorflowlite-c-dev` puts the 16 headers needed into `/usr/include/tflite/` and makes `/usr/include/tensorflow/lite` a symbolic link to `tflite`.
 
 ### The Sysroot
 
-[coral-edgetpu.cmake](https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/cmake/coral-edgetpu.cmake) defines the libraries and headers in `edgetpu/out/sysroot/` as `coral::edgetpu` / `coral::litert`. The sysroot holds the board's `.deb` packages unpacked by `edgetpu/build.sh package`, so the app links against the same libraries that get installed on the board.
+[coral-edgetpu.cmake](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/cmake/coral-edgetpu.cmake) defines the libraries and headers in `build/edgetpu/sysroot/` as `coral::edgetpu` / `coral::litert`. The sysroot holds the board's `.deb` packages unpacked by [edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L299-L312), so the app links against the same libraries that get installed on the board.
 
-If the sysroot is missing, or `edgetpu/versions.env` has changed since it was made, `cmake` runs `edgetpu/build.sh` `fetch`, `build`, `litert` and `package` at configure time.
+When the app is configured, `cmake` configures `build/edgetpu` (the first time only) and builds it, which does nothing when it is up to date. Changes to `edgetpu/versions.env` or the patches are fetched and built at that point too.
 
 ### XNNPACK QU8 on the CPU
 

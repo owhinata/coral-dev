@@ -27,23 +27,24 @@ PyPI の `ai-edge-litert` は 2.4.1 が最新です。LiteRT の v2.4.1 と v2.4
 - ボードからインターネットに接続できること（pip を使います）。
 - ボードの sudo パスワード（`.deb` のインストールに使います）。
 
-## ビルド
+## ビルド { #build }
 
-リポジトリのルートで実行します。成果物は `edgetpu/out/dist/` に出力されます。
+[edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt) を、アプリと同じツールチェーン（[クロスコンパイラ](../setup/getting_started.md#cross-compiler)）でビルドします。リポジトリのルートで実行します。成果物は `build/edgetpu/dist/` に出力されます。
 
 ```bash
-edgetpu/build.sh all
+cmake -G Ninja -B build/edgetpu -S edgetpu -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
+cmake --build build/edgetpu
 ```
 
-`all` は次の 5 段階を順に実行します。個別にも実行できます。
+`cmake` の設定時と `cmake --build` で、次を行います。
 
-| コマンド | 内容 |
+| 段階 | 内容 |
 |---|---|
-| `edgetpu/build.sh image` | ビルド用 Docker イメージ `coral-edgetpu-builder`（Debian trixie + arm64 クロスコンパイラ）を作成 |
-| `edgetpu/build.sh fetch` | 固定コミットのソースを `edgetpu/src/` に取得し、パッチを適用 |
-| `edgetpu/build.sh build` | ホスト用 flatc、`libedgetpu.so.1`（std / max）、`_pywrap_coral` をビルド |
-| `edgetpu/build.sh litert` | LiteRT の C API を共有ライブラリ `libtensorflowlite_c.so.2` としてビルド（XNNPACK 付き） |
-| `edgetpu/build.sh package` | `.deb` と PyCoral の wheel を作成。C/C++ アプリのリンク用に、ボードに入れる `.deb` を `edgetpu/out/sysroot/` に展開 |
+| 設定時 | ビルド用 Docker イメージ `coral-edgetpu-builder`（Debian trixie + arm64 クロスコンパイラ）がなければ作成。`versions.env` で固定したコミットのソースを `edgetpu/src/` に取得してパッチを適用（固定コミットかパッチが変わったときだけ取り直す）。ビルドに使う flatc をビルド |
+| ビルド | LiteRT（XNNPACK 付き）を 1 回だけビルドし、それを使って `libedgetpu.so.1`（std / max）、`_pywrap_coral`、LiteRT の C API の共有ライブラリ `libtensorflowlite_c.so.2` をビルド |
+| ビルド（`packages`） | `.deb` と PyCoral の wheel を作成。C/C++ アプリのリンク用に、ボードに入れる `.deb` を `build/edgetpu/sysroot/` に展開 |
+
+コンパイラ、flatc、`.deb` と wheel の作成は、どれもビルド用のコンテナの中で実行します（`cmake/docker/`）。LiteRT の `benchmark_model` は `--target benchmark` で別にビルドします（[LiteRT ベンチマーク](../development/litert_benchmark.md)）。
 
 出力されるファイルは次のとおりです。
 
@@ -172,13 +173,13 @@ interpreter = Interpreter(model_path="model_edgetpu.tflite",
 
 ### include パスの読み替え
 
-LiteRT のソースは `tflite/...` を include しますが、libedgetpu / libcoral / pycoral は TensorFlow 時代の `tensorflow/lite/...` を include します。ビルドディレクトリに `tensorflow/lite -> LiteRT/tflite` の[シンボリックリンク](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt#L37-L39)を置くことで、C++ ソースを変更せずにビルドしています。
+LiteRT のソースは `tflite/...` を include しますが、libedgetpu / libcoral / pycoral は TensorFlow 時代の `tensorflow/lite/...` を include します。ビルドディレクトリに `tensorflow/lite -> LiteRT/tflite` の[シンボリックリンク](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L103-L105)を置くことで、C++ ソースを変更せずにビルドしています。
 
 ### PyCoral と LiteRT のバージョンを揃える理由
 
-PyCoral のネイティブ拡張 [`_pywrap_coral`](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt#L169-L203) は、`ai-edge-litert` が作った `tflite::Interpreter` のポインタ（`interpreter._native_handle()`）を受け取り、自分に静的リンクした LiteRT のコードで操作します。`ai-edge-litert` の wheel は TFLite の C++ シンボルを公開していないため、動的リンクはできません。クラスのメモリ配置が一致している必要があるので、wheel と同じバージョンの LiteRT ソースでビルドします。`ai-edge-litert` を更新するときは、`versions.env` の LiteRT も合わせて再ビルドしてください。
+PyCoral のネイティブ拡張 [`_pywrap_coral`](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L236-L273) は、`ai-edge-litert` が作った `tflite::Interpreter` のポインタ（`interpreter._native_handle()`）を受け取り、自分に静的リンクした LiteRT のコードで操作します。`ai-edge-litert` の wheel は TFLite の C++ シンボルを公開していないため、動的リンクはできません。クラスのメモリ配置が一致している必要があるので、wheel と同じバージョンの LiteRT ソースでビルドします。`ai-edge-litert` を更新するときは、`versions.env` の LiteRT も合わせて再ビルドしてください。
 
-Python 拡張は未解決シンボルを許してリンクされるため、[ビルド後に未解決シンボルを検査](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/build.sh#L66-L73)しています。
+Python 拡張は未解決シンボルを許してリンクされるため、[ビルド後に未解決シンボルを検査](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L275-L280)しています。
 
 ### libedgetpu の同梱
 
