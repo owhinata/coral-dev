@@ -27,4 +27,11 @@ SSH_OPTS=(-i "$MDT_KEY" -o StrictHostKeyChecking=no -o ConnectTimeout=5)
 if [ "${CORAL_QUIET:-0}" != 1 ]; then
     echo "Running on Coral Dev Board (${IP}): ${CMD}"
 fi
+# From a terminal, give the command a terminal on the board too (-t): Ctrl-C then reaches the
+# command there. Without one, Ctrl-C only ends ssh here, and the command keeps running on the
+# board. Not when the output goes to a pipe or a file (ctest, binary output): a terminal would
+# turn line ends into CRLF and mix stderr into stdout.
+if [ -t 0 ] && [ -t 1 ]; then
+    SSH_OPTS+=(-t)
+fi
 ssh "${SSH_OPTS[@]}" "mendel@${IP}" "${CMD}"
