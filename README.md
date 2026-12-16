@@ -21,6 +21,7 @@ See the [Coral Dev Board Guide](https://owhinata.github.io/coral-dev/en/) for de
 
 - CMake 3.16+
 - Python 3 (for venv)
+- Docker (the cross-compiler runs inside an image, built automatically by the first `cmake`)
 
 ### Setup
 
@@ -28,16 +29,13 @@ See the [Coral Dev Board Guide](https://owhinata.github.io/coral-dev/en/) for de
 # Create venv and install tools (mdt, mkdocs, etc.)
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-
-# Install cross-compiler (ARM GNU Toolchain 8.3, glibc 2.28)
-./cmake/setup-toolchain.sh
 ```
 
 ### Build & Deploy
 
 ```bash
 # Build
-cmake -B build/<app> -S apps/<app> \
+cmake -G Ninja -B build/<app> -S apps/<app> \
     -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
 cmake --build build/<app>
 

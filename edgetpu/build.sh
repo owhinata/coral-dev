@@ -45,7 +45,9 @@ clone_at() {  # <dir> <repo> <commit>
 cmd="${1:-all}"
 case "$cmd" in
     image)
-        docker build -t "$IMG" "$SCRIPT_DIR/docker" ;;
+        # Same label as cmake/toolchain-coral-aarch64.cmake, which rebuilds the image when it differs.
+        docker build --label "coral.dockerfile=$(sha256sum "$SCRIPT_DIR/docker/Dockerfile" | cut -d' ' -f1)" \
+            -t "$IMG" "$SCRIPT_DIR/docker" ;;
     fetch)
         mkdir -p "$SRC"
         clone_at LiteRT "$LITERT_REPO" "refs/tags/$LITERT_TAG"

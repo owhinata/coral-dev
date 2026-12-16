@@ -21,6 +21,7 @@ Google Coral Dev Board 向けの組込みAI開発環境。
 
 - CMake 3.16+
 - Python 3（venv 用）
+- Docker（クロスコンパイラはイメージの中で動きます。イメージは初回の `cmake` で自動作成）
 
 ### セットアップ
 
@@ -28,16 +29,13 @@ Google Coral Dev Board 向けの組込みAI開発環境。
 # 仮想環境を作成し、ツール（mdt, mkdocs 等）をインストール
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-
-# クロスコンパイラのインストール（ARM GNU Toolchain 8.3, glibc 2.28）
-./cmake/setup-toolchain.sh
 ```
 
 ### ビルド・デプロイ
 
 ```bash
 # ビルド
-cmake -B build/<app> -S apps/<app> \
+cmake -G Ninja -B build/<app> -S apps/<app> \
     -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
 cmake --build build/<app>
 

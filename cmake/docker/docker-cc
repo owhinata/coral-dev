@@ -1,0 +1,10 @@
+#!/bin/sh
+# Cross compiler wrapper called by CMake (see cmake/toolchain-coral-aarch64.cmake).
+#
+# Runs the compiler this file is named after (aarch64-linux-gnu-gcc, ...) inside the builder
+# image (edgetpu/docker: Debian 13, the same GCC and libraries as the board). CMake passes
+# absolute paths, so the repository is mounted at the same path inside the container; source
+# and build directories must be inside the repository.
+REPO=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
+exec docker run --rm -i -u "$(id -u):$(id -g)" -v "$REPO:$REPO" -w "$PWD" \
+    "${CORAL_BUILDER_IMAGE:-coral-edgetpu-builder}" "$(basename "$0")" "$@"

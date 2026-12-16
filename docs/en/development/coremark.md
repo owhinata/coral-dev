@@ -4,7 +4,7 @@
 
 ## Prerequisites
 
-- aarch64 cross-compiler extracted in `toolchain/`
+- Docker (the cross-compiler runs inside a Docker image; see [Cross-Compiler](../setup/getting_started.md#cross-compiler))
 - Host OS: x86_64 Linux
 - CMake 3.16 or later
 - Internet connection (only for the initial FetchContent download)
@@ -19,7 +19,7 @@ The upstream CoreMark `posix/` port operates with the following settings:
 - `SEED_METHOD=SEED_ARG` → seed configurable via command-line arguments (auto-detect when no arguments)
 - `MEM_METHOD=MEM_MALLOC` → standard heap allocation
 
-This works out of the box on the Coral Dev Board's Mendel Linux (Debian-based / glibc).
+This works out of the box on the Coral Dev Board's Debian 13 (glibc).
 
 ### Why no custom source files are needed
 
@@ -98,7 +98,7 @@ FetchContent automatically downloads the CoreMark source at build time, so no ma
 Run from the repository root directory.
 
 ```bash
-cmake -B build/coremark -S apps/coremark \
+cmake -G Ninja -B build/coremark -S apps/coremark \
     -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
 cmake --build build/coremark
 ```
@@ -112,7 +112,7 @@ file build/coremark/coremark
 Expected output:
 
 ```
-coremark: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), dynamically linked, ...
+coremark: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, ...
 ```
 
 ## Deploy and Run
@@ -129,11 +129,11 @@ Example output:
 ```
 2K performance run parameters for coremark.
 CoreMark Size    : 666
-Total ticks      : 12187
-Total time (secs): 12.187000
-Iterations/Sec   : 4923.278904
+Total ticks      : 12017
+Total time (secs): 12.017000
+Iterations/Sec   : 4992.926687
 Iterations       : 60000
-Compiler version : GCC8.3.0
+Compiler version : GCC14.2.0
 Compiler flags   : -O2
 Memory location  : Please put data memory location here
 		(e.g. code in flash, data on heap etc)
@@ -143,7 +143,7 @@ seedcrc          : 0xe9f5
 [0]crcstate      : 0x8e3a
 [0]crcfinal      : 0xbd59
 Correct operation validated. See README.md for run and reporting rules.
-CoreMark 1.0 : 4923.278904 / GCC8.3.0 -O2 / Heap
+CoreMark 1.0 : 4992.926687 / GCC14.2.0 -O2 / Heap
 ```
 
 ## Runtime Options
@@ -172,7 +172,7 @@ scripts/run.sh '/home/mendel/work/coremark/coremark 0 0 0x66 50000'
 ### Configuration
 
 ```bash
-cmake -B build/coremark -S apps/coremark \
+cmake -G Ninja -B build/coremark -S apps/coremark \
     -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
 ```
 

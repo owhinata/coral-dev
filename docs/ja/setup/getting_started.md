@@ -61,16 +61,14 @@ nmcli dev wifi connect <SSID> password <PASSWORD>
 ip addr show wlan0
 ```
 
-## 5. クロスコンパイラのインストール
+## 5. クロスコンパイラ { #cross-compiler }
 
-Coral Dev Board の Mendel Linux (Debian 10 Buster, glibc 2.28) に合わせた
-ARM GNU Toolchain 8.3 をセットアップスクリプトでインストールします。
+C/C++ のアプリは、Docker イメージ `coral-edgetpu-builder`（[edgetpu/docker/Dockerfile](https://github.com/owhinata/coral-dev/blob/main/edgetpu/docker/Dockerfile)）の中のクロスコンパイラでビルドします。イメージは Debian 13 で、ボードと同じ GCC 14 と glibc / libstdc++ を使います。
 
-```bash
-./cmake/setup-toolchain.sh
-```
+必要なのは Docker だけです（`sudo` なしで `docker` を実行できること）。コンパイラを別途インストールする必要はありません。
 
-ツールチェーンは `toolchain/` ディレクトリにダウンロード・展開されます。
+- ツールチェーンファイル `cmake/toolchain-coral-aarch64.cmake` を指定して `cmake` を実行すると、イメージがない場合、または Dockerfile が変わった場合に、その場でイメージを作ります（初回は数分）。
+- CMake が呼ぶコンパイラは、`docker run` でイメージの中のコンパイラを実行するラッパー（`cmake/docker/`）です。リポジトリを同じパスでコンテナにマウントするので、ソースとビルドディレクトリはリポジトリの中に置いてください（`build/` など）。
 
 ## 次のステップ
 
