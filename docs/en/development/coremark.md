@@ -181,8 +181,9 @@ cmake -G Ninja -B build/coremark -S apps/coremark \
 | Target | Command | Description |
 |--------|---------|-------------|
 | (default) | `cmake --build build/coremark` | Build C binary |
-| `deploy` | `cmake --build build/coremark --target deploy` | Build + transfer to board |
-| `run` | `cmake --build build/coremark --target run` | Run remotely on board |
+| `deploy` | `cmake --build build/coremark --target deploy` | Build + transfer to board (changed files only) |
+| `deploy-force` | `cmake --build build/coremark --target deploy-force` | Build + transfer every file |
+| `run` | `cmake --build build/coremark --target run` | `deploy`, then run remotely on board |
 
 ### Connection Settings
 

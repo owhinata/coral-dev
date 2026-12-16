@@ -30,7 +30,7 @@ cmake -G Ninja -B build/<app> -S apps/<app> \
     -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
 cmake --build build/<app>
 
-# Deploy & Run
+# Deploy & run (run deploys too; only changed files are sent)
 cmake --build build/<app> --target deploy
 cmake --build build/<app> --target run
 ```

@@ -181,8 +181,9 @@ cmake -G Ninja -B build/coremark -S apps/coremark \
 | ターゲット | コマンド | 説明 |
 |-----------|---------|------|
 | (デフォルト) | `cmake --build build/coremark` | C バイナリのビルド |
-| `deploy` | `cmake --build build/coremark --target deploy` | ビルド + ボードへの転送 |
-| `run` | `cmake --build build/coremark --target run` | ボード上でリモート実行 |
+| `deploy` | `cmake --build build/coremark --target deploy` | ビルド + ボードへの転送（変わったファイルだけ） |
+| `deploy-force` | `cmake --build build/coremark --target deploy-force` | ビルド + すべてのファイルを転送 |
+| `run` | `cmake --build build/coremark --target run` | `deploy` のあと、ボード上でリモート実行 |
 
 ### 接続設定
 

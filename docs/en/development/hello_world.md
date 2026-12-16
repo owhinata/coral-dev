@@ -65,13 +65,17 @@ Transfer the built binary to the Coral Dev Board.
 cmake --build build/hello_world --target deploy
 ```
 
+Only the files whose contents (SHA-256) differ from the copy on the board are sent, and nothing when nothing has changed. To send everything again, use `--target deploy-force` (or `--force` when calling [scripts/deploy.sh](https://github.com/owhinata/coral-dev/blob/62a8a2a89d6ca6187b0bd5611b0c1d7a2a26cfc8/scripts/deploy.sh) directly).
+
 ## Run
 
-Execute the application remotely on the board.
+Execute the application remotely on the board. `run` deploys first, so it also builds and transfers what has changed.
 
 ```bash
 cmake --build build/hello_world --target run
 ```
+
+Ctrl-C stops the program on the board as well.
 
 Expected output:
 
