@@ -33,3 +33,11 @@ kernel/boot/boot.scr
 
 # Edge TPU userspace stack sources (fetched, not tracked; built in build/edgetpu)
 edgetpu/src/
+
+# Vim swap, undo and backup files
+[._]*.sw[a-p]
+[._]sw[a-p]
+*.un~
+*~
+.netrwhist
+Session.vim
