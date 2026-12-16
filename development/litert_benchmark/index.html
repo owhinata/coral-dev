@@ -1246,8 +1246,8 @@
 <td><code>benchmark</code> ターゲットで <code>benchmark_model</code> をクロスビルド</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/fcfd2bf99ba25c524cbbf6d5caa677b9708923f9/apps/litert-benchmark/CMakeLists.txt">apps/litert-benchmark/CMakeLists.txt</a></td>
-<td>モデルのダウンロード、デプロイ、ctest</td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/d777934c3157696f1813e0b2e3dcb0d493344109/apps/litert-benchmark/CMakeLists.txt">apps/litert-benchmark/CMakeLists.txt</a></td>
+<td><code>benchmark_model</code> のビルド、モデルのダウンロード、デプロイ、ctest</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/fcfd2bf99ba25c524cbbf6d5caa677b9708923f9/apps/litert-benchmark/src/litert-benchmark.sh">apps/litert-benchmark/src/litert-benchmark.sh</a></td>
@@ -1255,16 +1255,15 @@
 </tr>
 </tbody>
 </table>
-<p><code>benchmark_model</code> は、libedgetpu / PyCoral と同じ LiteRT のビルド（XNNPACK 付き）から作ります。Edge TPU は外部デリゲートとして <code>--external_delegate_path</code> に <code>libedgetpu.so.1</code> を渡して使います。</p>
+<p><code>benchmark_model</code> は、libedgetpu / PyCoral と同じ LiteRT のビルド（XNNPACK 付き）から作ります。<code>apps/litert-benchmark</code> をビルドすると、<code>build/edgetpu</code> の <code>benchmark</code> ターゲットをビルドします（初回は十数分かかります。<code>build/edgetpu</code> が未設定なら、<code>apps/litert-benchmark</code> の設定時に設定します）。Edge TPU は外部デリゲートとして <code>--external_delegate_path</code> に <code>libedgetpu.so.1</code> を渡して使います。</p>
 <h2 id="_2">前提条件<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>build/edgetpu</code> を設定済みであること（<a href="../../technical/litert_pycoral/#build">LiteRT + PyCoral のビルド</a>）</li>
 <li>ボードに <code>libedgetpu1-std</code> または <code>libedgetpu1-max</code> が入っていること（<a href="../../technical/litert_pycoral/">LiteRT + PyCoral</a> 参照）</li>
 <li>CMake 3.16 以上、インターネット接続（初回のモデルダウンロード時のみ）</li>
 </ul>
 <h2 id="_3">ビルドとデプロイ<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpu<span class="w"> </span>--target<span class="w"> </span>benchmark<span class="w">          </span><span class="c1"># build/edgetpu/tools/benchmark_model</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/litert-benchmark<span class="w"> </span>-S<span class="w"> </span>apps/litert-benchmark<span class="w"> </span><span class="c1"># モデルをダウンロード</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/litert-benchmark<span class="w"> </span>-S<span class="w"> </span>apps/litert-benchmark<span class="w"> </span><span class="c1"># モデルをダウンロード</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/litert-benchmark<span class="w">                     </span><span class="c1"># benchmark_model をビルド</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/litert-benchmark<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">     </span><span class="c1"># ボードの ~/work/litert-benchmark/ へ転送</span>
 </code></pre></div>
 <p>モデルは pycoral ベンチマークと同じ 6 種類（CPU 版と Edge TPU 版）です。</p>

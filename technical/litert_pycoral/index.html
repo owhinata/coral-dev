@@ -1393,7 +1393,7 @@
 </tr>
 </tbody>
 </table>
-<p>コンパイラ、flatc、<code>.deb</code> と wheel の作成は、どれもビルド用のコンテナの中で実行します（<code>cmake/docker/</code>）。LiteRT の <code>benchmark_model</code> は <code>--target benchmark</code> で別にビルドします（<a href="../../development/litert_benchmark/">LiteRT ベンチマーク</a>）。</p>
+<p>コンパイラ、flatc、<code>.deb</code> と wheel の作成は、どれもビルド用のコンテナの中で実行します（<code>cmake/docker/</code>）。LiteRT の <code>benchmark_model</code> は既定ではビルドせず、<code>apps/litert-benchmark</code> のビルド時に <code>--target benchmark</code> でビルドします（<a href="../../development/litert_benchmark/">LiteRT ベンチマーク</a>）。</p>
 <p>出力されるファイルは次のとおりです。</p>
 <table>
 <thead>
