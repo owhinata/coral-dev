@@ -1210,7 +1210,7 @@
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span>-DCMAKE_TOOLCHAIN_FILE<span class="o">=</span><span class="k">$(</span><span class="nb">pwd</span><span class="k">)</span>/cmake/toolchain-coral-aarch64.cmake
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/&lt;app&gt;
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># デプロイ &amp; 実行</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># デプロイ &amp; 実行（run は deploy も行う。転送は変わったファイルだけ）</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/&lt;app&gt;<span class="w"> </span>--target<span class="w"> </span>deploy
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/&lt;app&gt;<span class="w"> </span>--target<span class="w"> </span>run
 </code></pre></div>

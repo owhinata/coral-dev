@@ -1528,12 +1528,17 @@
 <tr>
 <td><code>deploy</code></td>
 <td><code>cmake --build build/coremark --target deploy</code></td>
-<td>ビルド + ボードへの転送</td>
+<td>ビルド + ボードへの転送（変わったファイルだけ）</td>
+</tr>
+<tr>
+<td><code>deploy-force</code></td>
+<td><code>cmake --build build/coremark --target deploy-force</code></td>
+<td>ビルド + すべてのファイルを転送</td>
 </tr>
 <tr>
 <td><code>run</code></td>
 <td><code>cmake --build build/coremark --target run</code></td>
-<td>ボード上でリモート実行</td>
+<td><code>deploy</code> のあと、ボード上でリモート実行</td>
 </tr>
 </tbody>
 </table>

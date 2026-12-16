@@ -1278,10 +1278,12 @@
 <p>ビルドしたバイナリを Coral Dev Board に転送します。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/hello_world<span class="w"> </span>--target<span class="w"> </span>deploy
 </code></pre></div>
+<p>転送するのは、ボード上のファイルと内容（SHA-256）が違うものだけです。変更がなければ何も送りません。すべてを送り直すときは <code>--target deploy-force</code> を使います（<a href="https://github.com/owhinata/coral-dev/blob/62a8a2a89d6ca6187b0bd5611b0c1d7a2a26cfc8/scripts/deploy.sh">scripts/deploy.sh</a> を直接使う場合は <code>--force</code>）。</p>
 <h2 id="_4">実行<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
-<p>ボード上でリモート実行します。</p>
+<p>ボード上でリモート実行します。<code>run</code> は先に <code>deploy</code> を行うので、ビルドと転送も済ませてから実行します。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/hello_world<span class="w"> </span>--target<span class="w"> </span>run
 </code></pre></div>
+<p>Ctrl-C を押すと、ボード上のプログラムも止まります。</p>
 <p>期待される出力:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Hello from Coral Dev Board!
 </code></pre></div>

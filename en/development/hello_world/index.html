@@ -1278,10 +1278,12 @@ Use this to verify the cross-compile, deploy, and run workflow.</p>
 <p>Transfer the built binary to the Coral Dev Board.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/hello_world<span class="w"> </span>--target<span class="w"> </span>deploy
 </code></pre></div>
+<p>Only the files whose contents (SHA-256) differ from the copy on the board are sent, and nothing when nothing has changed. To send everything again, use <code>--target deploy-force</code> (or <code>--force</code> when calling <a href="https://github.com/owhinata/coral-dev/blob/62a8a2a89d6ca6187b0bd5611b0c1d7a2a26cfc8/scripts/deploy.sh">scripts/deploy.sh</a> directly).</p>
 <h2 id="run">Run<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
-<p>Execute the application remotely on the board.</p>
+<p>Execute the application remotely on the board. <code>run</code> deploys first, so it also builds and transfers what has changed.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/hello_world<span class="w"> </span>--target<span class="w"> </span>run
 </code></pre></div>
+<p>Ctrl-C stops the program on the board as well.</p>
 <p>Expected output:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Hello from Coral Dev Board!
 </code></pre></div>
