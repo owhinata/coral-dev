@@ -3,7 +3,7 @@
 #   - libedgetpu.so.1 (std = USB throttled, max = direct)
 #   - PyCoral native extension (_pywrap_coral) for CPython 3.13, and its wheels
 #   - LiteRT's C API as libtensorflowlite_c.so.2, for C/C++ apps
-#   - benchmark_model (target benchmark, not built by default)
+#   - benchmark_model (target benchmark, not built by default; apps/litert-benchmark builds it)
 # and the .deb packages, unpacked into a sysroot for linking apps (cmake/coral-edgetpu.cmake).
 #
 #   cmake -G Ninja -B build/edgetpu -S edgetpu \
