@@ -8,22 +8,22 @@ LiteRT 付属のベンチマークツール [`benchmark_model`](https://github.c
 
 | ファイル | 内容 |
 |---|---|
-| [edgetpu/build.sh](https://github.com/owhinata/coral-dev/blob/fcfd2bf99ba25c524cbbf6d5caa677b9708923f9/edgetpu/build.sh#L78) | `benchmark` コマンドで `benchmark_model` をクロスビルド |
+| [edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L314-L322) | `benchmark` ターゲットで `benchmark_model` をクロスビルド |
 | [apps/litert-benchmark/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/fcfd2bf99ba25c524cbbf6d5caa677b9708923f9/apps/litert-benchmark/CMakeLists.txt) | モデルのダウンロード、デプロイ、ctest |
 | [apps/litert-benchmark/src/litert-benchmark.sh](https://github.com/owhinata/coral-dev/blob/fcfd2bf99ba25c524cbbf6d5caa677b9708923f9/apps/litert-benchmark/src/litert-benchmark.sh) | 複数モデルをまとめて測り、表にするスクリプト |
 
-`benchmark_model` は libedgetpu / PyCoral 用とは別のビルドディレクトリ（`edgetpu/out/benchmark`）で、XNNPACK を有効にしてビルドします。Edge TPU は外部デリゲートとして `--external_delegate_path` に `libedgetpu.so.1` を渡して使います。
+`benchmark_model` は、libedgetpu / PyCoral と同じ LiteRT のビルド（XNNPACK 付き）から作ります。Edge TPU は外部デリゲートとして `--external_delegate_path` に `libedgetpu.so.1` を渡して使います。
 
 ## 前提条件
 
-- `edgetpu/build.sh image` と `edgetpu/build.sh fetch` が済んでいること（`edgetpu/build.sh all` を実行済みなら不要）
+- `build/edgetpu` を設定済みであること（[LiteRT + PyCoral のビルド](../technical/litert_pycoral.md#build)）
 - ボードに `libedgetpu1-std` または `libedgetpu1-max` が入っていること（[LiteRT + PyCoral](../technical/litert_pycoral.md) 参照）
 - CMake 3.16 以上、インターネット接続（初回のモデルダウンロード時のみ）
 
 ## ビルドとデプロイ
 
 ```bash
-edgetpu/build.sh benchmark                               # edgetpu/out/tools/benchmark_model
+cmake --build build/edgetpu --target benchmark          # build/edgetpu/tools/benchmark_model
 cmake -B build/litert-benchmark -S apps/litert-benchmark # モデルをダウンロード
 cmake --build build/litert-benchmark --target deploy     # ボードの ~/work/litert-benchmark/ へ転送
 ```

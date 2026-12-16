@@ -54,7 +54,7 @@ python -c 'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'
 - A serial console, a separate expendable SD card of at least 8 GB, and the original `/home` SD card.
 - The original Mendel environment with the `mendel` SSH key, Wi-Fi configuration, `mdt-services`, and `usb-gadget`. The rootfs preparation script copies these files; it cannot prepare a fresh rootfs from Debian alone.
 - The patched [mainline kernel](linux_mainline_port.md), version 7.3.0-imx-coral+, running on the board, with its Image and DTB in `kernel/out/`. The Wi-Fi board data and DTB are specific to the board.
-- The `.deb` packages and PyCoral wheel in `edgetpu/out/dist/`, created with `edgetpu/build.sh all` ([steps](litert_pycoral.md#build)).
+- The `.deb` packages and PyCoral wheel in `build/edgetpu/dist/`, created by building `edgetpu/` ([steps](litert_pycoral.md#build)).
 - Docker, `sgdisk`, `partprobe`, `mkimage` (u-boot-tools), `e2fsprogs`, `python3`, SSH, `gzip`, and enough backup space on the PC. The board needs network access.
 - Run host commands from the repository root. Set `export CORAL_IP=<board-ip>` if automatic detection fails.
 
@@ -71,8 +71,8 @@ docker rm coral-debian13-base
 CORAL_DEPLOY_DIR=/home/mendel/debian13-build scripts/deploy.sh \
   build/debian13-arm64-base.tar:base.tar \
   kernel/debian13/prepare-rootfs.sh:prepare-rootfs.sh
-for f in edgetpu/out/dist/libedgetpu1-std_*_arm64.deb edgetpu/out/dist/libedgetpu-dev_*_arm64.deb \
-         edgetpu/out/dist/pycoral-*.std-cp313-cp313-linux_aarch64.whl; do
+for f in build/edgetpu/dist/libedgetpu1-std_*_arm64.deb build/edgetpu/dist/libedgetpu-dev_*_arm64.deb \
+         build/edgetpu/dist/pycoral-*.std-cp313-cp313-linux_aarch64.whl; do
   CORAL_DEPLOY_DIR=/home/mendel/debian13-build/edgetpu-dist scripts/deploy.sh "$f:$(basename "$f")"
 done
 ```

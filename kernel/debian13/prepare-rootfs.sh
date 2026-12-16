@@ -4,7 +4,7 @@ set -euo pipefail
 [[ $# -ge 3 && $# -le 5 && $(id -u) == 0 ]] || { echo 'Usage: sudo prepare-rootfs.sh DEBIAN_BASE_TAR NEW_ROOTFS_DIR EDGETPU_DIST_DIR [std | max --accept-max-warning]' >&2; exit 2; }
 base=$(realpath "$1")
 root=$2
-# Output of edgetpu/build.sh (edgetpu/out/dist): libedgetpu .debs + PyCoral wheel.
+# Output of the edgetpu project (build/edgetpu/dist): libedgetpu .debs + PyCoral wheel.
 dist=$(realpath "$3")
 # libedgetpu variant: std throttles a USB Accelerator, max runs it at full clock.
 variant=${4:-std}

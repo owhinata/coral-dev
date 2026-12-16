@@ -23,7 +23,7 @@ The thick blue arrows are the path of an inference request, and the dashed ones 
 
 | Layer | Version | Source and build |
 |---|---|---|
-| Apps, Python | PyCoral 2.0.3 (feranick's, patched), ai-edge-litert 2.4.1 | `edgetpu/build.sh` builds the wheel and `install-board.sh` installs it into `~/.litert` on the board |
+| Apps, Python | PyCoral 2.0.3 (feranick's, patched), ai-edge-litert 2.4.1 | `edgetpu/` (CMake) builds the wheel and `install-board.sh` installs it into `~/.litert` on the board |
 | LiteRT | `tflite/` of LiteRT 2.4.2 | ai-edge-litert from PyPI. The C++ part of PyCoral is built against the source of the same version |
 | libedgetpu | feranick's [c38ac3f](https://github.com/feranick/libedgetpu/tree/c38ac3f6d67dcb726e5a9339ac54527868c38598) (16.0) | Two copies: the `.deb` (`/usr/lib/aarch64-linux-gnu/libedgetpu.so.1`) and the one bundled in the wheel. PyCoral uses the bundled one |
 | gasket / apex | google/gasket-driver [5815ee3](https://github.com/google/gasket-driver/tree/5815ee3908a46a415aac616ac7b9aedcb98a504c/src) + a patch for Linux 7.3 | Built as external modules with `kernel/build.sh gasket` ([patch](https://github.com/owhinata/coral-dev/blob/b9feab9f1442a48e22703443e4c28d774986aa67/kernel/patches/gasket-driver-linux-7.3.patch)) |

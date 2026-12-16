@@ -29,21 +29,22 @@ The latest `ai-edge-litert` on PyPI is 2.4.1. LiteRT v2.4.1 and v2.4.2 differ on
 
 ## Build
 
-Run from the repository root. Artifacts are written to `edgetpu/out/dist/`.
+[edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt) is built with the same toolchain as the apps (see [Cross-Compiler](../setup/getting_started.md#cross-compiler)). Run from the repository root. Artifacts are written to `build/edgetpu/dist/`.
 
 ```bash
-edgetpu/build.sh all
+cmake -G Ninja -B build/edgetpu -S edgetpu -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
+cmake --build build/edgetpu
 ```
 
-`all` runs these five stages in order. Each can also be run on its own.
+Configuring and building do the following:
 
-| Command | Action |
+| Stage | Action |
 |---|---|
-| `edgetpu/build.sh image` | Build the `coral-edgetpu-builder` Docker image (Debian trixie with the arm64 cross compiler) |
-| `edgetpu/build.sh fetch` | Fetch the pinned sources into `edgetpu/src/` and apply the patches |
-| `edgetpu/build.sh build` | Build the host flatc, `libedgetpu.so.1` (std / max), and `_pywrap_coral` |
-| `edgetpu/build.sh litert` | Build LiteRT's C API as the shared library `libtensorflowlite_c.so.2` (with XNNPACK) |
-| `edgetpu/build.sh package` | Create the `.deb` packages and the PyCoral wheel. Unpack the `.deb` packages for the board into `edgetpu/out/sysroot/`, for linking C/C++ apps |
+| Configure | Create the `coral-edgetpu-builder` Docker image (Debian trixie with the arm64 cross compiler) if it is missing. Fetch the sources at the commits pinned in `versions.env` into `edgetpu/src/` and apply the patches (fetched again only when a pinned commit or a patch changes). Build the flatc used during the build |
+| Build | Build LiteRT (with XNNPACK) once, and with it `libedgetpu.so.1` (std / max), `_pywrap_coral`, and LiteRT's C API as the shared library `libtensorflowlite_c.so.2` |
+| Build (`packages`) | Create the `.deb` packages and the PyCoral wheels. Unpack the `.deb` packages for the board into `build/edgetpu/sysroot/`, for linking C/C++ apps |
+
+The compilers, flatc, and the packaging all run in the builder container (`cmake/docker/`). LiteRT's `benchmark_model` is built separately with `--target benchmark` (see [LiteRT Benchmark](../development/litert_benchmark.md)).
 
 The output files are:
 
@@ -172,13 +173,13 @@ The same `classify_image.py` in the Python 3.7 environment, before it was replac
 
 ### Include path mapping
 
-The LiteRT sources include `tflite/...`, while libedgetpu, libcoral, and pycoral still include the TensorFlow-era `tensorflow/lite/...`. A [symlink](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt#L37-L39) `tensorflow/lite -> LiteRT/tflite` in the build directory lets them build without changes to the C++ sources.
+The LiteRT sources include `tflite/...`, while libedgetpu, libcoral, and pycoral still include the TensorFlow-era `tensorflow/lite/...`. A [symlink](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L103-L105) `tensorflow/lite -> LiteRT/tflite` in the build directory lets them build without changes to the C++ sources.
 
 ### Why PyCoral and LiteRT versions must match
 
-The PyCoral native extension [`_pywrap_coral`](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt#L169-L203) receives the `tflite::Interpreter` pointer created by `ai-edge-litert` (`interpreter._native_handle()`) and operates on it with its own statically linked copy of LiteRT. The `ai-edge-litert` wheel does not export the TFLite C++ symbols, so dynamic linking is not possible. The class layouts must agree, so the extension is built from the same LiteRT version as the wheel. When updating `ai-edge-litert`, update LiteRT in `versions.env` and rebuild.
+The PyCoral native extension [`_pywrap_coral`](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L236-L273) receives the `tflite::Interpreter` pointer created by `ai-edge-litert` (`interpreter._native_handle()`) and operates on it with its own statically linked copy of LiteRT. The `ai-edge-litert` wheel does not export the TFLite C++ symbols, so dynamic linking is not possible. The class layouts must agree, so the extension is built from the same LiteRT version as the wheel. When updating `ai-edge-litert`, update LiteRT in `versions.env` and rebuild.
 
-A Python extension links with unresolved symbols allowed, so the build [checks for unresolved symbols](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/build.sh#L66-L73) afterwards.
+A Python extension links with unresolved symbols allowed, so the build [checks for unresolved symbols](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L275-L280) afterwards.
 
 ### Bundled libedgetpu
 

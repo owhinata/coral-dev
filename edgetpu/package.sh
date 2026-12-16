@@ -1,19 +1,22 @@
 #!/usr/bin/env bash
-# package.sh — Package the cross-built binaries (run inside the container via
-# `edgetpu/build.sh package`).
+# package.sh <build dir> — Package the cross-built binaries. Run in the builder container by
+# the package target of edgetpu/CMakeLists.txt.
 #
-# Produces in edgetpu/out/dist:
+# Produces in <build dir>/dist:
 #   libedgetpu1-std / libedgetpu1-max / libedgetpu-dev .deb (arm64)
 #   libtensorflowlite-c2 / libtensorflowlite-c-dev .deb (arm64): LiteRT's C API
 #   pycoral wheels for cp313 / linux_aarch64, one per libedgetpu variant: each
 #   bundles its libedgetpu.so.1 and carries the variant in its version
 #   (...+litert<ver>.std / ...+litert<ver>.max)
+# and in <build dir>/sysroot the board's packages unpacked, for linking apps.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# docker exec runs as a user without a home directory; dpkg-buildpackage wants one.
+[ -w "${HOME:-/}" ] || export HOME=/tmp
 source "$SCRIPT_DIR/versions.env"
-BUILD="$SCRIPT_DIR/out/build"
-DIST="$SCRIPT_DIR/out/dist"
+BUILD="$(cd "$1" && pwd)"
+DIST="$BUILD/dist"
 STRIP=aarch64-linux-gnu-strip
 rm -rf "$DIST" && mkdir -p "$DIST"
 
@@ -28,15 +31,15 @@ done
 mv "$SCRIPT_DIR"/src/libedgetpu*.deb "$DIST/"
 rm -f "$SCRIPT_DIR"/src/libedgetpu_*.buildinfo "$SCRIPT_DIR"/src/libedgetpu_*.changes
 
-# --- LiteRT C API (build.sh litert) ----------------------------------------------
+# --- LiteRT C API (target tensorflowlite_c) ----------------------------------------------
 # For C/C++ apps: libtensorflowlite_c.so.2 and the headers of the C API and the
 # XNNPACK delegate, which include each other as "tflite/...". edgetpu_c.h includes
 # "tensorflow/lite/c/common.h", so tensorflow/lite points to tflite.
-LITERT_C="$SCRIPT_DIR/out/litert-c"
+LITERT_C="$BUILD/litert-c"
 LITERT_SRC="$SCRIPT_DIR/src/LiteRT"
 LIBDIR=usr/lib/aarch64-linux-gnu
 deb_version="$LITERT_VERSION-1"
-pkg_stage="$SCRIPT_DIR/out/deb-stage"
+pkg_stage="$BUILD/deb-stage"
 
 make_deb() {  # <package> <depends> <description>; contents in $pkg_stage/<package>
     local dir="$pkg_stage/$1"
@@ -83,7 +86,7 @@ make_deb libtensorflowlite-c-dev "libtensorflowlite-c2 (= $deb_version)" "LiteRT
 
 # --- Sysroot for cross-building apps (cmake/coral-edgetpu.cmake) -------------------
 # The packages of the board, unpacked: apps link against exactly what gets installed.
-sysroot="$SCRIPT_DIR/out/sysroot"
+sysroot="$BUILD/sysroot"
 rm -rf "$sysroot" && mkdir -p "$sysroot"
 for deb in "$DIST"/libedgetpu1-std_*.deb "$DIST"/libedgetpu-dev_*.deb \
            "$DIST"/libtensorflowlite-c2_*.deb "$DIST"/libtensorflowlite-c-dev_*.deb; do
@@ -95,7 +98,7 @@ sha256sum "$SCRIPT_DIR/versions.env" | cut -d' ' -f1 | tr -d '\n' > "$sysroot/.v
 # --- PyCoral wheel -----------------------------------------------------------
 # _pywrap_coral only needs the libedgetpu.so.1 soname, which both variants
 # share, so the same extension goes into both wheels.
-stage="$SCRIPT_DIR/out/wheel-stage"
+stage="$BUILD/wheel-stage"
 for pair in std:throttled max:direct; do
     variant=${pair%%:*}
     rm -rf "$stage" && mkdir -p "$stage"

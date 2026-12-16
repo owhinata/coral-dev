@@ -7,7 +7,7 @@
 #    is removed first: the two packages conflict.
 # 2. Creates the venv ~/.litert (system Python 3.13) and installs
 #    ai-edge-litert plus the PyCoral wheel of the same variant built by
-#    edgetpu/build.sh.
+#    the edgetpu project (cmake --build build/edgetpu).
 #
 # Usage: edgetpu/install-board.sh [--venv-only] [--variant std|max]
 #                                 [--accept-max-warning]
@@ -25,11 +25,12 @@
 # Environment variables:
 #   CORAL_IP             IP address (optional, auto-detected via mdt if empty)
 #   CORAL_SUDO_PASSWORD  Board sudo password (optional, prompted if empty)
+#   EDGETPU_BUILD_DIR    Build directory of the edgetpu project (default: build/edgetpu)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
-DIST="$SCRIPT_DIR/out/dist"
+DIST="${EDGETPU_BUILD_DIR:-$REPO/build/edgetpu}/dist"
 VENV='$HOME/.litert'
 REMOTE_DIR=/home/mendel/work/edgetpu-dist
 

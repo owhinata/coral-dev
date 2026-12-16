@@ -5,7 +5,7 @@ PyCoral を使うためのビルド一式です。PC 上の Docker でクロス�
 
 | 部品 | 元 | 内容 |
 |---|---|---|
-| LiteRT | `google-ai-edge/LiteRT` v2.4.2 | `tflite/` を静的ライブラリとしてビルド |
+| LiteRT | `google-ai-edge/LiteRT` v2.4.2 | `tflite/` を XNNPACK 付きの静的ライブラリとしてビルド。C API は共有ライブラリ `libtensorflowlite_c.so.2` にも |
 | libedgetpu | `feranick/libedgetpu` | LiteRT の `tflite/` に対してビルド（std / max） |
 | PyCoral | `feranick/pycoral` + `feranick/libcoral` | cp313 用ネイティブ拡張 + wheel |
 
@@ -14,13 +14,16 @@ PyCoral を使うためのビルド一式です。PC 上の Docker でクロス�
 ## 使い方
 
 ```bash
-edgetpu/build.sh all        # image + fetch + build + package
+cmake -G Ninja -B build/edgetpu -S edgetpu -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
+cmake --build build/edgetpu                     # .deb と wheel を build/edgetpu/dist/ に
+cmake --build build/edgetpu --target benchmark  # LiteRT の benchmark_model を build/edgetpu/tools/ に
 edgetpu/install-board.sh    # .deb をシステムに、PyCoral を ~/.litert にインストール
 edgetpu/install-board.sh --variant max --accept-max-warning   # max 版に切り替え（std に戻すときは引数なし）
-edgetpu/build.sh benchmark  # LiteRT の benchmark_model を out/tools/ に出力（all には含まれない）
 ```
 
-成果物は `edgetpu/out/dist/` に出力されます。`benchmark_model` の使い方は
+ソースは設定時に `versions.env` のコミットで `edgetpu/src/` に取得し、`patches/` を当てます。
+コンパイラや flatc、パッケージ作成はビルド用のコンテナで実行します（`cmake/docker/`）。
+成果物は `build/edgetpu/dist/` に出力されます。`benchmark_model` の使い方は
 `docs/ja/development/litert_benchmark.md` を参照してください。
 
 - `pycoral-2.0.3+litert2.4.2.std-cp313-cp313-linux_aarch64.whl` — `libedgetpu.so.1` (std) を同梱

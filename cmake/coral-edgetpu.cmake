@@ -8,9 +8,9 @@
 #
 # Both are shared libraries installed on the board by edgetpu/install-board.sh
 # (libedgetpu1-std, libtensorflowlite-c2). The app links against the same packages, unpacked
-# into edgetpu/out/sysroot by edgetpu/build.sh. If that is missing or was built from other
-# versions (edgetpu/versions.env), it is built here at configure time: ten minutes or more the
-# first time. Needs cmake/toolchain-coral-aarch64.cmake.
+# into build/edgetpu/sysroot by the edgetpu project (edgetpu/CMakeLists.txt). That project is
+# configured and built here at configure time: the first time takes ten minutes or more, later
+# it only checks that the sysroot is up to date. Needs cmake/toolchain-coral-aarch64.cmake.
 
 if(TARGET coral::edgetpu)
     return()
@@ -20,27 +20,28 @@ if(NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
                         "-DCMAKE_TOOLCHAIN_FILE=<repo>/cmake/toolchain-coral-aarch64.cmake")
 endif()
 
-get_filename_component(_coral_edgetpu_dir "${CMAKE_CURRENT_LIST_DIR}/../edgetpu" ABSOLUTE)
-set(CORAL_SYSROOT "${_coral_edgetpu_dir}/out/sysroot")
+get_filename_component(_coral_repo "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+set(CORAL_EDGETPU_BUILD_DIR "${_coral_repo}/build/edgetpu")
+set(CORAL_SYSROOT "${CORAL_EDGETPU_BUILD_DIR}/sysroot")
 set(_coral_libdir "${CORAL_SYSROOT}/usr/lib/aarch64-linux-gnu")
-set(_coral_stamp "${CORAL_SYSROOT}/.versions")
-file(SHA256 "${_coral_edgetpu_dir}/versions.env" _coral_versions)
-set(_coral_built "")
-if(EXISTS "${_coral_stamp}")
-    file(READ "${_coral_stamp}" _coral_built)
-endif()
 
-if(NOT _coral_built STREQUAL _coral_versions
-   OR NOT EXISTS "${_coral_libdir}/libedgetpu.so.1"
-   OR NOT EXISTS "${_coral_libdir}/libtensorflowlite_c.so.2")
-    message(STATUS "Building libedgetpu and LiteRT into ${CORAL_SYSROOT} (first time: ten minutes or more)")
-    foreach(_step fetch build litert package)
-        message(STATUS "edgetpu/build.sh ${_step}")
-        execute_process(COMMAND "${_coral_edgetpu_dir}/build.sh" ${_step} RESULT_VARIABLE _rc)
+if(NOT CMAKE_IN_TRY_COMPILE)
+    if(NOT EXISTS "${CORAL_EDGETPU_BUILD_DIR}/CMakeCache.txt")
+        message(STATUS "Configuring edgetpu in ${CORAL_EDGETPU_BUILD_DIR}")
+        execute_process(
+            COMMAND "${CMAKE_COMMAND}" -G Ninja -S "${_coral_repo}/edgetpu" -B "${CORAL_EDGETPU_BUILD_DIR}"
+                    "-DCMAKE_TOOLCHAIN_FILE=${_coral_repo}/cmake/toolchain-coral-aarch64.cmake"
+            RESULT_VARIABLE _rc)
         if(_rc)
-            message(FATAL_ERROR "edgetpu/build.sh ${_step} failed")
+            message(FATAL_ERROR "Configuring edgetpu failed")
         endif()
-    endforeach()
+    endif()
+    message(STATUS "Building edgetpu (libedgetpu, LiteRT, sysroot) if out of date")
+    execute_process(COMMAND "${CMAKE_COMMAND}" --build "${CORAL_EDGETPU_BUILD_DIR}"
+                    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _out)
+    if(_rc)
+        message(FATAL_ERROR "Building edgetpu failed:\n${_out}")
+    endif()
 endif()
 
 add_library(coral::litert SHARED IMPORTED)
