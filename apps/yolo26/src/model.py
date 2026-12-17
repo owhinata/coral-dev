@@ -12,9 +12,9 @@ therefore cut at both:
 box*/cls* are the outputs of the one-to-one (NMS-free) head for the strides 8, 16 and 32.
 
 With quantization off the three segments compute exactly what the original model computes. With
-it on, the forward pass applies what the TFLite converter does with per-tensor weights: symmetric
-int8 weights per conv, one 8-bit min/max range per activation tensor, 1/256 steps after a sigmoid.
-qat.py trains through that; convert.py exports the segments.
+it on, the forward pass applies what the TFLite converter does: symmetric int8 weights with one
+scale per output channel, one 8-bit min/max range per activation tensor, 1/256 steps after a
+sigmoid. qat.py trains through that; convert.py exports the segments.
 """
 import os
 
@@ -98,7 +98,7 @@ class QC(nn.Module):
         c = self.conv
         w = c.weight
         if self.enabled:
-            s = (w.detach().abs().amax() / 127).clamp_min(1e-12)
+            s = (w.detach().abs().amax(dim=(1, 2, 3), keepdim=True) / 127).clamp_min(1e-12)
             w = ste(w, torch.clamp(torch.round(w / s), -127, 127) * s)
         y = self.pre(F.conv2d(x, w, c.bias, c.stride, c.padding, c.dilation, c.groups))
         if not self.act:
