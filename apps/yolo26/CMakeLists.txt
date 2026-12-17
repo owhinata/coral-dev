@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.19)
 project(yolo26 NONE)
 
 # YOLO26n for the Edge TPU: splits the Ultralytics model into three conv-only int8 TFLite models
@@ -28,11 +28,9 @@ set(WEIGHTS ${WORK}/yolo26n.pt)
 set(QAT_WEIGHTS "" CACHE FILEPATH "Checkpoint from src/qat.py (optional)")
 set(NAME_QAT ${NAME}_qat)
 
-# The Edge TPU compiler is no longer distributed through apt (the Coral repository is gone).
-# The archived google-coral/edgetpu repository still carries version 14.1.
-set(EDGETPU_REPO https://github.com/google-coral/edgetpu.git)
-set(EDGETPU_COMMIT 5020de9386ff370dcc1f63291a2d0f98eeb98adb)
-set(COMPILER ${WORK}/edgetpu/compiler/x86_64/edgetpu_compiler)
+# Edge TPU Compiler 16.0, downloaded into the build directory
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/edgetpu-compiler.cmake)
+set(COMPILER ${EDGETPU_COMPILER})
 
 set(COCO_URL https://huggingface.co/datasets/detection-datasets/coco/resolve/main/data)
 set(COCO_VAL val-00000-of-00002-c4f2e391ee4aba11.parquet val-00001-of-00002-7af5414a3b178949.parquet)
@@ -84,12 +82,6 @@ add_custom_command(OUTPUT ${DATA}/annotations/instances_val2017.json
     COMMENT "Downloading the COCO annotations")
 
 # --- Convert and compile for the Edge TPU ---
-add_custom_command(OUTPUT ${COMPILER}
-    COMMAND ${CMAKE_COMMAND} -E rm -rf ${WORK}/edgetpu
-    COMMAND git clone --quiet --filter=blob:none --sparse ${EDGETPU_REPO} ${WORK}/edgetpu
-    COMMAND git -C ${WORK}/edgetpu sparse-checkout set compiler
-    COMMAND git -C ${WORK}/edgetpu checkout --quiet ${EDGETPU_COMMIT}
-    COMMENT "Fetching the Edge TPU compiler")
 
 set(CONVERT_SOURCES ${SRC}/convert.py ${SRC}/model.py ${SRC}/onnx_tf.py)
 set(MODEL_FILES "")

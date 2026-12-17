@@ -34,6 +34,10 @@ kernel/boot/boot.scr
 # Edge TPU userspace stack sources (fetched, not tracked; built in build/edgetpu)
 edgetpu/src/
 
+# Edge TPU Compiler 16.0 (downloaded by cmake/edgetpu-compiler.cmake)
+edgetpu/compiler/
+edgetpu/compiler.*
+
 # Vim swap, undo and backup files
 [._]*.sw[a-p]
 [._]sw[a-p]

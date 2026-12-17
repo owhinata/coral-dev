@@ -14,7 +14,7 @@ under the same license.
 | `imagenet_labels_1000.txt` | the 1000 ImageNet class names (no `background` entry) |
 
 Input: 224x224 RGB, uint8, raw pixel values. Output: 1000 classes, uint8.
-Compiled with Edge TPU Compiler 14.1; all operations run on the Edge TPU.
+Compiled with Edge TPU Compiler 16.0; all operations run on the Edge TPU.
 
 `cmake --build build/mobilenetv4 --target deploy-prebuilt` copies them to the board without
 running the conversion. Accuracy and speed are in `docs/en/development/mobilenetv4.md`.

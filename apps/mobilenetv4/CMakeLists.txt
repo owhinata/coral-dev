@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.19)
 project(mobilenetv4 NONE)
 
 # MobileNetV4 Conv-S for the Edge TPU: converts timm's pretrained model to an int8 TFLite
@@ -24,11 +24,9 @@ set(EQ_ALPHA 0.5 CACHE STRING "Channel equalisation strength (0 disables it)")
 set(QAT_WEIGHTS "" CACHE FILEPATH "Checkpoint from src/qat.py (optional)")
 set(NAME_QAT mobilenetv4_conv_small_qat_quant)
 
-# The Edge TPU compiler is no longer distributed through apt (the Coral repository is gone).
-# The archived google-coral/edgetpu repository still carries version 14.1.
-set(EDGETPU_REPO https://github.com/google-coral/edgetpu.git)
-set(EDGETPU_COMMIT 5020de9386ff370dcc1f63291a2d0f98eeb98adb)
-set(COMPILER ${WORK}/edgetpu/compiler/x86_64/edgetpu_compiler)
+# Edge TPU Compiler 16.0, downloaded into the build directory
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/edgetpu-compiler.cmake)
+set(COMPILER ${EDGETPU_COMPILER})
 
 set(IMAGENETV2_URL
     https://huggingface.co/datasets/vaishaal/ImageNetV2/resolve/main/imagenetv2-matched-frequency.tar.gz)
@@ -74,12 +72,6 @@ add_custom_command(OUTPUT ${WORK}/${NAME}.tflite
     COMMENT "Converting MobileNetV4 Conv-S to int8 TFLite")
 
 # --- Compile for the Edge TPU ---
-add_custom_command(OUTPUT ${COMPILER}
-    COMMAND ${CMAKE_COMMAND} -E rm -rf ${WORK}/edgetpu
-    COMMAND git clone --quiet --filter=blob:none --sparse ${EDGETPU_REPO} ${WORK}/edgetpu
-    COMMAND git -C ${WORK}/edgetpu sparse-checkout set compiler
-    COMMAND git -C ${WORK}/edgetpu checkout --quiet ${EDGETPU_COMMIT}
-    COMMENT "Fetching the Edge TPU compiler")
 add_custom_command(OUTPUT ${WORK}/${NAME}_edgetpu.tflite
     COMMAND ${COMPILER} -s -o ${WORK} ${WORK}/${NAME}.tflite
     DEPENDS ${COMPILER} ${WORK}/${NAME}.tflite
