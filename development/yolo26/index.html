@@ -1125,6 +1125,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="edgetpuvision で使う">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#counter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        物体を数える
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1458,6 +1475,10 @@
 <td><a href="../edgetpuvision/">edgetpuvision</a> でカメラの映像を検出するアプリ</td>
 </tr>
 <tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/edgetpuvision_counter.py">src/edgetpuvision_counter.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py">tracker.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py">counter.py</a></td>
+<td>線を横切った物体を数えるアプリ（<a href="#counter">物体を数える</a>）</td>
+</tr>
+<tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/board_eval.py">src/board_eval.py</a></td>
 <td>ボード上で評価用の画像をまとめて検出</td>
 </tr>
@@ -1753,6 +1774,63 @@
 </tbody>
 </table>
 <p>1 枚の処理は約 20 ms で、カメラの 30 fps に間に合います。HDMI への表示（<code>--displaymode fullscreen</code>）は、HDMI を外した状態だったため未確認です。</p>
+<h3 id="counter">物体を数える<a class="headerlink" href="#counter" title="Permanent link">&para;</a></h3>
+<p><a href="https://docs.ultralytics.com/guides/object-counting/">Ultralytics の ObjectCounter</a> と同じように、カメラの映像の中で線を横切った物体を数えます。検出した物体を追跡し、同じ物体には同じ番号を振り続けます。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">             </span><span class="c1"># 先に edgetpuvision をボードへ</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-counter<span class="w">               </span><span class="c1"># HDMI に全画面表示（Ctrl-C で停止）</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-counter-server<span class="w">        </span><span class="c1"># ブラウザに配信: http://&lt;ボードの IP&gt;:4664/（Ctrl-C で停止）</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-R<span class="w"> </span>counter<span class="w">                           </span><span class="c1"># テスト用の動画で、数えられることを確認</span>
+</code></pre></div>
+<p>画面には、数える線（黄色）、追跡中の物体の枠と番号、最近の軌跡、IN と OUT の数（クラスごとにも）が出ます。線や数えるクラスを変えるときは、起動スクリプトを直接呼びます。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>scripts/run.sh<span class="w"> </span><span class="s1">'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/edgetpuvision_counter.py main_server \</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="s1">    --model ~/work/yolo26/yolo26n_320_qat --line 0,0.5,1,0.5 --filter person,car --print'</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>引数</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--line X1,Y1,X2,Y2</code></td>
+<td>数える線。カメラの映像の幅と高さに対する割合（既定: 中央の縦線 <code>0.5,0,0.5,1</code>。上の例は中央の横線）</td>
+</tr>
+<tr>
+<td><code>--filter</code></td>
+<td>数えるクラス（カンマ区切り、既定: すべて）</td>
+</tr>
+<tr>
+<td><code>--threshold</code></td>
+<td>追跡を始められる検出の信頼度（既定 0.25）</td>
+</tr>
+<tr>
+<td><code>--print</code></td>
+<td>数えるたびに 1 行出力する</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>追跡</strong>（<a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py#L88">tracker.py</a>）: ByteTrack と同じ考え方の追跡を NumPy だけで書いたものです。物体ごとにカルマンフィルタ（等速度）で次の位置を予測し、枠の重なり（IoU）で検出と対応付けます。まず信頼度 0.25 以上の検出、次に 0.1〜0.25 の弱い検出の順に対応付けるので、一部が隠れて信頼度が下がった物体も追跡が途切れにくくなります。新しい追跡は、次のフレームでも対応が取れたときに番号を振ります。30 フレーム見失うと捨てます。</li>
+<li><strong>数え方</strong>（<a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py#L21">counter.py</a>）: 前のフレームから今のフレームへの物体の中心の移動が線と交われば、その物体を 1 回だけ数えます。横長の線を下向きに、縦長の線を右向きに横切れば IN、逆なら OUT です。Ultralytics の ObjectCounter（線の場合）と同じ規則です。</li>
+<li><strong>テスト</strong>: Ultralytics が Solutions のテストに使っている 2 秒の動画（人が歩く様子、640x360）を、設定時にダウンロードしてボードに送ります（<a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/CMakeLists.txt#L48-L55">CMakeLists.txt</a>）。この動画では人が上下に歩くので、線を中央の横線（<code>--line 0,0.5,1,0.5</code>）にし、<code>--source</code> に指定して表示なしで動かし、人を数えたことを確認します（学習なしのモデルで IN 2、OUT 2）。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>実行方法</th>
+<th>実測（1280x960、カメラ）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>run-counter-server</code></td>
+<td>配信 29.9 fps、CPU 約 260 %（検出だけの <code>run-edgetpuvision-server</code> は約 250 %）</td>
+</tr>
+</tbody>
+</table>
+<p>追跡と数える処理で増える CPU は 10 ポイントほどです。</p>
 <h2 id="_10">制限<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <ul>
 <li>動作を確認した入力サイズは 320×320 だけです。</li>
