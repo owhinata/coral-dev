@@ -2,7 +2,7 @@
 
 edgetpuvision (apps/edgetpuvision) hands every frame to a render generator as an
 RGB image of the model's input size (letterboxed by glbox on the GPU) and draws
-the SVG it gets back. This generator runs the three-segment YOLO26n (yolo26.py,
+the SVG it gets back. This generator runs YOLO26n (yolo26.py,
 deployed next to this file) on that image and reuses edgetpuvision's detection
 overlay.
 

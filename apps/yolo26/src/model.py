@@ -1,20 +1,23 @@
-"""YOLO26n rebuilt as three conv-only segments, with optional simulated int8 quantization.
+"""YOLO26n rebuilt from conv-only segments around its two attentions, with optional simulated int8.
 
-The Edge TPU cannot run the two attention blocks of YOLO26n (layers 10 and 22). The model is
-therefore cut at both:
+The convs are written so that they translate to convs only (onnx_tf.py), and the model is cut
+around the two attention blocks (layers 10 and 22):
 
     A: image                  -> f4, f6, a10, b10, qkv10, pev10
-       s10 = attention(qkv10, pev10)                        (CPU)
+       s10 = attention(qkv10, pev10)
     B: f4, f6, a10, b10, s10  -> box8, cls8, box16, cls16, cc22, bn22, qkv22, pev22
-       s22 = attention(qkv22, pev22)                        (CPU)
+       s22 = attention(qkv22, pev22)
     C: cc22, bn22, s22        -> box32, cls32
 
 box*/cls* are the outputs of the one-to-one (NMS-free) head for the strides 8, 16 and 32.
+convert.py joins the segments and the attentions (written in TensorFlow) into one model that runs
+entirely on the Edge TPU; for that, A and B give q, k and v from convs of their own (tpu_parts).
 
-With quantization off the three segments compute exactly what the original model computes. With
-it on, the forward pass applies what the TFLite converter does with per-tensor weights: symmetric
-int8 weights per conv, one 8-bit min/max range per activation tensor, 1/256 steps after a sigmoid.
-qat.py trains through that; convert.py exports the segments.
+With quantization off the segments and the attentions compute exactly what the original model
+computes. With it on, the forward pass applies what the TFLite converter does with per-tensor
+weights to the convs: symmetric int8 weights per conv, one 8-bit min/max range per activation
+tensor, 1/256 steps after a sigmoid. qat.py trains through that (the attentions stay float there,
+while the Edge TPU model computes them in int8 too); convert.py exports the model.
 """
 import os
 
@@ -173,8 +176,8 @@ class QSplit(nn.Module):
         with torch.no_grad():
             self.tensors(torch.zeros(1, 3, 64, 64))      # creates the quantizers in self.aq
 
-    A = property(lambda self: Seg(self, 'fa'))
-    B = property(lambda self: Seg(self, 'fb'))
+    A = property(lambda self: Seg(self, 'fa_tpu'))      # the segments of the Edge TPU model
+    B = property(lambda self: Seg(self, 'fb_tpu'))
     C = property(lambda self: Seg(self, 'fc'))
 
     # --- building blocks ---
@@ -220,7 +223,7 @@ class QSplit(nn.Module):
         return ste(g, torch.clamp(torch.round(g * 256), 0, 255) / 256) if self.aq['sppf_cat'].enabled else g
 
     def mix(self, i, qkv, pev):
-        """The attention itself (convert_attention.py builds it as a TFLite model for the CPU)."""
+        """The attention itself (convert.py writes the same in TensorFlow)."""
         nh, kd, hd, scale = self.at[i]
         B, _, H, W = qkv.shape
         q, k, v = qkv.view(B, nh, 2 * kd + hd, H * W).split([kd, kd, hd], dim=2)
@@ -264,6 +267,37 @@ class QSplit(nn.Module):
         p = self.psa(L[22].m[0][1], bn, s22, 'psa22')
         x = L[22].cv2(self.q('l22.cat', torch.cat((cc, p), 1)))
         return self.box[2](x), self.score(self.cls[2](x))
+
+    # --- the segments for the Edge TPU model (convert.py) ---
+    def tpu_parts(self):
+        """q, k and v of both attentions as convs of their own, cut from the (possibly trained) qkv conv.
+
+        Slicing qkv would add STRIDED_SLICE; separate convs keep the graph to convs. q carries the
+        attention's scale 1/sqrt(key_dim). Call after loading the weights.
+        """
+        L = self.L
+        for i, a in ((10, L[10].m[0].attn), (22, L[22].m[0][1].attn)):
+            nh, kd, hd, scale = self.at[i]
+            per = 2 * kd + hd
+            q = part(a.qkv, [h * per + j for h in range(nh) for j in range(kd)])
+            q.conv.weight.data *= scale
+            q.conv.bias.data *= scale
+            self.ex[f'q{i}'] = q
+            self.ex[f'k{i}'] = part(a.qkv, [h * per + kd + j for h in range(nh) for j in range(kd)])
+            self.ex[f'w{i}'] = part(a.qkv, [h * per + 2 * kd + j for h in range(nh) for j in range(hd)])
+
+    def qkv(self, i, x):
+        return self.ex[f'q{i}'](x), self.ex[f'k{i}'](x), self.ex[f'w{i}'](x)
+
+    def fa_tpu(self, x):
+        """A with q10, k10, v10 in place of qkv10: f4, f6, a10, b10, q10, k10, v10, pev10."""
+        f4, f6, a, b, _, pev = self.fa(x)
+        return (f4, f6, a, b) + self.qkv(10, b) + (pev,)
+
+    def fb_tpu(self, f4, f6, a, b, s10):
+        """B with q22, k22, v22 in place of qkv22: box8 ... cc22, bn22, q22, k22, v22, pev22."""
+        o = self.fb(f4, f6, a, b, s10)
+        return o[:6] + self.qkv(22, o[5]) + (o[7],)
 
     def all(self, img):
         """Every tensor that crosses a segment boundary, by name."""

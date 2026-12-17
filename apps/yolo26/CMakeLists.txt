@@ -1,9 +1,8 @@
 cmake_minimum_required(VERSION 3.19)
 project(yolo26 NONE)
 
-# YOLO26n for the Edge TPU: splits the Ultralytics model into three conv-only int8 TFLite models
-# on the PC (the attention between them runs on the board's CPU through LiteRT), compiles them for the Edge TPU
-# and deploys them to the board.
+# YOLO26n for the Edge TPU: rebuilds the Ultralytics model as one int8 TFLite model on the PC
+# (convs and both attentions, all mapped to the Edge TPU), compiles it and deploys it to the board.
 #
 #   cmake --build <dir>                         # venv, dataset, convert, compile
 #   cmake --build <dir> --target evaluate       # COCO mAP on the PC
@@ -96,16 +95,11 @@ set(CONVERT_SOURCES ${SRC}/convert.py ${SRC}/model.py ${SRC}/onnx_tf.py)
 set(MODEL_FILES "")
 set(DEPLOY_MODELS "")
 
-# yolo26_add_model(<name> [convert.py arguments...]): <name>_{a,b,c}.tflite, their Edge TPU
-# versions, <name>.json and the attentions <name>_s{10,22}.tflite. The three segments are compiled together so that they share the
-# Edge TPU's parameter cache and can run one after another without reloading.
+# yolo26_add_model(<name> [convert.py arguments...]): <name>.tflite (int8, attentions included),
+# its Edge TPU version and <name>.json.
 function(yolo26_add_model name)
-    set(cpu "")
-    set(tpu "")
-    foreach(seg a b c)
-        list(APPEND cpu ${WORK}/${name}_${seg}.tflite)
-        list(APPEND tpu ${WORK}/${name}_${seg}_edgetpu.tflite)
-    endforeach()
+    set(cpu ${WORK}/${name}.tflite)
+    set(tpu ${WORK}/${name}_edgetpu.tflite)
     # ultralytics downloads the weights and keeps its settings in the working directory
     add_custom_command(OUTPUT ${cpu} ${WORK}/${name}.json
         COMMAND ${PY} ${SRC}/convert.py --weights ${WEIGHTS} --calib ${DATA}/calib${SIZE}_uint8.npy
@@ -117,20 +111,8 @@ function(yolo26_add_model name)
         COMMAND ${COMPILER} -s -o ${WORK} ${cpu}
         DEPENDS ${COMPILER} ${cpu}
         COMMENT "Compiling ${name} for the Edge TPU")
-    # The two attentions as float models for LiteRT on the board's CPU
-    set(att ${WORK}/${name}_s10.tflite ${WORK}/${name}_s22.tflite)
-    add_custom_command(OUTPUT ${att}
-        COMMAND ${PY} ${SRC}/convert_attention.py ${WORK}/${name}
-        DEPENDS ${VENV}/.ready ${WORK}/${name}.json ${SRC}/convert_attention.py
-        COMMENT "Converting the attentions of ${name} to TFLite")
-    set(deploy "${WORK}/${name}.json:${name}.json"
-               "${WORK}/${name}_s10.tflite:${name}_s10.tflite"
-               "${WORK}/${name}_s22.tflite:${name}_s22.tflite")
-    foreach(seg a b c)
-        list(APPEND deploy "${WORK}/${name}_${seg}.tflite:${name}_${seg}.tflite"
-                           "${WORK}/${name}_${seg}_edgetpu.tflite:${name}_${seg}_edgetpu.tflite")
-    endforeach()
-    set(MODEL_FILES ${MODEL_FILES} ${cpu} ${tpu} ${att} ${WORK}/${name}.json PARENT_SCOPE)
+    set(deploy "${WORK}/${name}.json:${name}.json" "${cpu}:${name}.tflite" "${tpu}:${name}_edgetpu.tflite")
+    set(MODEL_FILES ${MODEL_FILES} ${cpu} ${tpu} ${WORK}/${name}.json PARENT_SCOPE)
     set(DEPLOY_MODELS ${DEPLOY_MODELS} ${deploy} PARENT_SCOPE)
 endfunction()
 
