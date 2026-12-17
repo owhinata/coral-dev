@@ -329,3 +329,4 @@ scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/edgetpu
 - 対象は検出モデルの YOLO26n だけです。セグメンテーションや姿勢推定のモデル、s 以上の大きさは試していません。
 - Edge TPU と CPU の出力はわずかに違います。mAP の差は 0.3 ポイント以内です。
 - 入力 480 と出力チャネルごとの重みでは、QAT の効果がありませんでした（[結果](#qat-results)）。
+- バックボーンを MobileNetV4 Conv-S に替える実験は、この YOLO26n に及ばず打ち切りました（[記録](../technical/yolo26_mnv4.md)）。

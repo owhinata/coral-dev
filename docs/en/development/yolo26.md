@@ -329,3 +329,4 @@ Tracking and counting add about 10 points of CPU.
 - Only the detection model YOLO26n is covered. Segmentation and pose models, and the sizes s and up, have not been tried.
 - The Edge TPU and the CPU give slightly different outputs. The mAP differs by 0.3 points at most.
 - With 480 input and weights per output channel, QAT did not help ([Results](#qat-results)).
+- An experiment replacing the backbone with MobileNetV4 Conv-S fell short of this YOLO26n and was stopped ([record](../technical/yolo26_mnv4.md)).

@@ -70,6 +70,7 @@ nav:
       - technical/litert_pycoral.md
       - technical/edgetpu_software_stack.md
       - technical/edgetpuvision.md
+      - technical/yolo26_mnv4.md
 
 markdown_extensions:
   - admonition
