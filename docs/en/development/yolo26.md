@@ -2,7 +2,7 @@
 
 An app for running YOLO26n, the smallest model of [Ultralytics YOLO26](https://docs.ultralytics.com/models/yolo26/), on the Edge TPU. It converts the pretrained model into one int8 TFLite model on the PC, compiles it for the Edge TPU and deploys it to the board.
 
-YOLO26n has two attention blocks. Edge TPU Compiler 16.0 maps the attention's operations (matrix products and softmax) to the Edge TPU as well, so the whole model, attention included, runs on the Edge TPU. At 320×320 input, one image takes about 12 ms including the post-processing in Python ([Results](#results)).
+YOLO26n has two attention blocks. Edge TPU Compiler 16.0 maps the attention's operations (matrix products and softmax) to the Edge TPU as well, so the whole model, attention included, runs on the Edge TPU. At the default 480×480 input, one image takes about 25 ms including the post-processing in Python, within the camera's 30 fps ([Results](#results)).
 
 !!! warning "License"
     The Ultralytics code and pretrained weights are AGPL-3.0. The same license applies to models converted from them, so this repository contains no converted models. They are only created in the build directory.
@@ -11,19 +11,19 @@ YOLO26n has two attention blocks. Edge TPU Compiler 16.0 maps the attention's op
 
 | File | Content |
 |---|---|
-| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/CMakeLists.txt) | Environment, data, conversion, compilation, deployment, ctest |
+| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/CMakeLists.txt) | Environment, data, conversion, compilation, deployment, ctest |
 | [requirements.txt](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/requirements.txt) | Conversion environment on the PC (PyTorch, Ultralytics, TensorFlow) |
-| [src/model.py](https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/model.py) | The model rebuilt (conv-only segments + attention) and the simulated quantization |
-| [src/onnx_tf.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/onnx_tf.py) | ONNX → TensorFlow translation (for conv-only graphs) |
-| [src/convert.py](https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/convert.py) | Pretrained model → one int8 TFLite model (attention included) |
-| [src/prepare_data.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/prepare_data.py) | COCO → calibration and evaluation arrays |
-| [src/yolo26.py](https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/yolo26.py) | Runtime (model + post-processing), used on the board and the PC |
-| [src/detect.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/detect.py) | Detect objects in one image on the board |
-| [src/edgetpuvision_detect.py](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/src/edgetpuvision_detect.py) | App for detecting in the camera image with [edgetpuvision](edgetpuvision.md) |
-| [src/edgetpuvision_counter.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/edgetpuvision_counter.py) / [tracker.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py) / [counter.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py) | App that counts objects crossing a line ([Counting objects](#counter)) |
-| [src/board_eval.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/board_eval.py) | Run the detector over the evaluation images on the board |
-| [src/evaluate.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/evaluate.py) / [coco.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/coco.py) | mAP measurement (PC) |
-| [src/qat.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/qat.py) | Quantization-aware training (optional, on a machine with a GPU) |
+| [src/model.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/model.py) | The model rebuilt (conv-only segments + attention) and the simulated quantization |
+| [src/onnx_tf.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/onnx_tf.py) | ONNX → TensorFlow translation (for conv-only graphs) |
+| [src/convert.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/convert.py) | Pretrained model → one int8 TFLite model (attention included) |
+| [src/prepare_data.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/prepare_data.py) | COCO → calibration and evaluation arrays |
+| [src/yolo26.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/yolo26.py) | Runtime (model + post-processing), used on the board and the PC |
+| [src/detect.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/detect.py) | Detect objects in one image on the board |
+| [src/edgetpuvision_detect.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_detect.py) | App for detecting in the camera image with [edgetpuvision](edgetpuvision.md) |
+| [src/edgetpuvision_counter.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_counter.py) / [tracker.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py) / [counter.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py) | App that counts objects crossing a line ([Counting objects](#counter)) |
+| [src/board_eval.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/board_eval.py) | Run the detector over the evaluation images on the board |
+| [src/evaluate.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/evaluate.py) / [coco.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/coco.py) | mAP measurement (PC) |
+| [src/qat.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/qat.py) | Quantization-aware training (optional, on a machine with a GPU) |
 | [requirements-qat.txt](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/requirements-qat.txt) | Training environment for QAT |
 
 ## Prerequisites
@@ -44,11 +44,11 @@ cmake --build build/yolo26 --target evaluate  # mAP on the PC (4952 images, a fe
 
 This creates the following files in `build/yolo26/`.
 
-- `yolo26n_320.tflite` — int8 model (for the CPU)
-- `yolo26n_320_edgetpu.tflite` — for the Edge TPU
-- `yolo26n_320.json` — the output tensors
+- `yolo26n_480.tflite` — int8 model (for the CPU)
+- `yolo26n_480_edgetpu.tflite` — for the Edge TPU
+- `yolo26n_480.json` — the output tensors
 
-The input size can be changed with `cmake -DSIZE=<value>` (a multiple of 32). The default 320 and 512 have been verified ([512 input](#size512)).
+The input size can be changed with `cmake -DSIZE=<value>` (a multiple of 32). The default is 480; 320 and 512 have been verified as well ([Input size](#size)).
 
 ## Deploy and run
 
@@ -61,32 +61,32 @@ cd build/yolo26 && ctest -V                   # detect on the Edge TPU and on th
 Example output of `run`. The first inference is slower because the weights are written to the Edge TPU. The values in parentheses are the parts (inference, post-processing).
 
 ```
-19.6 ms  (inference 18.1, decode 1.4)
-11.4 ms  (inference 10.3, decode 1.1)
-11.4 ms  (inference 10.3, decode 1.1)
-11.3 ms  (inference 10.2, decode 1.1)
-11.7 ms  (inference 10.5, decode 1.1)
-person: 0.97 [14, 20, 507, 600]
-tie: 0.50 [217, 410, 301, 536]
+36.2 ms  (inference 34.3, decode 1.8)
+24.8 ms  (inference 23.3, decode 1.5)
+24.8 ms  (inference 23.4, decode 1.4)
+24.8 ms  (inference 23.4, decode 1.4)
+24.8 ms  (inference 23.4, decode 1.4)
+person: 0.97 [1, 16, 512, 598]
+tie: 0.31 [218, 409, 300, 533]
 ```
 
 The image with the boxes drawn is saved as `~/work/yolo26/result.jpg` on the board. To try another image, run the following on the board. `--cpu` runs the int8 model on the CPU ([Running on the CPU](#cpu)).
 
 ```bash
 cd ~/work/yolo26
-~/.litert/bin/python detect.py --model yolo26n_320 --input <image> --output result.jpg
+~/.litert/bin/python detect.py --model yolo26n_480 --input <image> --output result.jpg
 ```
 
-In your own program, use [`Detector`](https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/yolo26.py#L74).
+In your own program, use [`Detector`](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/yolo26.py#L74).
 
 ```python
 from PIL import Image
 from yolo26 import Detector, letterbox
 
-det = Detector('yolo26n_320')                    # Edge TPU; edgetpu=False for the CPU
+det = Detector('yolo26n_480')                    # Edge TPU; edgetpu=False for the CPU
 image, scale, pad_x, pad_y = letterbox(Image.open('input.jpg'), det.size)
 for x1, y1, x2, y2, score, cls in det.detect(image, conf=0.25):
-    ...                                          # coordinates are pixels of the model input (320×320)
+    ...                                          # coordinates are pixels of the model input (480×480)
 ```
 
 ### Accuracy on the board
@@ -102,7 +102,7 @@ cmake --build build/yolo26 --target evaluate-board
 
 ### 1. Cut into segments around the attention {#split}
 
-YOLO26n applies self-attention twice (layers 10 and 22) to the stride-32 feature map (10×10 at 320 input). This app cuts the model into three segments before and after the attention. The segments are translated to TensorFlow as conv-only graphs (steps 2 and 3), the attention is written in TensorFlow directly, and everything is joined into one model ([`QSplit`](https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/model.py#L152), [convert.py](https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/convert.py#L91)).
+YOLO26n applies self-attention twice (layers 10 and 22) to the stride-32 feature map (15×15 at 480 input). This app cuts the model into three segments before and after the attention. The segments are translated to TensorFlow as conv-only graphs (steps 2 and 3), the attention is written in TensorFlow directly, and everything is joined into one model ([`QSplit`](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/model.py#L152), [convert.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/convert.py#L91)).
 
 ```
 Segment A : image → f4, f6, a10, b10, q10, k10, v10, pev10
@@ -112,9 +112,9 @@ Attention : s22 = v22 × softmax(q22・k22) + pev22
 Segment C : cc22, bn22, s22 → box32, cls32
 ```
 
-- `q`, `k` and `v` are the query, key and value of every position, `pev` the positional term. The attention covers 100 positions (at 320 input) and 2 heads.
-- The attention is written with `RESHAPE`, `TRANSPOSE`, `BATCH_MATMUL` and `SOFTMAX` only ([`attention`](https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/convert.py#L47)). Compiler 16.0 maps all of them to the Edge TPU.
-- The original model computes `q`, `k` and `v` with one convolution and slices its output. This app computes each of them with a convolution of its own instead (the idea of step 2, [`tpu_parts`](https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/model.py#L272)). The attention's scale 1/√d is folded into the weights of the `q` convolution.
+- `q`, `k` and `v` are the query, key and value of every position, `pev` the positional term. The attention covers 225 positions (at 480 input) and 2 heads.
+- The attention is written with `RESHAPE`, `TRANSPOSE`, `BATCH_MATMUL` and `SOFTMAX` only ([`attention`](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/convert.py#L47)). Compiler 16.0 maps all of them to the Edge TPU.
+- The original model computes `q`, `k` and `v` with one convolution and slices its output. This app computes each of them with a convolution of its own instead (the idea of step 2, [`tpu_parts`](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/model.py#L280)). The attention's scale 1/√d is folded into the weights of the `q` convolution.
 - `box*` / `cls*` are the head outputs for the strides 8, 16 and 32 (distances to the four box edges, and the probabilities of the 80 classes).
 - Removing the attention without retraining drops the float mAP from 29.6 to 18.6, so the attention has to stay.
 
@@ -123,69 +123,68 @@ Segment C : cc22, bn22, s22 → box32, cls32
 
 ### 2. Replace tensor slices by convolutions
 
-The original model often splits a convolution's output in two along the channels (`chunk` / `split`). In TFLite that becomes `STRIDED_SLICE` or `SPLIT`, which gets in the way of mapping to the Edge TPU. This app splits the convolution before the slice into two: one that produces only the first half of the channels and one that produces the second half ([`part`](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/model.py#L112)). The result is the same.
+The original model often splits a convolution's output in two along the channels (`chunk` / `split`). In TFLite that becomes `STRIDED_SLICE` or `SPLIT`, which gets in the way of mapping to the Edge TPU. This app splits the convolution before the slice into two: one that produces only the first half of the channels and one that produces the second half ([`part`](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/model.py#L115)). The result is the same.
 
 ### 3. Translate ONNX to TensorFlow with our own code
 
-[onnx2tf](https://github.com/PINTO0309/onnx2tf) puts `TRANSPOSE` around concatenations, and the Edge TPU compiler (14.1 and 16.0 alike) leaves everything after the first one to the CPU. The segments use only nine kinds of operations, so a small translator builds every tensor as NHWC from the start ([onnx_tf.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/onnx_tf.py)). The segments contain no `TRANSPOSE`. The attention is written in TensorFlow without going through ONNX, so the translator handles the conv segments only.
+[onnx2tf](https://github.com/PINTO0309/onnx2tf) puts `TRANSPOSE` around concatenations, and the Edge TPU compiler (14.1 and 16.0 alike) leaves everything after the first one to the CPU. The segments use only nine kinds of operations, so a small translator builds every tensor as NHWC from the start ([onnx_tf.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/onnx_tf.py)). The segments contain no `TRANSPOSE`. The attention is written in TensorFlow without going through ONNX, so the translator handles the conv segments only.
 
 Ultralytics' export (`yolo export format=edgetpu`, which uses onnx2tf) also maps the attention to the Edge TPU at 320 and 512 input. Its model, however, has 350 convolutions (this app: 107) as well as `STRIDED_SLICE` and others, and its inference on the board took 27.3 ms at 320 and 64.7 ms at 512 (this app: 10.5 ms and 27.7 ms).
 
 Upsampling uses `tf.compat.v1.image.resize_nearest_neighbor`: the `RESIZE_NEAREST_NEIGHBOR` that `tf.image.resize` produces has a newer operation version, which compiler 14.1 rejected.
 
-### 4. Quantize the weights per tensor {#per-tensor}
+### 4. Quantize the weights per output channel {#per-channel}
 
-By default the TFLite converter quantizes convolution weights with a separate scale per output channel. Such models compile, but on the Edge TPU the results differed widely from the CPU (by up to 187 steps in the class outputs) and objects that are not there were detected. With one scale per weight tensor ([convert.py](https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/convert.py#L115)), the outputs of the Edge TPU and the CPU matched exactly in the segment examined.
+As the TFLite converter does by default, convolution weights are quantized with a separate scale per output channel ([convert.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/convert.py#L106-L111)).
 
-This costs about 2 points of accuracy (mAP on the PC 27.7 → 25.5). [QAT](#qat) recovers part of it.
+Within one convolution, the size of the weights after folding in BatchNorm differs widely between output channels (in YOLO26n the largest channel is 6 times the smallest in the median convolution, and up to 142 times). With one scale per weight tensor, channels with small weights use only a few of the 255 steps: 12 % of the 10,340 channels get fewer than 16 of 127 steps, and in the depthwise convolutions of the head that gives the classes, half of the channels get 3 or 4. With a scale per output channel, every channel uses all the steps.
 
-The problem was in compiler 14.1. With 16.0 the Edge TPU results nearly match the CPU with a scale per output channel as well (mAP50-95 on the board's 500 images):
+| Weight scales (board, 500 images, mAP50-95) | 320 | 512 |
+|---|---|---|
+| per tensor | 29.41 | 35.79 |
+| per output channel (this app) | 31.17 | 37.87 |
 
-| Weight scales | 14.1 (Edge TPU) | 16.0 (Edge TPU) | CPU (int8) |
-|---|---|---|---|
-| per output channel | 26.65 | 30.75 | 30.94 |
-| per tensor (this app) | 29.25 | 29.25 | — |
-
-This app stays with one scale per tensor because QAT trains for it (converting the QAT weights with a scale per output channel drops to 28.05). The table was measured with the earlier three-segment design.
+!!! note "With compiler 14.1"
+    Compiler 14.1, used earlier, compiles models with a scale per output channel, but on the Edge TPU their results differed widely from the CPU (by up to 187 steps in the class outputs) and objects that are not there were detected (26.65 with the earlier three-segment design; 30.94 on the CPU). While on 14.1 the weights were therefore quantized per tensor, and [QAT](#qat) recovered part of the lost accuracy. With 16.0 the Edge TPU results nearly match the CPU.
 
 ### 5. Post-processing
 
-The YOLO26 head is trained to give exactly one box per object. No NMS is needed; the boxes are simply taken in order of probability ([`Detector.detect`](https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/yolo26.py#L130)). The class probabilities are compared with the threshold as uint8, and only the positions that pass are converted to float.
+The YOLO26 head is trained to give exactly one box per object. No NMS is needed; the boxes are simply taken in order of probability ([`Detector.detect`](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/yolo26.py#L130)). The class probabilities are compared with the threshold as uint8, and only the positions that pass are converted to float.
 
-The Edge TPU compiler reorders a model's outputs and drops their names. `convert.py` therefore records the shape, scale and zero point of every output in the JSON file, and the runtime finds the outputs by those three values ([`Detector.find`](https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/yolo26.py#L102)).
+The Edge TPU compiler reorders a model's outputs and drops their names. `convert.py` therefore records the shape, scale and zero point of every output in the JSON file, and the runtime finds the outputs by those three values ([`Detector.find`](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/yolo26.py#L102)).
 
-The quantized operations are `CONV_2D`, `DEPTHWISE_CONV_2D`, `LOGISTIC`, `MUL`, `ADD`, `CONCATENATION`, `MAX_POOL_2D`, `RESIZE_NEAREST_NEIGHBOR`, `PAD` and `QUANTIZE` (the segments) and `RESHAPE`, `TRANSPOSE`, `BATCH_MATMUL` and `SOFTMAX` (the attention); all 392 are mapped to one Edge TPU subgraph. The weights take 3.08 MiB and all fit into the Edge TPU's SRAM.
+The quantized operations are `CONV_2D`, `DEPTHWISE_CONV_2D`, `LOGISTIC`, `MUL`, `ADD`, `CONCATENATION`, `MAX_POOL_2D`, `RESIZE_NEAREST_NEIGHBOR`, `PAD` and `QUANTIZE` (the segments) and `RESHAPE`, `TRANSPOSE`, `BATCH_MATMUL` and `SOFTMAX` (the attention); all 392 are mapped to one Edge TPU subgraph. At 480 input, 3.27 MiB of weights are cached in the Edge TPU's SRAM and only the 21 KiB that do not fit are streamed with every inference (at 320, the 3.08 MiB all fit).
 
 ### 6. Running on the CPU {#cpu}
 
-LiteRT uses XNNPACK by default, but XNNPACK's int8 `BATCH_MATMUL` gets the attention wrong: the mAP on the PC dropped from 29.6 to 17.9 (first 500 images). `--cpu` and the evaluation on the PC therefore run without XNNPACK ([`Detector`](https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/yolo26.py#L91)), which makes the CPU slower: about 100 ms per image on the board. This does not concern the Edge TPU.
+LiteRT uses XNNPACK by default, but XNNPACK's int8 `BATCH_MATMUL` gets the attention wrong: the mAP on the PC dropped from 29.6 to 17.9 (first 500 images). `--cpu` and the evaluation on the PC therefore run without XNNPACK ([`Detector`](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/yolo26.py#L91)), which makes the CPU slower: about 230 ms per image on the board (480 input). This does not concern the Edge TPU.
 
 ## Quantization-aware training (QAT) {#qat}
 
-[qat.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/qat.py) fine-tunes the model to recover accuracy lost in quantization. It is optional and runs on a machine with a GPU.
+[qat.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/qat.py) fine-tunes the model to recover accuracy lost in quantization. It is optional and runs on a machine with a GPU. **With the default settings (480 input, weights per output channel) it did not help, so the app does not use it by default** ([Results](#qat-results)).
 
-- **Simulated quantization**: the forward pass applies the same quantization as the TFLite converter (symmetric int8 weights per tensor, 8 bits over a min/max range per activation tensor, 1/256 steps after a sigmoid) ([`QC`](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/model.py#L88)). The backward pass passes straight through it. Before training the simulated int8 mAP is 29.1, close to the 29.4 of the real int8 model (same 500 images).
+- **Simulated quantization**: the forward pass applies the same quantization as the TFLite converter (symmetric int8 weights per output channel, 8 bits over a min/max range per activation tensor, 1/256 steps after a sigmoid) ([`QC`](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/model.py#L91)). The attention is quantized as in the Edge TPU model too: q, k, v, q・k, the softmax (1/256 steps) and its product with v are int8 ([`mix`](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/model.py#L225)). The backward pass passes straight through it. At 480 input, the simulated int8 mAP before training is 38.14, matching the 38.16 of the real int8 model (same 500 images).
 - **Distillation**: the model learns to reproduce the head outputs (boxes and class scores) of the original float model. No labels are needed, so COCO train2017 (about 117,000 images) is used without its annotations.
 - **Output**: ordinary float weights. The quantization itself is done by `convert.py`, as without training.
-- **Attention**: computed in float during training. The Edge TPU model computes it in int8 too, which differs slightly from the training, but the gain of QAT remains ([Results](#results)).
 
 ### Steps
 
-Put the scripts from `src/` and the arrays made by `prepare_data.py` on the training machine. The training images are downloaded with [fetch_coco.py](https://github.com/owhinata/coral-dev/blob/eaebfc0d73daf60e2e650100e589ab5c4654369e/apps/mobilenetv4/src/fetch_coco.py) of the MobileNetV4 app.
+Put the scripts from `src/` and the arrays made by `prepare_data.py` on the training machine. Only the first 500 evaluation images are used, for the progress reports during training, so send the board's `board480_uint8.npy` (first 500 images) as `val480_uint8.npy`. The training images are downloaded with [fetch_coco.py](https://github.com/owhinata/coral-dev/blob/eaebfc0d73daf60e2e650100e589ab5c4654369e/apps/mobilenetv4/src/fetch_coco.py) of the MobileNetV4 app.
 
 ```bash
 # from the PC to the training machine
 scp apps/yolo26/src/{qat,model,coco,yolo26}.py apps/mobilenetv4/src/fetch_coco.py \
     apps/yolo26/requirements-qat.txt <host>:yolo26/
 ssh <host> mkdir -p yolo26/data/annotations
-scp build/yolo26/data/{calib320_uint8,val320_uint8,val320_meta}.npy <host>:yolo26/data/
+scp build/yolo26/data/{calib480_uint8,val480_meta}.npy <host>:yolo26/data/
+scp build/yolo26/data/board480_uint8.npy <host>:yolo26/data/val480_uint8.npy
 scp build/yolo26/data/annotations/instances_val2017.json <host>:yolo26/data/annotations/
 
 # on the training machine (install PyTorch and torchvision for your GPU first)
 cd yolo26
 pip install -r requirements-qat.txt
 python fetch_coco.py coco                       # COCO train2017, 18 GB
-python qat.py --images coco --data data --out qat.pt
+python qat.py --images coco --data data --size 480 --out qat.pt
 
 # back on the PC: convert, compile, deploy
 scp <host>:yolo26/qat.pt build/yolo26/qat.pt
@@ -195,71 +194,76 @@ cmake --build build/yolo26 --target evaluate
 cmake --build build/yolo26 --target deploy
 ```
 
-With `QAT_WEIGHTS` set, `yolo26n_320_qat.tflite`, `yolo26n_320_qat_edgetpu.tflite` and `yolo26n_320_qat.json` are built as well and become part of the deployment, `evaluate`, `evaluate-board` and ctest (`detect-qat-edgetpu`).
+With `QAT_WEIGHTS` set, `yolo26n_480_qat.tflite`, `yolo26n_480_qat_edgetpu.tflite` and `yolo26n_480_qat.json` are built as well and become part of the deployment, `evaluate`, `evaluate-board` and ctest (`detect-qat-edgetpu`). The edgetpuvision targets use the QAT model as well.
 
-`val320_uint8.npy` is 1.5 GB. Only its first 500 images are used, for the progress reports during training.
+### Results {#qat-results}
 
-### Training progress
-
-An example on a Ryzen AI Max+ 395 (Radeon 8060S, ROCm). The default 3 epochs (5496 steps, batch 64) took about 1 hour at about 95 images per second. For installing PyTorch there, see the note in the [MobileNetV4 guide](mobilenetv4.md#qat).
+On a Ryzen AI Max+ 395 (Radeon 8060S, ROCm), the default 3 epochs (5496 steps, batch 64) at 480 input took about 2.2 hours (about 41 images per second). For installing PyTorch there, see the note in the [MobileNetV4 guide](mobilenetv4.md#qat).
 
 | Point | mAP50-95 with simulated quantization (500 images) |
 |---|---|
-| Before training | 29.13 |
-| 1000 steps | 30.16 |
-| 3000 steps | 30.30 |
-| 5496 steps (end) | 30.92 |
+| Before training | 37.90 |
+| 1000 steps | 36.62 |
+| 3000 steps | 37.95 |
+| 5000 steps (best, saved) | 38.16 |
+| 5496 steps (end) | 37.72 |
 
-Another setting of the loss weights and learning rate (class weight 1, learning rate 2e-5, 2 epochs) gave an mAP of 26.77 on all images, 0.4 points below the default setting (27.15).
+| 480 input, per output channel | All 4952 images (PC) | First 500 images (PC) | First 500 images (Edge TPU) |
+|---|---|---|---|
+| No training | 34.05 | 38.16 | 38.46 |
+| QAT | 33.76 | 37.44 | 37.26 |
+
+With weights per output channel, the int8 model is only about 2 points below float even without training (40.14 and 38.16 on the first 500 images), which leaves little to recover; and the training settings (learning rate, loss weights, activation ranges updated during training) were chosen for weights per tensor. With weights per tensor (320 input), QAT did help: 29.41 → 30.33 (Edge TPU, 500 images).
 
 ## Edge TPU compiler
 
-As in the [MobileNetV4 app](mobilenetv4.md#edge-tpu), the 16.0 that Ultralytics redistributes is used. Mapping the attention to the Edge TPU needs 16.0 ([step 1](#split)). Steps 3 and 4 of the conversion above were made for the limits of 14.1, used earlier. Step 3 is still needed with 16.0. Step 4 is not, but is kept for the reason given [above](#per-tensor).
+As in the [MobileNetV4 app](mobilenetv4.md#edge-tpu), the 16.0 that Ultralytics redistributes is used. Mapping the attention to the Edge TPU ([step 1](#split)) and computing weights per output channel correctly ([step 4](#per-channel)) both need 16.0. Step 3 of the conversion above was made for the limits of 14.1, used earlier, but is still needed with 16.0.
 
 ## Results {#results}
 
-Measured on the Coral Dev Board (Debian 13, kernel 7.3, LiteRT 2.4.2, the default `schedutil` CPU governor) at 320×320 input on COCO val2017.
+Measured on the Coral Dev Board (Debian 13, kernel 7.3, LiteRT 2.4.2, the default `schedutil` CPU governor) at 480×480 input on COCO val2017.
 
 ### Accuracy (mAP50-95)
 
 | Model | All 4952 images (PC) | First 500 images (PC) | First 500 images (Edge TPU) |
 |---|---|---|---|
-| YOLO26n (float, original model) | 29.57 | 32.79 | — |
-| YOLO26n (int8, no training) | 25.43 | 29.58 | 29.41 |
-| YOLO26n (int8, QAT) | 27.11 | 30.33 | 30.33 |
+| YOLO26n (float, original model) | 36.45 | 40.14 | — |
+| YOLO26n (int8) | 34.05 | 38.16 | 38.46 |
 
-- The mAP Ultralytics publishes for YOLO26n is for 640×640 input. At 320×320 the original float model reaches 29.6.
-- The rebuilt float model (segments + attention) gives the same outputs as the original model (largest difference 3e-5). All of the accuracy loss comes from quantization.
-- The mAP on the Edge TPU and on the PC (the same int8 model on the CPU) agree within 0.2 points.
-- Computing the attention in int8 costs no accuracy against the earlier three-segment design, which computed it in float on the CPU (Edge TPU 29.25 → 29.41, QAT 30.35 → 30.33).
-- The int8 model with per-channel weights reaches 27.73 on the PC but does not work correctly on the Edge TPU ([4. Quantize the weights per tensor](#per-tensor)).
+- The mAP Ultralytics publishes for YOLO26n (40.9) is for 640×640 input.
+- The rebuilt float model (segments + attention) gives the same outputs as the original model (largest difference 6e-5). All of the accuracy loss comes from quantization.
+- The mAP on the Edge TPU and on the PC (the same int8 model on the CPU) agree within 0.3 points.
 
 ### Speed
 
 | Item | Edge TPU (ms) | CPU (ms) |
 |---|---|---|
-| Inference | 10.5 | 101.0 |
-| Post-processing | 1.5 | 1.2 |
-| Total | 12.1 | 102.2 |
+| Inference | 23.4 | 231.1 |
+| Post-processing | 1.4 | 1.4 |
+| Total | 24.8 | 232.5 |
 
-Measured with `detect.py` on the same image processed repeatedly (not the first run). Over the 500 evaluation images, one image took 12.8 ms on average (10.9 ms inference). The CPU values are without XNNPACK ([6. Running on the CPU](#cpu)).
+Measured with `detect.py` on the same image processed repeatedly (not the first run). The CPU values are without XNNPACK ([6. Running on the CPU](#cpu)).
 
-### 512 input {#size512}
+### Input size {#size}
 
-512×512 input raises the accuracy by 6 to 7 points. As at 320, the whole model is mapped to the Edge TPU and the weights fit into its SRAM.
+The input size is chosen with `cmake -DSIZE=<value>`. Build other sizes in a separate build directory.
 
 ```bash
-cmake -B build/yolo26-512 -S apps/yolo26 -DSIZE=512
-cmake --build build/yolo26-512
-cmake --build build/yolo26-512 --target deploy      # adds yolo26n_512 to ~/work/yolo26/ on the board
+cmake -B build/yolo26-320 -S apps/yolo26 -DSIZE=320
+cmake --build build/yolo26-320
+cmake --build build/yolo26-320 --target deploy      # adds yolo26n_320 to ~/work/yolo26/ on the board
 ```
 
-| Input | One image (Edge TPU) | All 4952 images (PC) | First 500 images (PC) | First 500 images (Edge TPU) |
+| Input | One image (Edge TPU) | All 4952 images (PC) | First 500 images (Edge TPU) | Camera (no display) |
 |---|---|---|---|---|
-| 320 | 12.1 ms | 25.43 | 29.58 | 29.41 |
-| 512 | 29.6 ms (inference 27.7 ms) | 32.40 | 36.36 | 35.79 |
+| 320 | 12.1 ms | 27.53 | 31.17 | 30 fps |
+| 480 (default) | 24.8 ms | 34.05 | 38.46 | 30 fps |
+| 512 | 29.6 ms | 34.76 | 37.87 | 29.4–29.8 fps |
 
-Both are int8 without training. Processing the camera image (1280x960) without a display, 512 also infers at 30 fps (the camera's limit), at about 71 % CPU. To use it in edgetpuvision, use the targets of `build/yolo26-512` (`run-edgetpuvision` and so on), or pass `--model ~/work/yolo26/yolo26n_512`. QAT has been trained at 320 only.
+- All are int8 with weights per output channel, without training, and the whole model is mapped to one Edge TPU subgraph.
+- At 512, one image takes 29.6 ms; with the rest of the Python work there is no margin left in a camera frame (33.3 ms), and frames are dropped now and then. 480 is only 0.7 points below 512 and keeps up with 30 fps with time to spare, so it is the default.
+- Ultralytics' export is said to fail to compile at 416 and 480; with this app's conversion 480 compiles without problems.
+- The earlier default, 320 with weights per tensor and QAT, reached 27.11 on the PC and 30.33 on the Edge TPU.
 
 ## Use in edgetpuvision {#edgetpuvision}
 
@@ -272,17 +276,17 @@ cmake --build build/yolo26 --target run-edgetpuvision-server     # stream to a b
 cd build/yolo26 && ctest -R edgetpuvision                        # 10 s without a display, checks that inference took place
 ```
 
-- edgetpuvision's launcher runs [src/edgetpuvision_detect.py](https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/edgetpuvision_detect.py) (see [Running apps kept outside edgetpuvision](edgetpuvision.md#external-app)). For every frame, edgetpuvision hands an image scaled to the model's input size to [`render_gen`](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/src/edgetpuvision_detect.py#L26), which detects with `yolo26.py` and draws with the same overlay as for SSD. edgetpuvision itself is unchanged.
+- edgetpuvision's launcher runs [src/edgetpuvision_detect.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_detect.py) (see [Running apps kept outside edgetpuvision](edgetpuvision.md#external-app)). For every frame, edgetpuvision hands an image scaled to the model's input size to [`render_gen`](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_detect.py#L26), which detects with `yolo26.py` and draws with the same overlay as for SSD. edgetpuvision itself is unchanged.
 - The `run-edgetpuvision` targets deploy this app first. edgetpuvision is another project and is not deployed automatically.
-- The model is `yolo26n_320_qat` if the QAT model was built (`-DQAT_WEIGHTS=...`), `yolo26n_320` otherwise ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/CMakeLists.txt#L174-L191)).
+- The model is `yolo26n_480_qat` if the QAT model was built (`-DQAT_WEIGHTS=...`), `yolo26n_480` otherwise ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/CMakeLists.txt#L174-L191)).
 - `--threshold` defaults to 0.25. The labels are built in, so `--labels` is not needed. For other arguments, call the launcher directly ([example](edgetpuvision.md#external-app)).
 
-| How | Measured (1280x960, QAT model) |
+| How | Measured (1280x960) |
 |---|---|
-| No display (`--displaymode none`, as in `ctest -R edgetpuvision`) | inference 30 fps, CPU about 40 % |
-| `run-edgetpuvision-server` | inference 30 fps, stream 30 fps (4 Mbit/s), CPU about 220 % (of which color conversion and x264 for the stream about 175 %) |
+| No display (`--displaymode none`, as in `ctest -R edgetpuvision`) | inference 30 fps, CPU about 70 % |
+| `run-edgetpuvision-server` | inference 30 fps, stream 30 fps (4 Mbit/s), CPU about 250 % (of which color conversion and x264 for the stream about 175 %) |
 
-One frame takes about 12 ms, well within the camera's 30 fps. Showing on HDMI (`--displaymode fullscreen`) has not been verified: HDMI was disconnected at the time.
+One frame takes about 25 ms, within the camera's 30 fps. Showing on HDMI (`--displaymode fullscreen`) has not been verified: HDMI was disconnected at the time.
 
 ### Counting objects {#counter}
 
@@ -299,7 +303,7 @@ The overlay shows the counting line (yellow), the tracked objects with their num
 
 ```bash
 scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/edgetpuvision_counter.py main_server \
-    --model ~/work/yolo26/yolo26n_320_qat --line 0,0.5,1,0.5 --filter person,car --print'
+    --model ~/work/yolo26/yolo26n_480 --line 0,0.5,1,0.5 --filter person,car --print'
 ```
 
 | Option | Meaning |
@@ -311,17 +315,17 @@ scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/edgetpu
 
 - **Tracking** ([tracker.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py#L88)): tracking in the manner of ByteTrack, written with NumPy only. Each object has a constant-velocity Kalman filter that predicts its next position, and detections are matched to the predictions by box overlap (IoU): first those scoring 0.25 or more, then the weak ones between 0.1 and 0.25, so an object that is partly hidden and scores lower keeps its track. A new track gets its number once it is matched again in the next frame. Tracks lost for 30 frames are dropped.
 - **Counting** ([counter.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py#L21)): when the step of an object's centre from the previous frame to this one crosses the line, the object is counted, once. Down across a line wider than tall, or right across a taller one, is IN; the other way is OUT. This is the rule of Ultralytics' ObjectCounter with a line.
-- **Test**: the 2-second video that Ultralytics uses to test its Solutions (people walking, 640x360) is downloaded at configure time and deployed ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/CMakeLists.txt#L47-L54)). The people in it walk up and down, so the test uses the horizontal line across the middle (`--line 0,0.5,1,0.5`), runs the counter on the video with `--source` and no display, and checks that people were counted (IN 2, OUT 2 with the training-free model).
+- **Test**: the 2-second video that Ultralytics uses to test its Solutions (people walking, 640x360) is downloaded at configure time and deployed ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/CMakeLists.txt#L47-L54)). The people in it walk up and down, so the test uses the horizontal line across the middle (`--line 0,0.5,1,0.5`), runs the counter on the video with `--source` and no display, and checks that people were counted (IN 2, OUT 2).
 
 | How | Measured (1280x960, camera) |
 |---|---|
-| `run-counter-server` | stream 30 fps, CPU about 230 % (`run-edgetpuvision-server`, detection only: about 220 %) |
+| `run-counter-server` | stream 30 fps, CPU about 260 % (`run-edgetpuvision-server`, detection only: about 250 %) |
 
 Tracking and counting add about 10 points of CPU.
 
 ## Limitations
 
-- The input sizes 320×320 and 512×512 have been verified.
+- The input sizes 320×320, 480×480 and 512×512 have been verified.
 - Only the detection model YOLO26n is covered. Segmentation and pose models, and the sizes s and up, have not been tried.
-- The Edge TPU and the CPU give slightly different outputs. The mAP differs by 0.2 points at most.
-- QAT trains the attention in float (the Edge TPU computes it in int8).
+- The Edge TPU and the CPU give slightly different outputs. The mAP differs by 0.3 points at most.
+- With 480 input and weights per output channel, QAT did not help ([Results](#qat-results)).
