@@ -883,10 +883,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#yolo26" class="md-nav__link">
+  <a href="#external-app" class="md-nav__link">
     <span class="md-ellipsis">
       
-        YOLO26n で検出する
+        edgetpuvision の外のアプリを動かす
       
     </span>
   </a>
@@ -1291,20 +1291,16 @@
 <td>移植のための変更</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/src/edgetpuvision.sh">src/edgetpuvision.sh</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/edgetpuvision/src/edgetpuvision.sh">src/edgetpuvision.sh</a></td>
 <td>ボード側の起動スクリプト。カメラの設定（<code>media-ctl</code>）と環境変数の設定を行う</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/src/run_app.py">src/run_app.py</a></td>
-<td>PyCoral の venv から、システムの GStreamer（<code>gi</code>）なども使えるようにして起動する</td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/edgetpuvision/src/run_app.py">src/run_app.py</a></td>
+<td>PyCoral の venv から、システムの GStreamer（<code>gi</code>）なども使えるようにして起動する。edgetpuvision の外のアプリも起動できる</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/src/setup-board.sh">src/setup-board.sh</a></td>
 <td>必要なパッケージをボードに入れる</td>
-</tr>
-<tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/b7368d508a8954a01f90a8f99d9f20c667a5b757/apps/edgetpuvision/src/yolo26_detect.py">src/yolo26_detect.py</a></td>
-<td>YOLO26n（<a href="../yolo26/">YOLO26n のアプリ</a>）で検出する <code>yolo26</code> / <code>yolo26_server</code></td>
 </tr>
 </tbody>
 </table>
@@ -1369,39 +1365,12 @@
 <h2 id="_4">テスト<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">cd</span><span class="w"> </span>build/edgetpuvision<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest
 </code></pre></div>
-<p>表示なしで 10 秒間検出を動かし、推論が行われたことを確認します。<code>edgetpuvision-yolo26</code> は YOLO26n で同じことを確認します（先に YOLO26n のアプリをデプロイしておく）。</p>
-<h2 id="yolo26">YOLO26n で検出する<a class="headerlink" href="#yolo26" title="Permanent link">&para;</a></h2>
-<p>SSD MobileNet V2 の代わりに、<a href="../yolo26/">YOLO26n のアプリ</a>が作ったモデルで検出します。アプリ名は <code>yolo26</code>（HDMI）と <code>yolo26_server</code>（ブラウザ）です。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">                     </span><span class="c1"># 先に YOLO26n のモデルと実行部をボードへ</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>deploy
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>run-yolo26<span class="w">          </span><span class="c1"># HDMI に全画面表示（Ctrl-C で停止）</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>run-yolo26-server<span class="w">   </span><span class="c1"># ブラウザに配信（Ctrl-C で停止）</span>
+<p>表示なしで 10 秒間検出を動かし、推論が行われたことを確認します。</p>
+<h2 id="external-app">edgetpuvision の外のアプリを動かす<a class="headerlink" href="#external-app" title="Permanent link">&para;</a></h2>
+<p>起動スクリプトは、edgetpuvision の外に置いたアプリも動かせます。<code>edgetpuvision.apps</code> の <code>run_app()</code>（表示）または <code>run_server()</code>（配信）を呼ぶ Python ファイルと、その中の関数名を指定します。ファイルと同じディレクトリが Python のモジュールの検索パスの先頭に入るので、隣に置いたファイルを import できます。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>scripts/run.sh<span class="w"> </span><span class="s1">'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/edgetpuvision_detect.py main_server --model ~/work/yolo26/yolo26n_320_qat'</span>
 </code></pre></div>
-<ul>
-<li>モデルと実行部（<code>yolo26.py</code>）は YOLO26n のアプリが <code>~/work/yolo26/</code> に置いたものを使います。ライセンス（AGPL-3.0）の都合で、このアプリからはモデルを転送しません。場所は環境変数 <code>YOLO26_DIR</code> で変えられます。</li>
-<li>QAT 版（<code>yolo26n_320_qat</code>）があればそれを、なければ <code>yolo26n_320</code> を使います。<code>--model ~/work/yolo26/yolo26n_320</code> のように接頭辞で指定することもできます。</li>
-<li><code>--threshold</code> の既定は 0.25 です。ラベルはモデルに合わせて内蔵しているので、<code>--labels</code> は要りません。</li>
-<li>描画は SSD と同じオーバーレイを使います（<a href="https://github.com/owhinata/coral-dev/blob/b7368d508a8954a01f90a8f99d9f20c667a5b757/apps/edgetpuvision/src/yolo26_detect.py#L22"><code>render_gen</code></a>）。</li>
-</ul>
-<table>
-<thead>
-<tr>
-<th>アプリ</th>
-<th>実測（1280x960）</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>yolo26</code>（表示なし、<code>--displaymode none</code>）</td>
-<td>推論 30 fps</td>
-</tr>
-<tr>
-<td><code>yolo26_server</code></td>
-<td>推論 約 26 fps、CPU 約 310 %（同じ条件で <code>detect_server</code> は 30 fps、約 190 %）</td>
-</tr>
-</tbody>
-</table>
-<p>1 枚の処理は約 20 ms で、カメラの 30 fps に間に合います。配信では x264 のエンコードと CPU を取り合うので、推論が 30 fps を下回ります。HDMI への表示（<code>yolo26</code>、<code>--displaymode fullscreen</code>）は、HDMI を外した状態だったため未確認です。</p>
+<p>関数名が <code>server</code> で終わるときは、<code>*_server</code> と同じく <code>--bitrate</code> の既定が 4 Mbps になります。<code>--model</code> と <code>--labels</code> の既定はありません。YOLO26n での使い方は、<a href="../yolo26/#edgetpuvision">YOLO26n のアプリ</a>を参照してください。</p>
 <h2 id="_5">上流からの変更点<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

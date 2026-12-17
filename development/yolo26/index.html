@@ -1454,6 +1454,10 @@
 <td>ボード上で画像 1 枚から物体を検出</td>
 </tr>
 <tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/src/edgetpuvision_detect.py">src/edgetpuvision_detect.py</a></td>
+<td><a href="../edgetpuvision/">edgetpuvision</a> でカメラの映像を検出するアプリ</td>
+</tr>
+<tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/board_eval.py">src/board_eval.py</a></td>
 <td>ボード上で評価用の画像をまとめて検出</td>
 </tr>
@@ -1692,7 +1696,37 @@
 </div>
 <p>区間の間のテンソルは、float に戻さず uint8 のまま受け渡します（<a href="https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py#L100"><code>Segment</code></a>）。前の区間の出力と次の区間の入力でスケールが違う場合だけ、256 要素の表で変換します。クラスの確率も uint8 のまましきい値と比べ、通過した位置だけを float にします。すべてのテンソルを float に戻して量子化し直す実装では 1 枚約 34 ms でした。</p>
 <h2 id="edgetpuvision">edgetpuvision で使う<a class="headerlink" href="#edgetpuvision" title="Permanent link">&para;</a></h2>
-<p>カメラの映像を YOLO26n で検出して画面やブラウザに表示する方法は、<a href="../edgetpuvision/#yolo26">edgetpuvision</a> を参照してください。</p>
+<p><a href="../edgetpuvision/">edgetpuvision</a> で、カメラの映像を YOLO26n で検出して HDMI やブラウザに表示します。edgetpuvision の SSD MobileNet V2 の代わりに、このアプリのモデルを使います。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">                </span><span class="c1"># 先に edgetpuvision をボードへ</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-edgetpuvision<span class="w">            </span><span class="c1"># HDMI に全画面表示（Ctrl-C で停止）</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-edgetpuvision-server<span class="w">     </span><span class="c1"># ブラウザに配信: http://&lt;ボードの IP&gt;:4664/（Ctrl-C で停止）</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-R<span class="w"> </span>edgetpuvision<span class="w">                        </span><span class="c1"># 表示なしで 10 秒間動かし、推論が行われたことを確認</span>
+</code></pre></div>
+<ul>
+<li><a href="https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/src/edgetpuvision_detect.py">src/edgetpuvision_detect.py</a> を edgetpuvision の起動スクリプトから動かします（<a href="../edgetpuvision/#external-app">edgetpuvision の外のアプリを動かす</a>）。edgetpuvision はフレームごとに、モデルの入力サイズに縮小した画像を <a href="https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/src/edgetpuvision_detect.py#L26"><code>render_gen</code></a> に渡します。<code>render_gen</code> は <code>yolo26.py</code> で検出し、SSD と同じオーバーレイで描画します。edgetpuvision 本体には手を入れていません。</li>
+<li><code>run-edgetpuvision</code> 系のターゲットは、先にこのアプリの <code>deploy</code> を行います。edgetpuvision は別のプロジェクトなので、自動ではデプロイされません。</li>
+<li>モデルは、QAT 版を作った場合（<code>-DQAT_WEIGHTS=...</code>）は <code>yolo26n_320_qat</code>、それ以外は <code>yolo26n_320</code> です（<a href="https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/CMakeLists.txt#L184-L204">CMakeLists.txt</a>）。</li>
+<li><code>--threshold</code> の既定は 0.25 です。ラベルはモデルに合わせて内蔵しているので、<code>--labels</code> は要りません。ほかの引数は、起動スクリプトを直接呼んで渡します（<a href="../edgetpuvision/#external-app">例</a>）。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>実行方法</th>
+<th>実測（1280x960、QAT 版）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>表示なし（<code>--displaymode none</code>、<code>ctest -R edgetpuvision</code> と同じ）</td>
+<td>推論 30 fps、CPU 約 75 %</td>
+</tr>
+<tr>
+<td><code>run-edgetpuvision-server</code></td>
+<td>推論 30 fps、配信 30 fps（4 Mbps）、CPU 約 250 %（うち配信の色変換と x264 が約 175 %）</td>
+</tr>
+</tbody>
+</table>
+<p>1 枚の処理は約 20 ms で、カメラの 30 fps に間に合います。HDMI への表示（<code>--displaymode fullscreen</code>）は、HDMI を外した状態だったため未確認です。</p>
 <h2 id="_10">制限<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <ul>
 <li>動作を確認した入力サイズは 320×320 だけです。</li>

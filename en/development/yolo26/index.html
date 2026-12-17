@@ -1117,7 +1117,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#use-in-edgetpuvision" class="md-nav__link">
+  <a href="#edgetpuvision" class="md-nav__link">
     <span class="md-ellipsis">
       
         Use in edgetpuvision
@@ -1454,6 +1454,10 @@
 <td>Detect objects in one image on the board</td>
 </tr>
 <tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/src/edgetpuvision_detect.py">src/edgetpuvision_detect.py</a></td>
+<td>App for detecting in the camera image with <a href="../edgetpuvision/">edgetpuvision</a></td>
+</tr>
+<tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/board_eval.py">src/board_eval.py</a></td>
 <td>Run the detector over the evaluation images on the board</td>
 </tr>
@@ -1691,8 +1695,38 @@
 <p>The default <code>schedutil</code> governor switches the board's CPU between 1.0 GHz and 1.5 GHz by load. With the attention in LiteRT the CPU is idle more of the time, and it can stay at 1.0 GHz even while images are processed back to back. All the Python code is then slower, about 20 ms per image. The values above are at 1.5 GHz (<code>performance</code>).</p>
 </div>
 <p>The tensors between the segments stay uint8 instead of going through float (<a href="https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py#L100"><code>Segment</code></a>). Only where the output of one segment and the input of the next have different scales, a 256-entry table converts between them. The class probabilities are also compared with the threshold as uint8, and only the positions that pass are converted to float. An implementation that converted every tensor to float and back took about 34 ms per image.</p>
-<h2 id="use-in-edgetpuvision">Use in edgetpuvision<a class="headerlink" href="#use-in-edgetpuvision" title="Permanent link">&para;</a></h2>
-<p>To detect objects in the camera image with YOLO26n and show them on the display or in a browser, see <a href="../edgetpuvision/#yolo26">edgetpuvision</a>.</p>
+<h2 id="edgetpuvision">Use in edgetpuvision<a class="headerlink" href="#edgetpuvision" title="Permanent link">&para;</a></h2>
+<p>With <a href="../edgetpuvision/">edgetpuvision</a>, the camera image is run through YOLO26n and shown on HDMI or in a browser, with this app's models in place of edgetpuvision's SSD MobileNet V2.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">                </span><span class="c1"># first edgetpuvision itself</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-edgetpuvision<span class="w">            </span><span class="c1"># full screen on HDMI (Ctrl-C to stop)</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-edgetpuvision-server<span class="w">     </span><span class="c1"># stream to a browser: http://&lt;board IP&gt;:4664/ (Ctrl-C to stop)</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-R<span class="w"> </span>edgetpuvision<span class="w">                        </span><span class="c1"># 10 s without a display, checks that inference took place</span>
+</code></pre></div>
+<ul>
+<li>edgetpuvision's launcher runs <a href="https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/src/edgetpuvision_detect.py">src/edgetpuvision_detect.py</a> (see <a href="../edgetpuvision/#external-app">Running apps kept outside edgetpuvision</a>). For every frame, edgetpuvision hands an image scaled to the model's input size to <a href="https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/src/edgetpuvision_detect.py#L26"><code>render_gen</code></a>, which detects with <code>yolo26.py</code> and draws with the same overlay as for SSD. edgetpuvision itself is unchanged.</li>
+<li>The <code>run-edgetpuvision</code> targets deploy this app first. edgetpuvision is another project and is not deployed automatically.</li>
+<li>The model is <code>yolo26n_320_qat</code> if the QAT model was built (<code>-DQAT_WEIGHTS=...</code>), <code>yolo26n_320</code> otherwise (<a href="https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/CMakeLists.txt#L184-L204">CMakeLists.txt</a>).</li>
+<li><code>--threshold</code> defaults to 0.25. The labels are built in, so <code>--labels</code> is not needed. For other arguments, call the launcher directly (<a href="../edgetpuvision/#external-app">example</a>).</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>How</th>
+<th>Measured (1280x960, QAT model)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No display (<code>--displaymode none</code>, as in <code>ctest -R edgetpuvision</code>)</td>
+<td>inference 30 fps, CPU about 75 %</td>
+</tr>
+<tr>
+<td><code>run-edgetpuvision-server</code></td>
+<td>inference 30 fps, stream 30 fps (4 Mbit/s), CPU about 250 % (of which color conversion and x264 for the stream about 175 %)</td>
+</tr>
+</tbody>
+</table>
+<p>One frame takes about 20 ms, which keeps up with the camera's 30 fps. Showing on HDMI (<code>--displaymode fullscreen</code>) has not been verified: HDMI was disconnected at the time.</p>
 <h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Only the 320×320 input size has been verified.</li>
