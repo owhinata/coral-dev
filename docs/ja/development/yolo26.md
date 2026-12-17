@@ -126,15 +126,24 @@ YOLO26n は、ストライド 32（入力 320 なら 10×10）の特徴マップ
 
 ### 3. ONNX から TensorFlow へ自前で変換する
 
-[onnx2tf](https://github.com/PINTO0309/onnx2tf) で変換すると、連結（concat）の前後に `TRANSPOSE` が入り、Edge TPU コンパイラ 14.1 はそこから先を CPU に回してしまいます。区間に出てくる演算は 9 種類だけなので、すべてのテンソルを最初から NHWC で組み立てる小さな変換器を用意しました（[onnx_tf.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/onnx_tf.py)）。`TRANSPOSE` は 1 つも入りません。
+[onnx2tf](https://github.com/PINTO0309/onnx2tf) で変換すると、連結（concat）の前後に `TRANSPOSE` が入り、Edge TPU コンパイラ（14.1 でも 16.0 でも）はそこから先を CPU に回してしまいます。区間に出てくる演算は 9 種類だけなので、すべてのテンソルを最初から NHWC で組み立てる小さな変換器を用意しました（[onnx_tf.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/onnx_tf.py)）。`TRANSPOSE` は 1 つも入りません。
 
-アップサンプリングには `tf.compat.v1.image.resize_nearest_neighbor` を使います。`tf.image.resize` が出す `RESIZE_NEAREST_NEIGHBOR` は演算のバージョンが新しく、コンパイラに拒否されるためです。
+アップサンプリングには `tf.compat.v1.image.resize_nearest_neighbor` を使います。`tf.image.resize` が出す `RESIZE_NEAREST_NEIGHBOR` は演算のバージョンが新しく、コンパイラ 14.1 に拒否されたためです。
 
 ### 4. 重みをテンソル単位で量子化する {#per-tensor}
 
-TFLite コンバーターの既定では、畳み込みの重みは出力チャネルごとに別のスケールで量子化されます。この形式でもコンパイルは通りますが、Edge TPU での計算結果が CPU と大きくずれ（クラスの出力で最大 187 段階）、存在しない物体が検出されました。重みをテンソルごとに 1 つのスケールで量子化すると（[convert.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/convert.py#L56)）、調べた区間で Edge TPU と CPU の出力が完全に一致しました。
+TFLite コンバーターの既定では、畳み込みの重みは出力チャネルごとに別のスケールで量子化されます。この形式でもコンパイルは通りますが、Edge TPU での計算結果が CPU と大きくずれ（クラスの出力で最大 187 段階）、存在しない物体が検出されました。重みをテンソルごとに 1 つのスケールで量子化すると（[convert.py](https://github.com/owhinata/coral-dev/blob/77312fdc41de2d32296a4ea5cc14d89231e81845/apps/yolo26/src/convert.py#L57)）、調べた区間で Edge TPU と CPU の出力が完全に一致しました。
 
 代わりに精度が約 2 ポイント下がります（PC での mAP が 27.7 → 25.5）。この差の一部は [QAT](#qat) で取り戻せます。
+
+この問題はコンパイラ 14.1 のものでした。16.0 では、出力チャネルごとのスケールでも Edge TPU の結果が CPU とほぼ一致します（ボードの 500 枚での mAP50-95）。
+
+| 重みのスケール | 14.1（Edge TPU） | 16.0（Edge TPU） | CPU（int8） |
+|---|---|---|---|
+| 出力チャネルごと | 26.65 | 30.75 | 30.94 |
+| テンソルごと（このアプリ） | 29.25 | 29.25 | — |
+
+このアプリは、QAT がテンソルごとのスケールを前提に学習するため、テンソルごとのままにしています（QAT の重みを出力チャネルごとで変換すると 28.05 に下がります）。
 
 ### 5. 後処理
 
@@ -197,7 +206,7 @@ Ryzen AI Max+ 395（Radeon 8060S、ROCm）での例です。既定の 3 エポ�
 
 ## Edge TPU コンパイラ
 
-[MobileNetV4 のアプリ](mobilenetv4.md)と同じく、アーカイブされた [google-coral/edgetpu](https://github.com/google-coral/edgetpu) リポジトリに残っているバージョン 14.1 のバイナリを、コミットを固定して取得します。上の「変換の内容」の 3 と 4 は、この古いコンパイラの制約に合わせたものです。
+[MobileNetV4 のアプリ](mobilenetv4.md#edge-tpu)と同じく、Ultralytics が再配布している 16.0 を使います。上の「変換の内容」の 3 と 4 は、以前使っていた 14.1 の制約に合わせたものです。3 は 16.0 でも必要です。4 は 16.0 では不要ですが、理由は[上](#per-tensor)のとおりです。
 
 ## 測定結果 {#results}
 

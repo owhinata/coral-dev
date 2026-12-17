@@ -2,7 +2,7 @@
 
 [MobileNetV4](https://arxiv.org/abs/2404.10518) の最小モデル Conv-S を Edge TPU で動かすためのアプリです。[timm](https://huggingface.co/timm/mobilenetv4_conv_small.e2400_r224_in1k) の学習済みモデルを PC 上で int8 の TFLite に変換し、Edge TPU 用にコンパイルしてボードへ転送します。
 
-Edge TPU での推論は 1.66 ms で、MobileNet v2（2.90 ms）の約 1.7 倍の速さです。精度は、学習なしの変換で MobileNet v2 と同程度、量子化を考慮した学習（QAT）を加えると約 2 ポイント上です（[測定結果](#results)）。変換済みのモデルもリポジトリに入っています（[ビルド済みモデル](#prebuilt)）。
+Edge TPU での推論は 1.74 ms で、MobileNet v2（2.90 ms）の約 1.7 倍の速さです。精度は、学習なしの変換で MobileNet v2 と同程度、量子化を考慮した学習（QAT）を加えると約 2 ポイント上です（[測定結果](#results)）。変換済みのモデルもリポジトリに入っています（[ビルド済みモデル](#prebuilt)）。
 
 ## 構成
 
@@ -176,9 +176,13 @@ Ryzen AI Max+ 395（Radeon 8060S、ROCm）での例です。既定の 2 エポ�
 !!! note "Strix Halo（Radeon 8060S）での PyTorch"
     pytorch.org の `rocm6.4` 版と、AMD 配布の ROCm 6.4.4 版の wheel は、この GPU 用のカーネルを含まず動きませんでした。動作を確認したのは、Strix Halo 専用の nightly（`pip install --index-url https://rocm.nightlies.amd.com/v2/gfx1151/ torch torchvision`）と、AMD 配布の ROCm 7.2.4 版の wheel です。後者は ROCm 本体を同梱しないので、ROCm 7.2.4 のランタイムが別に必要です。
 
-## Edge TPU コンパイラ
+## Edge TPU コンパイラ {#edge-tpu}
 
-Coral の apt リポジトリ（`packages.cloud.google.com/apt` の `coral-edgetpu-stable`）は 2026 年 12 月時点で 404 を返し、`edgetpu-compiler` パッケージは入手できません。このアプリは、アーカイブされた [google-coral/edgetpu](https://github.com/google-coral/edgetpu) リポジトリに残っているバージョン 14.1 のバイナリを、コミットを固定して取得します（[CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/CMakeLists.txt#L30)）。apt で配布されていた 16.0 より古い版ですが、このモデルは問題なくコンパイルでき、ボードの libedgetpu（ランタイムバージョン 14）で動作します。
+Coral の apt リポジトリ（`packages.cloud.google.com/apt` の `coral-edgetpu-stable`）は 2026 年 12 月時点で 404 を返し、`edgetpu-compiler` パッケージは入手できません。このアプリは、Google が最後に出したバージョン 16.0 を使います。[Ultralytics](https://github.com/ultralytics/assets/releases/tag/v0.0.0) が `edgetpu-compiler` 16.0 の Debian パッケージの中身を改変せずに再配布しており、Ultralytics 自身も Edge TPU 向けのエクスポートでこれをダウンロードしています。
+
+[cmake/edgetpu-compiler.cmake](https://github.com/owhinata/coral-dev/blob/77312fdc41de2d32296a4ea5cc14d89231e81845/cmake/edgetpu-compiler.cmake) が、設定（configure）のときに一度だけ `edgetpu/compiler/` にダウンロードし、SHA-256 を確かめて展開します。`build/` の外に置くのは、ビルドディレクトリを消しても取り直さずに済むようにするためです（git の管理対象外）。ローダーと libc を同梱しているので、apt や sudo は要りません。
+
+以前は、アーカイブされた [google-coral/edgetpu](https://github.com/google-coral/edgetpu) リポジトリに残っている 14.1 を使っていました。このモデルは 14.1 でも 16.0 でも全演算が Edge TPU に載り、ボードでの精度も同じです。推論時間は 14.1 の 1.66 ms から 1.74 ms に延びました。
 
 ## 測定結果 {#results}
 
@@ -186,8 +190,8 @@ Coral Dev Board（Debian 13、カーネル 7.3、LiteRT 2.4.2）での値です�
 
 | モデル | Edge TPU (ms) | CPU 4 スレッド (ms) | Top-1（PC、8000 枚） | Top-1（Edge TPU、2000 枚） |
 |---|---|---|---|---|
-| MobileNetV4 Conv-S（int8、QAT） | 1.66 | 13.01 | 60.50% | 59.20% |
-| MobileNetV4 Conv-S（int8、学習なし） | 1.66 | 13.13 | 58.86% | 57.25% |
+| MobileNetV4 Conv-S（int8、QAT） | 1.74 | 13.01 | 60.50% | 59.20% |
+| MobileNetV4 Conv-S（int8、学習なし） | 1.74 | 13.13 | 58.86% | 57.25% |
 | MobileNet v2（int8、Coral 配布） | 2.90 | 23.05 | 58.54% | 56.15% |
 | MobileNetV4 Conv-S（float） | — | — | 60.61% | — |
 

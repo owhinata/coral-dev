@@ -126,15 +126,24 @@ The original model often splits a convolution's output in two along the channels
 
 ### 3. Translate ONNX to TensorFlow with our own code
 
-[onnx2tf](https://github.com/PINTO0309/onnx2tf) puts `TRANSPOSE` around concatenations, and Edge TPU Compiler 14.1 leaves everything after the first one to the CPU. The segments use only nine kinds of operations, so a small translator builds every tensor as NHWC from the start ([onnx_tf.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/onnx_tf.py)). The result contains no `TRANSPOSE`.
+[onnx2tf](https://github.com/PINTO0309/onnx2tf) puts `TRANSPOSE` around concatenations, and the Edge TPU compiler (14.1 and 16.0 alike) leaves everything after the first one to the CPU. The segments use only nine kinds of operations, so a small translator builds every tensor as NHWC from the start ([onnx_tf.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/onnx_tf.py)). The result contains no `TRANSPOSE`.
 
-Upsampling uses `tf.compat.v1.image.resize_nearest_neighbor`: the `RESIZE_NEAREST_NEIGHBOR` that `tf.image.resize` produces has a newer operation version, which the compiler rejects.
+Upsampling uses `tf.compat.v1.image.resize_nearest_neighbor`: the `RESIZE_NEAREST_NEIGHBOR` that `tf.image.resize` produces has a newer operation version, which compiler 14.1 rejected.
 
 ### 4. Quantize the weights per tensor {#per-tensor}
 
-By default the TFLite converter quantizes convolution weights with a separate scale per output channel. Such models compile, but on the Edge TPU the results differed widely from the CPU (by up to 187 steps in the class outputs) and objects that are not there were detected. With one scale per weight tensor ([convert.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/convert.py#L56)), the outputs of the Edge TPU and the CPU matched exactly in the segment examined.
+By default the TFLite converter quantizes convolution weights with a separate scale per output channel. Such models compile, but on the Edge TPU the results differed widely from the CPU (by up to 187 steps in the class outputs) and objects that are not there were detected. With one scale per weight tensor ([convert.py](https://github.com/owhinata/coral-dev/blob/77312fdc41de2d32296a4ea5cc14d89231e81845/apps/yolo26/src/convert.py#L57)), the outputs of the Edge TPU and the CPU matched exactly in the segment examined.
 
 This costs about 2 points of accuracy (mAP on the PC 27.7 → 25.5). [QAT](#qat) recovers part of it.
+
+The problem was in compiler 14.1. With 16.0 the Edge TPU results nearly match the CPU with a scale per output channel as well (mAP50-95 on the board's 500 images):
+
+| Weight scales | 14.1 (Edge TPU) | 16.0 (Edge TPU) | CPU (int8) |
+|---|---|---|---|
+| per output channel | 26.65 | 30.75 | 30.94 |
+| per tensor (this app) | 29.25 | 29.25 | — |
+
+This app stays with one scale per tensor because QAT trains for it (converting the QAT weights with a scale per output channel drops to 28.05).
 
 ### 5. Post-processing
 
@@ -197,7 +206,7 @@ Another setting of the loss weights and learning rate (class weight 1, learning 
 
 ## Edge TPU compiler
 
-As in the [MobileNetV4 app](mobilenetv4.md), the version 14.1 binary that remains in the archived [google-coral/edgetpu](https://github.com/google-coral/edgetpu) repository is fetched at a pinned commit. Steps 3 and 4 of the conversion above are there because of this old compiler's limits.
+As in the [MobileNetV4 app](mobilenetv4.md#edge-tpu), the 16.0 that Ultralytics redistributes is used. Steps 3 and 4 of the conversion above were made for the limits of 14.1, used earlier. Step 3 is still needed with 16.0. Step 4 is not, but is kept for the reason given [above](#per-tensor).
 
 ## Results {#results}
 
