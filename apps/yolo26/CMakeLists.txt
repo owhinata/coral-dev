@@ -45,6 +45,15 @@ if(NOT EXISTS "${WORK}/${SAMPLE}")
     file(DOWNLOAD "${TEST_DATA_URL}/${SAMPLE}" "${WORK}/${SAMPLE}")
 endif()
 
+# A 2-second clip of people walking (Ultralytics' Solutions test video), for the counter's test
+set(COUNTER_VIDEO counter_demo.mp4)
+if(NOT EXISTS "${WORK}/${COUNTER_VIDEO}")
+    message(STATUS "Downloading ${COUNTER_VIDEO} ...")
+    file(DOWNLOAD https://github.com/ultralytics/assets/releases/download/v0.0.0/solutions_ci_demo.mp4
+         "${WORK}/${COUNTER_VIDEO}"
+         EXPECTED_HASH SHA256=a8b0df3073740f808aa0aca3cff7787140837bfa24e01c934ba2cca474fd03cc)
+endif()
+
 # --- Conversion environment ---
 add_custom_command(OUTPUT ${VENV}/.ready
     COMMAND python3 -m venv ${VENV}
@@ -160,6 +169,10 @@ coral_add_deploy_target(
           "${SRC}/coco.py:coco.py"
           "${SRC}/board_eval.py:board_eval.py"
           "${SRC}/edgetpuvision_detect.py:edgetpuvision_detect.py"
+          "${SRC}/edgetpuvision_counter.py:edgetpuvision_counter.py"
+          "${SRC}/tracker.py:tracker.py"
+          "${SRC}/counter.py:counter.py"
+          "${WORK}/${COUNTER_VIDEO}:${COUNTER_VIDEO}"
 )
 
 # The first 500 validation images (about 150 MB), only needed for the accuracy test.
@@ -194,6 +207,22 @@ add_custom_target(run-edgetpuvision-server
     USES_TERMINAL
     COMMENT "Running YOLO26n in edgetpuvision's streaming server on Coral Dev Board")
 add_dependencies(run-edgetpuvision-server deploy)
+
+# Counting objects that cross a line (like Ultralytics' ObjectCounter), shown the same two ways.
+# Pass other options by calling edgetpuvision.sh directly, e.g. --line 0,0.5,1,0.5 --filter person.
+set(ETV_COUNTER "bash /home/mendel/work/edgetpuvision/edgetpuvision.sh ${DEPLOY_DIR}/edgetpuvision_counter.py")
+add_custom_target(run-counter
+    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
+            ${_CORAL_SCRIPTS_DIR}/run.sh "${ETV_COUNTER} main --model ${ETV_MODEL}"
+    USES_TERMINAL
+    COMMENT "Running the YOLO26n object counter on Coral Dev Board (HDMI)")
+add_dependencies(run-counter deploy)
+add_custom_target(run-counter-server
+    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
+            ${_CORAL_SCRIPTS_DIR}/run.sh "${ETV_COUNTER} main_server --model ${ETV_MODEL}"
+    USES_TERMINAL
+    COMMENT "Running the YOLO26n object counter's streaming server on Coral Dev Board")
+add_dependencies(run-counter-server deploy)
 
 # mAP of the Edge TPU: the board prints its detections, the PC scores them. Needs deploy-eval.
 set(BOARD_EVAL "${BOARD_PYTHON} ${DEPLOY_DIR}/board_eval.py")
@@ -230,6 +259,15 @@ add_test(NAME edgetpuvision
 set_tests_properties(edgetpuvision PROPERTIES
     LABELS "edgetpu;camera;gpu"
     PASS_REGULAR_EXPRESSION "Inference \\(rate=[1-9]")
+
+# The counter on the test video, without a display. The people there walk up and down, so the
+# line is the horizontal one across the middle instead of the default vertical one.
+add_test(NAME counter
+    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
+            "${ETV_COUNTER} main --model ${ETV_MODEL} --source ${DEPLOY_DIR}/${COUNTER_VIDEO} --displaymode none --print --line 0,0.5,1,0.5")
+set_tests_properties(counter PROPERTIES
+    LABELS "edgetpu;gpu"
+    PASS_REGULAR_EXPRESSION "(IN|OUT) #[0-9]+ person")
 
 if(QAT_WEIGHTS)
     add_test(NAME detect-qat-edgetpu
