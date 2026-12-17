@@ -167,6 +167,7 @@ coral_add_deploy_target(
           "${SRC}/detect.py:detect.py"
           "${SRC}/coco.py:coco.py"
           "${SRC}/board_eval.py:board_eval.py"
+          "${SRC}/edgetpuvision_detect.py:edgetpuvision_detect.py"
 )
 
 # The first 500 validation images (about 150 MB), only needed for the accuracy test.
@@ -179,6 +180,28 @@ add_custom_target(deploy-eval
 # Absolute paths: the run target passes the command through make, which would split "cd ... &&".
 set(DETECT "${BOARD_PYTHON} ${DEPLOY_DIR}/detect.py --input ${DEPLOY_DIR}/${SAMPLE}")
 coral_add_run_target(COMMAND "${DETECT} --model ${DEPLOY_DIR}/${NAME} --output ${DEPLOY_DIR}/result.jpg")
+
+# YOLO26n in edgetpuvision (camera -> Edge TPU -> HDMI display or browser) until Ctrl-C.
+# edgetpuvision runs src/edgetpuvision_detect.py; deploy apps/edgetpuvision first
+# (cmake --build build/edgetpuvision --target deploy). The fine-tuned model is used if it was built.
+set(ETV "bash /home/mendel/work/edgetpuvision/edgetpuvision.sh ${DEPLOY_DIR}/edgetpuvision_detect.py")
+set(ETV_MODEL ${DEPLOY_DIR}/${NAME})
+if(QAT_WEIGHTS)
+    set(ETV_MODEL ${DEPLOY_DIR}/${NAME_QAT})
+endif()
+add_custom_target(run-edgetpuvision
+    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
+            ${_CORAL_SCRIPTS_DIR}/run.sh "${ETV} main --model ${ETV_MODEL}"
+    USES_TERMINAL
+    COMMENT "Running YOLO26n in edgetpuvision on Coral Dev Board (HDMI)")
+add_dependencies(run-edgetpuvision deploy)
+# Streamed to a browser: http://<board>:4664/
+add_custom_target(run-edgetpuvision-server
+    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
+            ${_CORAL_SCRIPTS_DIR}/run.sh "${ETV} main_server --model ${ETV_MODEL}"
+    USES_TERMINAL
+    COMMENT "Running YOLO26n in edgetpuvision's streaming server on Coral Dev Board")
+add_dependencies(run-edgetpuvision-server deploy)
 
 # mAP of the Edge TPU: the board prints its detections, the PC scores them. Needs deploy-eval.
 set(BOARD_EVAL "${BOARD_PYTHON} ${DEPLOY_DIR}/board_eval.py")
@@ -207,6 +230,14 @@ set_tests_properties(detect-edgetpu PROPERTIES LABELS "edgetpu" PASS_REGULAR_EXP
 add_test(NAME detect-cpu
     COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh "${DETECT} --model ${DEPLOY_DIR}/${NAME} --cpu")
 set_tests_properties(detect-cpu PROPERTIES LABELS "cpu" PASS_REGULAR_EXPRESSION "person: 0")
+
+# Headless for 10 s; needs apps/edgetpuvision deployed.
+add_test(NAME edgetpuvision
+    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
+            "ETV_DURATION=10 ${ETV} main --model ${ETV_MODEL} --displaymode none --print")
+set_tests_properties(edgetpuvision PROPERTIES
+    LABELS "edgetpu;camera;gpu"
+    PASS_REGULAR_EXPRESSION "Inference \\(rate=[1-9]")
 
 if(QAT_WEIGHTS)
     add_test(NAME detect-qat-edgetpu

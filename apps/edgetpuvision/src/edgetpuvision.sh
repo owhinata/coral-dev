@@ -2,34 +2,42 @@
 # edgetpuvision.sh — run an edgetpuvision app on the board.
 #
 # usage: edgetpuvision.sh APP [edgetpuvision arguments...]
+#        edgetpuvision.sh FILE.py FUNCTION [arguments...]
 #   APP: detect | classify            (HDMI display, needs Weston)
 #        detect_server | classify_server  (browser: http://<board>:4664/)
-#        yolo26 | yolo26_server   YOLO26n (deploy apps/yolo26 first)
+#   FILE.py FUNCTION: an app kept outside edgetpuvision (see run_app.py), e.g.
+#        ~/work/yolo26/edgetpuvision_detect.py main_server --model ~/work/yolo26/yolo26n_320
 #
-# --model / --labels default to the models deployed next to this script,
-# --source defaults to the CSI camera (/dev/video0:UYVY:1280x960:30/1), and
-# --bitrate of the *_server apps to 4 Mbit/s (upstream: 1 Mbit/s, which looks
-# blocky at 1280x960; x264 needs about the same CPU for both).
+# --model / --labels of the built-in apps default to the models deployed next to
+# this script, --source defaults to the CSI camera (/dev/video0:UYVY:1280x960:30/1),
+# and --bitrate of the servers (APP *_server, FUNCTION *server) to 4 Mbit/s
+# (upstream: 1 Mbit/s, which looks blocky at 1280x960; x264 needs about the same
+# CPU for both).
 #
 # Environment variables:
 #   ETV_DURATION   Stop after this many seconds (default: run until Ctrl-C)
 #   BOARD_PYTHON   Python with PyCoral (default: ~/.litert/bin/python)
-#   YOLO26_DIR     Where apps/yolo26 deployed its models (default: ~/work/yolo26)
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 PYTHON="${BOARD_PYTHON:-$HOME/.litert/bin/python}"
 
-app="${1:?usage: edgetpuvision.sh detect|classify|detect_server|classify_server [arguments...]}"
+usage="usage: edgetpuvision.sh detect|classify|detect_server|classify_server [arguments...]
+       edgetpuvision.sh FILE.py FUNCTION [arguments...]"
+app="${1:?$usage}"
 shift
+app_args=("$app")
+server=0
+[[ "$app" == *_server ]] && server=1
 
-yolo_dir="${YOLO26_DIR:-$HOME/work/yolo26}"
+model=""
+labels=""
 case "$app" in
-  yolo26*)
-    # The fine-tuned model if it was built (apps/yolo26 -DQAT_WEIGHTS=...), else the plain one.
-    model="$yolo_dir/yolo26n_320"
-    [ -f "$yolo_dir/yolo26n_320_qat.json" ] && model="$yolo_dir/yolo26n_320_qat"
-    labels="" ;;
+  *.py)
+    function="${1:?$usage}"
+    shift
+    app_args=("$(readlink -f "$app")" "$function")  # absolute: the app runs from $DIR
+    [[ "$function" == *server ]] && server=1 ;;
   detect*)
     model="$DIR/ssd_mobilenet_v2_coco_quant_postprocess_edgetpu.tflite"
     labels="$DIR/coco_labels.txt" ;;
@@ -54,12 +62,11 @@ for arg in "$@"; do
   prev="$arg"
 done
 args=("$@")
-if [ "$has_model" = 0 ]; then
-  args+=(--model "$model")
-  [ -n "$labels" ] && args+=(--labels "$labels")
+if [ "$has_model" = 0 ] && [ -n "$model" ]; then
+  args+=(--model "$model" --labels "$labels")
 fi
 [ "$has_source" = 1 ] || args+=(--source "$source")
-if [[ "$app" == *_server ]] && [ "$has_bitrate" = 0 ]; then
+if [ "$server" = 1 ] && [ "$has_bitrate" = 0 ]; then
   args+=(--bitrate 4000000)
 fi
 
@@ -77,11 +84,9 @@ if [ -z "${WAYLAND_DISPLAY:-}" ] && [ -S /run/weston/wayland-1 ]; then
   export XDG_RUNTIME_DIR=/run/weston WAYLAND_DISPLAY=wayland-1
 fi
 export GST_PLUGIN_PATH="$DIR/plugins${GST_PLUGIN_PATH:+:$GST_PLUGIN_PATH}"
-# yolo26_detect.py imports the YOLO26n runtime that apps/yolo26 deploys.
-export PYTHONPATH="$yolo_dir${PYTHONPATH:+:$PYTHONPATH}"
 
 cd "$DIR"
-cmd=("$PYTHON" "$DIR/run_app.py" "$app" "${args[@]}")
+cmd=("$PYTHON" "$DIR/run_app.py" "${app_args[@]}" "${args[@]}")
 if [ -n "${ETV_DURATION:-}" ]; then
   exec timeout -s INT "$ETV_DURATION" "${cmd[@]}"
 fi

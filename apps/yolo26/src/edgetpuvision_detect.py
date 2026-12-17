@@ -1,12 +1,16 @@
-"""edgetpuvision detection with YOLO26n (apps/yolo26) instead of an SSD model.
+"""edgetpuvision detection with YOLO26n instead of an SSD model.
 
-edgetpuvision hands every frame to a render generator as an RGB image of the
-model's input size (letterboxed by glbox on the GPU) and draws the SVG it gets
-back. This generator runs the three-segment YOLO26n from apps/yolo26 on that
-image and reuses edgetpuvision's detection overlay.
+edgetpuvision (apps/edgetpuvision) hands every frame to a render generator as an
+RGB image of the model's input size (letterboxed by glbox on the GPU) and draws
+the SVG it gets back. This generator runs the three-segment YOLO26n (yolo26.py,
+deployed next to this file) on that image and reuses edgetpuvision's detection
+overlay.
 
-usage (through run_app.py): yolo26 | yolo26_server  --model PREFIX [options]
-  PREFIX: the files written by apps/yolo26, e.g. ~/work/yolo26/yolo26n_320
+usage, on the board with apps/edgetpuvision deployed:
+  ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/edgetpuvision_detect.py \
+      main | main_server  --model PREFIX [options]
+  main: HDMI display, main_server: browser (http://<board>:4664/)
+  PREFIX: the files written by this app, e.g. ~/work/yolo26/yolo26n_320
 """
 import time
 
