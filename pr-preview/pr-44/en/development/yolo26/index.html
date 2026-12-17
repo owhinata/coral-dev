@@ -1475,7 +1475,7 @@
 <td>App for detecting in the camera image with <a href="../edgetpuvision/">edgetpuvision</a></td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/8acd8ff3c2aa039e6d09ee1b2ac6add8a79241cf/apps/yolo26/src/edgetpuvision_counter.py">src/edgetpuvision_counter.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/8acd8ff3c2aa039e6d09ee1b2ac6add8a79241cf/apps/yolo26/src/tracker.py">tracker.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/8acd8ff3c2aa039e6d09ee1b2ac6add8a79241cf/apps/yolo26/src/counter.py">counter.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/edgetpuvision_counter.py">src/edgetpuvision_counter.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py">tracker.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py">counter.py</a></td>
 <td>App that counts objects crossing a line (<a href="#counter">Counting objects</a>)</td>
 </tr>
 <tr>
@@ -1783,7 +1783,7 @@
 </code></pre></div>
 <p>The overlay shows the counting line (yellow), the tracked objects with their numbers and recent paths, and the IN and OUT counts (also per class). To change the line or the classes, call the launcher directly:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>scripts/run.sh<span class="w"> </span><span class="s1">'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/edgetpuvision_counter.py main_server \</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="s1">    --model ~/work/yolo26/yolo26n_320_qat --line 0.5,0,0.5,1 --filter person,car --print'</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="s1">    --model ~/work/yolo26/yolo26n_320_qat --line 0,0.5,1,0.5 --filter person,car --print'</span>
 </code></pre></div>
 <table>
 <thead>
@@ -1795,7 +1795,7 @@
 <tbody>
 <tr>
 <td><code>--line X1,Y1,X2,Y2</code></td>
-<td>The counting line, in fractions of the camera image's width and height (default: a horizontal line across the middle, <code>0,0.5,1,0.5</code>)</td>
+<td>The counting line, in fractions of the camera image's width and height (default: a vertical line down the middle, <code>0.5,0,0.5,1</code>; the example above uses the horizontal one across the middle)</td>
 </tr>
 <tr>
 <td><code>--filter</code></td>
@@ -1812,9 +1812,9 @@
 </tbody>
 </table>
 <ul>
-<li><strong>Tracking</strong> (<a href="https://github.com/owhinata/coral-dev/blob/8acd8ff3c2aa039e6d09ee1b2ac6add8a79241cf/apps/yolo26/src/tracker.py#L88">tracker.py</a>): tracking in the manner of ByteTrack, written with NumPy only. Each object has a constant-velocity Kalman filter that predicts its next position, and detections are matched to the predictions by box overlap (IoU): first those scoring 0.25 or more, then the weak ones between 0.1 and 0.25, so an object that is partly hidden and scores lower keeps its track. A new track gets its number once it is matched again in the next frame. Tracks lost for 30 frames are dropped.</li>
-<li><strong>Counting</strong> (<a href="https://github.com/owhinata/coral-dev/blob/8acd8ff3c2aa039e6d09ee1b2ac6add8a79241cf/apps/yolo26/src/counter.py#L21">counter.py</a>): when the step of an object's centre from the previous frame to this one crosses the line, the object is counted, once. Down across a line wider than tall, or right across a taller one, is IN; the other way is OUT. This is the rule of Ultralytics' ObjectCounter with a line.</li>
-<li><strong>Test</strong>: the 2-second video that Ultralytics uses to test its Solutions (people walking, 640x360) is downloaded at configure time and deployed (<a href="https://github.com/owhinata/coral-dev/blob/8acd8ff3c2aa039e6d09ee1b2ac6add8a79241cf/apps/yolo26/CMakeLists.txt#L48-L55">CMakeLists.txt</a>). The test runs the counter on it with <code>--source</code> and no display and checks that people were counted (IN 2, OUT 2 with the training-free model).</li>
+<li><strong>Tracking</strong> (<a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py#L88">tracker.py</a>): tracking in the manner of ByteTrack, written with NumPy only. Each object has a constant-velocity Kalman filter that predicts its next position, and detections are matched to the predictions by box overlap (IoU): first those scoring 0.25 or more, then the weak ones between 0.1 and 0.25, so an object that is partly hidden and scores lower keeps its track. A new track gets its number once it is matched again in the next frame. Tracks lost for 30 frames are dropped.</li>
+<li><strong>Counting</strong> (<a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py#L21">counter.py</a>): when the step of an object's centre from the previous frame to this one crosses the line, the object is counted, once. Down across a line wider than tall, or right across a taller one, is IN; the other way is OUT. This is the rule of Ultralytics' ObjectCounter with a line.</li>
+<li><strong>Test</strong>: the 2-second video that Ultralytics uses to test its Solutions (people walking, 640x360) is downloaded at configure time and deployed (<a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/CMakeLists.txt#L48-L55">CMakeLists.txt</a>). The people in it walk up and down, so the test uses the horizontal line across the middle (<code>--line 0,0.5,1,0.5</code>), runs the counter on the video with <code>--source</code> and no display, and checks that people were counted (IN 2, OUT 2 with the training-free model).</li>
 </ul>
 <table>
 <thead>
