@@ -21,7 +21,7 @@ YOLO26n has two attention blocks that the Edge TPU cannot run. This app cuts the
 | [src/yolo26.py](https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py) | Runtime (three segments + attention + post-processing), used on the board and the PC |
 | [src/detect.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/detect.py) | Detect objects in one image on the board |
 | [src/edgetpuvision_detect.py](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/src/edgetpuvision_detect.py) | App for detecting in the camera image with [edgetpuvision](edgetpuvision.md) |
-| [src/edgetpuvision_counter.py](https://github.com/owhinata/coral-dev/blob/8acd8ff3c2aa039e6d09ee1b2ac6add8a79241cf/apps/yolo26/src/edgetpuvision_counter.py) / [tracker.py](https://github.com/owhinata/coral-dev/blob/8acd8ff3c2aa039e6d09ee1b2ac6add8a79241cf/apps/yolo26/src/tracker.py) / [counter.py](https://github.com/owhinata/coral-dev/blob/8acd8ff3c2aa039e6d09ee1b2ac6add8a79241cf/apps/yolo26/src/counter.py) | App that counts objects crossing a line ([Counting objects](#counter)) |
+| [src/edgetpuvision_counter.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/edgetpuvision_counter.py) / [tracker.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py) / [counter.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py) | App that counts objects crossing a line ([Counting objects](#counter)) |
 | [src/board_eval.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/board_eval.py) | Run the detector over the evaluation images on the board |
 | [src/evaluate.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/evaluate.py) / [coco.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/coco.py) | mAP measurement (PC) |
 | [src/qat.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/qat.py) | Quantization-aware training (optional, on a machine with a GPU) |
@@ -282,19 +282,19 @@ The overlay shows the counting line (yellow), the tracked objects with their num
 
 ```bash
 scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/edgetpuvision_counter.py main_server \
-    --model ~/work/yolo26/yolo26n_320_qat --line 0.5,0,0.5,1 --filter person,car --print'
+    --model ~/work/yolo26/yolo26n_320_qat --line 0,0.5,1,0.5 --filter person,car --print'
 ```
 
 | Option | Meaning |
 |---|---|
-| `--line X1,Y1,X2,Y2` | The counting line, in fractions of the camera image's width and height (default: a horizontal line across the middle, `0,0.5,1,0.5`) |
+| `--line X1,Y1,X2,Y2` | The counting line, in fractions of the camera image's width and height (default: a vertical line down the middle, `0.5,0,0.5,1`; the example above uses the horizontal one across the middle) |
 | `--filter` | Classes to count (comma-separated, default: all) |
 | `--threshold` | Detection score that can start a track (default 0.25) |
 | `--print` | Print a line for every count |
 
-- **Tracking** ([tracker.py](https://github.com/owhinata/coral-dev/blob/8acd8ff3c2aa039e6d09ee1b2ac6add8a79241cf/apps/yolo26/src/tracker.py#L88)): tracking in the manner of ByteTrack, written with NumPy only. Each object has a constant-velocity Kalman filter that predicts its next position, and detections are matched to the predictions by box overlap (IoU): first those scoring 0.25 or more, then the weak ones between 0.1 and 0.25, so an object that is partly hidden and scores lower keeps its track. A new track gets its number once it is matched again in the next frame. Tracks lost for 30 frames are dropped.
-- **Counting** ([counter.py](https://github.com/owhinata/coral-dev/blob/8acd8ff3c2aa039e6d09ee1b2ac6add8a79241cf/apps/yolo26/src/counter.py#L21)): when the step of an object's centre from the previous frame to this one crosses the line, the object is counted, once. Down across a line wider than tall, or right across a taller one, is IN; the other way is OUT. This is the rule of Ultralytics' ObjectCounter with a line.
-- **Test**: the 2-second video that Ultralytics uses to test its Solutions (people walking, 640x360) is downloaded at configure time and deployed ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/8acd8ff3c2aa039e6d09ee1b2ac6add8a79241cf/apps/yolo26/CMakeLists.txt#L48-L55)). The test runs the counter on it with `--source` and no display and checks that people were counted (IN 2, OUT 2 with the training-free model).
+- **Tracking** ([tracker.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py#L88)): tracking in the manner of ByteTrack, written with NumPy only. Each object has a constant-velocity Kalman filter that predicts its next position, and detections are matched to the predictions by box overlap (IoU): first those scoring 0.25 or more, then the weak ones between 0.1 and 0.25, so an object that is partly hidden and scores lower keeps its track. A new track gets its number once it is matched again in the next frame. Tracks lost for 30 frames are dropped.
+- **Counting** ([counter.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py#L21)): when the step of an object's centre from the previous frame to this one crosses the line, the object is counted, once. Down across a line wider than tall, or right across a taller one, is IN; the other way is OUT. This is the rule of Ultralytics' ObjectCounter with a line.
+- **Test**: the 2-second video that Ultralytics uses to test its Solutions (people walking, 640x360) is downloaded at configure time and deployed ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/CMakeLists.txt#L48-L55)). The people in it walk up and down, so the test uses the horizontal line across the middle (`--line 0,0.5,1,0.5`), runs the counter on the video with `--source` and no display, and checks that people were counted (IN 2, OUT 2 with the training-free model).
 
 | How | Measured (1280x960, camera) |
 |---|---|

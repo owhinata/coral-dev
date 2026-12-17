@@ -21,7 +21,7 @@ YOLO26n には Edge TPU で実行できない注意機構（attention）が 2 �
 | [src/yolo26.py](https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py) | 実行部（3 区間 + 注意機構 + 後処理）。ボードと PC の両方で使用 |
 | [src/detect.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/detect.py) | ボード上で画像 1 枚から物体を検出 |
 | [src/edgetpuvision_detect.py](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/src/edgetpuvision_detect.py) | [edgetpuvision](edgetpuvision.md) でカメラの映像を検出するアプリ |
-| [src/edgetpuvision_counter.py](https://github.com/owhinata/coral-dev/blob/8acd8ff3c2aa039e6d09ee1b2ac6add8a79241cf/apps/yolo26/src/edgetpuvision_counter.py) / [tracker.py](https://github.com/owhinata/coral-dev/blob/8acd8ff3c2aa039e6d09ee1b2ac6add8a79241cf/apps/yolo26/src/tracker.py) / [counter.py](https://github.com/owhinata/coral-dev/blob/8acd8ff3c2aa039e6d09ee1b2ac6add8a79241cf/apps/yolo26/src/counter.py) | 線を横切った物体を数えるアプリ（[物体を数える](#counter)） |
+| [src/edgetpuvision_counter.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/edgetpuvision_counter.py) / [tracker.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py) / [counter.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py) | 線を横切った物体を数えるアプリ（[物体を数える](#counter)） |
 | [src/board_eval.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/board_eval.py) | ボード上で評価用の画像をまとめて検出 |
 | [src/evaluate.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/evaluate.py) / [coco.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/coco.py) | mAP の測定（PC） |
 | [src/qat.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/qat.py) | 量子化を考慮した学習（GPU のあるマシンで実行、任意） |
@@ -282,19 +282,19 @@ cd build/yolo26 && ctest -R counter                           # テスト用の�
 
 ```bash
 scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/edgetpuvision_counter.py main_server \
-    --model ~/work/yolo26/yolo26n_320_qat --line 0.5,0,0.5,1 --filter person,car --print'
+    --model ~/work/yolo26/yolo26n_320_qat --line 0,0.5,1,0.5 --filter person,car --print'
 ```
 
 | 引数 | 内容 |
 |---|---|
-| `--line X1,Y1,X2,Y2` | 数える線。カメラの映像の幅と高さに対する割合（既定: 中央の水平線 `0,0.5,1,0.5`） |
+| `--line X1,Y1,X2,Y2` | 数える線。カメラの映像の幅と高さに対する割合（既定: 中央の縦線 `0.5,0,0.5,1`。上の例は中央の横線） |
 | `--filter` | 数えるクラス（カンマ区切り、既定: すべて） |
 | `--threshold` | 追跡を始められる検出の信頼度（既定 0.25） |
 | `--print` | 数えるたびに 1 行出力する |
 
-- **追跡**（[tracker.py](https://github.com/owhinata/coral-dev/blob/8acd8ff3c2aa039e6d09ee1b2ac6add8a79241cf/apps/yolo26/src/tracker.py#L88)）: ByteTrack と同じ考え方の追跡を NumPy だけで書いたものです。物体ごとにカルマンフィルタ（等速度）で次の位置を予測し、枠の重なり（IoU）で検出と対応付けます。まず信頼度 0.25 以上の検出、次に 0.1〜0.25 の弱い検出の順に対応付けるので、一部が隠れて信頼度が下がった物体も追跡が途切れにくくなります。新しい追跡は、次のフレームでも対応が取れたときに番号を振ります。30 フレーム見失うと捨てます。
-- **数え方**（[counter.py](https://github.com/owhinata/coral-dev/blob/8acd8ff3c2aa039e6d09ee1b2ac6add8a79241cf/apps/yolo26/src/counter.py#L21)）: 前のフレームから今のフレームへの物体の中心の移動が線と交われば、その物体を 1 回だけ数えます。横長の線を下向きに、縦長の線を右向きに横切れば IN、逆なら OUT です。Ultralytics の ObjectCounter（線の場合）と同じ規則です。
-- **テスト**: Ultralytics が Solutions のテストに使っている 2 秒の動画（人が歩く様子、640x360）を、設定時にダウンロードしてボードに送ります（[CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/8acd8ff3c2aa039e6d09ee1b2ac6add8a79241cf/apps/yolo26/CMakeLists.txt#L48-L55)）。この動画を `--source` に指定して表示なしで動かし、人を数えたことを確認します（学習なしのモデルで IN 2、OUT 2）。
+- **追跡**（[tracker.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py#L88)）: ByteTrack と同じ考え方の追跡を NumPy だけで書いたものです。物体ごとにカルマンフィルタ（等速度）で次の位置を予測し、枠の重なり（IoU）で検出と対応付けます。まず信頼度 0.25 以上の検出、次に 0.1〜0.25 の弱い検出の順に対応付けるので、一部が隠れて信頼度が下がった物体も追跡が途切れにくくなります。新しい追跡は、次のフレームでも対応が取れたときに番号を振ります。30 フレーム見失うと捨てます。
+- **数え方**（[counter.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py#L21)）: 前のフレームから今のフレームへの物体の中心の移動が線と交われば、その物体を 1 回だけ数えます。横長の線を下向きに、縦長の線を右向きに横切れば IN、逆なら OUT です。Ultralytics の ObjectCounter（線の場合）と同じ規則です。
+- **テスト**: Ultralytics が Solutions のテストに使っている 2 秒の動画（人が歩く様子、640x360）を、設定時にダウンロードしてボードに送ります（[CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/CMakeLists.txt#L48-L55)）。この動画では人が上下に歩くので、線を中央の横線（`--line 0,0.5,1,0.5`）にし、`--source` に指定して表示なしで動かし、人を数えたことを確認します（学習なしのモデルで IN 2、OUT 2）。
 
 | 実行方法 | 実測（1280x960、カメラ） |
 |---|---|
