@@ -2,7 +2,7 @@
 
 An app for running Conv-S, the smallest [MobileNetV4](https://arxiv.org/abs/2404.10518) model, on the Edge TPU. It converts the pretrained model from [timm](https://huggingface.co/timm/mobilenetv4_conv_small.e2400_r224_in1k) to an int8 TFLite model on the PC, compiles it for the Edge TPU and copies it to the board.
 
-Inference on the Edge TPU takes 1.66 ms, about 1.7 times as fast as MobileNet v2 (2.90 ms). Accuracy is on par with MobileNet v2 with the training-free conversion, and about 2 points higher with quantization-aware training (QAT) added (see [Results](#results)). The converted models are also checked in (see [Prebuilt models](#prebuilt)).
+Inference on the Edge TPU takes 1.74 ms, about 1.7 times as fast as MobileNet v2 (2.90 ms). Accuracy is on par with MobileNet v2 with the training-free conversion, and about 2 points higher with quantization-aware training (QAT) added (see [Results](#results)). The converted models are also checked in (see [Prebuilt models](#prebuilt)).
 
 ## Layout
 
@@ -176,9 +176,13 @@ Converting the final weights to TFLite gives 60.50%, close to the simulated valu
 !!! note "PyTorch on Strix Halo (Radeon 8060S)"
     The `rocm6.4` wheels from pytorch.org and AMD's ROCm 6.4.4 wheels do not contain kernels for this GPU and did not work. What was verified to work are the Strix Halo nightly (`pip install --index-url https://rocm.nightlies.amd.com/v2/gfx1151/ torch torchvision`) and AMD's ROCm 7.2.4 wheels. The latter do not bundle ROCm itself, so the ROCm 7.2.4 runtime is needed separately.
 
-## Edge TPU compiler
+## Edge TPU compiler {#edge-tpu}
 
-As of December 2026 the Coral apt repository (`coral-edgetpu-stable` at `packages.cloud.google.com/apt`) returns 404, so the `edgetpu-compiler` package cannot be installed. This app fetches the version 14.1 binary that remains in the archived [google-coral/edgetpu](https://github.com/google-coral/edgetpu) repository, at a pinned commit ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/CMakeLists.txt#L30)). It is older than the 16.0 that apt used to distribute, but it compiles this model without problems and the result runs with the board's libedgetpu (runtime version 14).
+As of December 2026 the Coral apt repository (`coral-edgetpu-stable` at `packages.cloud.google.com/apt`) returns 404, so the `edgetpu-compiler` package cannot be installed. This app uses version 16.0, the last one Google released. [Ultralytics](https://github.com/ultralytics/assets/releases/tag/v0.0.0) redistributes the unmodified contents of the `edgetpu-compiler` 16.0 Debian package and downloads it in its own Edge TPU export.
+
+[cmake/edgetpu-compiler.cmake](https://github.com/owhinata/coral-dev/blob/77312fdc41de2d32296a4ea5cc14d89231e81845/cmake/edgetpu-compiler.cmake) downloads it once at configure time into `edgetpu/compiler/`, checks its SHA-256 and unpacks it. It sits outside `build/` so that deleting a build directory does not mean fetching it again (it is not tracked by git). It carries its own loader and libc, so neither apt nor sudo is needed.
+
+Earlier versions used 14.1, which remains in the archived [google-coral/edgetpu](https://github.com/google-coral/edgetpu) repository. With either compiler every operation of this model runs on the Edge TPU and the accuracy on the board is the same. Inference takes 1.74 ms instead of 1.66 ms with 14.1.
 
 ## Results {#results}
 
@@ -186,8 +190,8 @@ Measured on the Coral Dev Board (Debian 13, kernel 7.3, LiteRT 2.4.2). Inference
 
 | Model | Edge TPU (ms) | CPU, 4 threads (ms) | Top-1 (PC, 8000 images) | Top-1 (Edge TPU, 2000 images) |
 |---|---|---|---|---|
-| MobileNetV4 Conv-S (int8, QAT) | 1.66 | 13.01 | 60.50% | 59.20% |
-| MobileNetV4 Conv-S (int8, training-free) | 1.66 | 13.13 | 58.86% | 57.25% |
+| MobileNetV4 Conv-S (int8, QAT) | 1.74 | 13.01 | 60.50% | 59.20% |
+| MobileNetV4 Conv-S (int8, training-free) | 1.74 | 13.13 | 58.86% | 57.25% |
 | MobileNet v2 (int8, from Coral) | 2.90 | 23.05 | 58.54% | 56.15% |
 | MobileNetV4 Conv-S (float) | — | — | 60.61% | — |
 

@@ -1,7 +1,7 @@
 """Minimal ONNX -> TensorFlow translation for the conv-only segments of model.py.
 
 onnx2tf keeps some tensors channels-first and inserts TRANSPOSE around concatenations, which
-Edge TPU Compiler 14.1 does not map. Here every 4-D tensor is channels-last from the inputs on,
+the Edge TPU compiler does not map. Here every 4-D tensor is channels-last from the inputs on,
 so the result contains no transpose at all. Supported: Conv, Sigmoid, Mul, Add, Max, Clip, Concat,
 MaxPool (stride 1) and Resize (nearest, x2).
 """
