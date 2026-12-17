@@ -1011,7 +1011,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#edge-tpu-compiler" class="md-nav__link">
+  <a href="#edge-tpu" class="md-nav__link">
     <span class="md-ellipsis">
       
         Edge TPU compiler
@@ -1325,7 +1325,7 @@
 
 <h1 id="mobilenetv4-conv-s">MobileNetV4 Conv-S<a class="headerlink" href="#mobilenetv4-conv-s" title="Permanent link">&para;</a></h1>
 <p>An app for running Conv-S, the smallest <a href="https://arxiv.org/abs/2404.10518">MobileNetV4</a> model, on the Edge TPU. It converts the pretrained model from <a href="https://huggingface.co/timm/mobilenetv4_conv_small.e2400_r224_in1k">timm</a> to an int8 TFLite model on the PC, compiles it for the Edge TPU and copies it to the board.</p>
-<p>Inference on the Edge TPU takes 1.66 ms, about 1.7 times as fast as MobileNet v2 (2.90 ms). Accuracy is on par with MobileNet v2 with the training-free conversion, and about 2 points higher with quantization-aware training (QAT) added (see <a href="#results">Results</a>). The converted models are also checked in (see <a href="#prebuilt">Prebuilt models</a>).</p>
+<p>Inference on the Edge TPU takes 1.74 ms, about 1.7 times as fast as MobileNet v2 (2.90 ms). Accuracy is on par with MobileNet v2 with the training-free conversion, and about 2 points higher with quantization-aware training (QAT) added (see <a href="#results">Results</a>). The converted models are also checked in (see <a href="#prebuilt">Prebuilt models</a>).</p>
 <h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1546,8 +1546,10 @@
 <p class="admonition-title">PyTorch on Strix Halo (Radeon 8060S)</p>
 <p>The <code>rocm6.4</code> wheels from pytorch.org and AMD's ROCm 6.4.4 wheels do not contain kernels for this GPU and did not work. What was verified to work are the Strix Halo nightly (<code>pip install --index-url https://rocm.nightlies.amd.com/v2/gfx1151/ torch torchvision</code>) and AMD's ROCm 7.2.4 wheels. The latter do not bundle ROCm itself, so the ROCm 7.2.4 runtime is needed separately.</p>
 </div>
-<h2 id="edge-tpu-compiler">Edge TPU compiler<a class="headerlink" href="#edge-tpu-compiler" title="Permanent link">&para;</a></h2>
-<p>As of December 2026 the Coral apt repository (<code>coral-edgetpu-stable</code> at <code>packages.cloud.google.com/apt</code>) returns 404, so the <code>edgetpu-compiler</code> package cannot be installed. This app fetches the version 14.1 binary that remains in the archived <a href="https://github.com/google-coral/edgetpu">google-coral/edgetpu</a> repository, at a pinned commit (<a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/CMakeLists.txt#L30">CMakeLists.txt</a>). It is older than the 16.0 that apt used to distribute, but it compiles this model without problems and the result runs with the board's libedgetpu (runtime version 14).</p>
+<h2 id="edge-tpu">Edge TPU compiler<a class="headerlink" href="#edge-tpu" title="Permanent link">&para;</a></h2>
+<p>As of December 2026 the Coral apt repository (<code>coral-edgetpu-stable</code> at <code>packages.cloud.google.com/apt</code>) returns 404, so the <code>edgetpu-compiler</code> package cannot be installed. This app uses version 16.0, the last one Google released. <a href="https://github.com/ultralytics/assets/releases/tag/v0.0.0">Ultralytics</a> redistributes the unmodified contents of the <code>edgetpu-compiler</code> 16.0 Debian package and downloads it in its own Edge TPU export.</p>
+<p><a href="https://github.com/owhinata/coral-dev/blob/77312fdc41de2d32296a4ea5cc14d89231e81845/cmake/edgetpu-compiler.cmake">cmake/edgetpu-compiler.cmake</a> downloads it once at configure time into <code>edgetpu/compiler/</code>, checks its SHA-256 and unpacks it. It sits outside <code>build/</code> so that deleting a build directory does not mean fetching it again (it is not tracked by git). It carries its own loader and libc, so neither apt nor sudo is needed.</p>
+<p>Earlier versions used 14.1, which remains in the archived <a href="https://github.com/google-coral/edgetpu">google-coral/edgetpu</a> repository. With either compiler every operation of this model runs on the Edge TPU and the accuracy on the board is the same. Inference takes 1.74 ms instead of 1.66 ms with 14.1.</p>
 <h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
 <p>Measured on the Coral Dev Board (Debian 13, kernel 7.3, LiteRT 2.4.2). Inference time is the <code>benchmark_model</code> average; accuracy is Top-1 on ImageNetV2.</p>
 <table>
@@ -1563,14 +1565,14 @@
 <tbody>
 <tr>
 <td>MobileNetV4 Conv-S (int8, QAT)</td>
-<td>1.66</td>
+<td>1.74</td>
 <td>13.01</td>
 <td>60.50%</td>
 <td>59.20%</td>
 </tr>
 <tr>
 <td>MobileNetV4 Conv-S (int8, training-free)</td>
-<td>1.66</td>
+<td>1.74</td>
 <td>13.13</td>
 <td>58.86%</td>
 <td>57.25%</td>

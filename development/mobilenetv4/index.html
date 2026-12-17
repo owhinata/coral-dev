@@ -1325,7 +1325,7 @@
 
 <h1 id="mobilenetv4-conv-s">MobileNetV4 Conv-S<a class="headerlink" href="#mobilenetv4-conv-s" title="Permanent link">&para;</a></h1>
 <p><a href="https://arxiv.org/abs/2404.10518">MobileNetV4</a> の最小モデル Conv-S を Edge TPU で動かすためのアプリです。<a href="https://huggingface.co/timm/mobilenetv4_conv_small.e2400_r224_in1k">timm</a> の学習済みモデルを PC 上で int8 の TFLite に変換し、Edge TPU 用にコンパイルしてボードへ転送します。</p>
-<p>Edge TPU での推論は 1.66 ms で、MobileNet v2（2.90 ms）の約 1.7 倍の速さです。精度は、学習なしの変換で MobileNet v2 と同程度、量子化を考慮した学習（QAT）を加えると約 2 ポイント上です（<a href="#results">測定結果</a>）。変換済みのモデルもリポジトリに入っています（<a href="#prebuilt">ビルド済みモデル</a>）。</p>
+<p>Edge TPU での推論は 1.74 ms で、MobileNet v2（2.90 ms）の約 1.7 倍の速さです。精度は、学習なしの変換で MobileNet v2 と同程度、量子化を考慮した学習（QAT）を加えると約 2 ポイント上です（<a href="#results">測定結果</a>）。変換済みのモデルもリポジトリに入っています（<a href="#prebuilt">ビルド済みモデル</a>）。</p>
 <h2 id="_1">構成<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1547,7 +1547,9 @@
 <p>pytorch.org の <code>rocm6.4</code> 版と、AMD 配布の ROCm 6.4.4 版の wheel は、この GPU 用のカーネルを含まず動きませんでした。動作を確認したのは、Strix Halo 専用の nightly（<code>pip install --index-url https://rocm.nightlies.amd.com/v2/gfx1151/ torch torchvision</code>）と、AMD 配布の ROCm 7.2.4 版の wheel です。後者は ROCm 本体を同梱しないので、ROCm 7.2.4 のランタイムが別に必要です。</p>
 </div>
 <h2 id="edge-tpu">Edge TPU コンパイラ<a class="headerlink" href="#edge-tpu" title="Permanent link">&para;</a></h2>
-<p>Coral の apt リポジトリ（<code>packages.cloud.google.com/apt</code> の <code>coral-edgetpu-stable</code>）は 2026 年 12 月時点で 404 を返し、<code>edgetpu-compiler</code> パッケージは入手できません。このアプリは、アーカイブされた <a href="https://github.com/google-coral/edgetpu">google-coral/edgetpu</a> リポジトリに残っているバージョン 14.1 のバイナリを、コミットを固定して取得します（<a href="https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/CMakeLists.txt#L30">CMakeLists.txt</a>）。apt で配布されていた 16.0 より古い版ですが、このモデルは問題なくコンパイルでき、ボードの libedgetpu（ランタイムバージョン 14）で動作します。</p>
+<p>Coral の apt リポジトリ（<code>packages.cloud.google.com/apt</code> の <code>coral-edgetpu-stable</code>）は 2026 年 12 月時点で 404 を返し、<code>edgetpu-compiler</code> パッケージは入手できません。このアプリは、Google が最後に出したバージョン 16.0 を使います。<a href="https://github.com/ultralytics/assets/releases/tag/v0.0.0">Ultralytics</a> が <code>edgetpu-compiler</code> 16.0 の Debian パッケージの中身を改変せずに再配布しており、Ultralytics 自身も Edge TPU 向けのエクスポートでこれをダウンロードしています。</p>
+<p><a href="https://github.com/owhinata/coral-dev/blob/77312fdc41de2d32296a4ea5cc14d89231e81845/cmake/edgetpu-compiler.cmake">cmake/edgetpu-compiler.cmake</a> が、設定（configure）のときに一度だけ <code>edgetpu/compiler/</code> にダウンロードし、SHA-256 を確かめて展開します。<code>build/</code> の外に置くのは、ビルドディレクトリを消しても取り直さずに済むようにするためです（git の管理対象外）。ローダーと libc を同梱しているので、apt や sudo は要りません。</p>
+<p>以前は、アーカイブされた <a href="https://github.com/google-coral/edgetpu">google-coral/edgetpu</a> リポジトリに残っている 14.1 を使っていました。このモデルは 14.1 でも 16.0 でも全演算が Edge TPU に載り、ボードでの精度も同じです。推論時間は 14.1 の 1.66 ms から 1.74 ms に延びました。</p>
 <h2 id="results">測定結果<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
 <p>Coral Dev Board（Debian 13、カーネル 7.3、LiteRT 2.4.2）での値です。推論時間は <code>benchmark_model</code> の平均、精度は ImageNetV2 の Top-1 です。</p>
 <table>
@@ -1563,14 +1565,14 @@
 <tbody>
 <tr>
 <td>MobileNetV4 Conv-S（int8、QAT）</td>
-<td>1.66</td>
+<td>1.74</td>
 <td>13.01</td>
 <td>60.50%</td>
 <td>59.20%</td>
 </tr>
 <tr>
 <td>MobileNetV4 Conv-S（int8、学習なし）</td>
-<td>1.66</td>
+<td>1.74</td>
 <td>13.13</td>
 <td>58.86%</td>
 <td>57.25%</td>

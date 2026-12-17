@@ -1546,11 +1546,37 @@
 <h3 id="2">2. テンソルの切り出しを畳み込みに置き換える<a class="headerlink" href="#2" title="Permanent link">&para;</a></h3>
 <p>元のモデルは、畳み込みの出力をチャネル方向に 2 つに切り分ける処理（<code>chunk</code> / <code>split</code>）を多用します。TFLite では <code>STRIDED_SLICE</code> や <code>SPLIT</code> になり、Edge TPU への割り当てを妨げます。このアプリは、切り分ける前の畳み込みを「前半のチャネルだけを出す畳み込み」と「後半だけを出す畳み込み」の 2 つに分けています（<a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/model.py#L112"><code>part</code></a>）。計算結果は変わりません。</p>
 <h3 id="3-onnx-tensorflow">3. ONNX から TensorFlow へ自前で変換する<a class="headerlink" href="#3-onnx-tensorflow" title="Permanent link">&para;</a></h3>
-<p><a href="https://github.com/PINTO0309/onnx2tf">onnx2tf</a> で変換すると、連結（concat）の前後に <code>TRANSPOSE</code> が入り、Edge TPU コンパイラ 14.1 はそこから先を CPU に回してしまいます。区間に出てくる演算は 9 種類だけなので、すべてのテンソルを最初から NHWC で組み立てる小さな変換器を用意しました（<a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/onnx_tf.py">onnx_tf.py</a>）。<code>TRANSPOSE</code> は 1 つも入りません。</p>
-<p>アップサンプリングには <code>tf.compat.v1.image.resize_nearest_neighbor</code> を使います。<code>tf.image.resize</code> が出す <code>RESIZE_NEAREST_NEIGHBOR</code> は演算のバージョンが新しく、コンパイラに拒否されるためです。</p>
+<p><a href="https://github.com/PINTO0309/onnx2tf">onnx2tf</a> で変換すると、連結（concat）の前後に <code>TRANSPOSE</code> が入り、Edge TPU コンパイラ（14.1 でも 16.0 でも）はそこから先を CPU に回してしまいます。区間に出てくる演算は 9 種類だけなので、すべてのテンソルを最初から NHWC で組み立てる小さな変換器を用意しました（<a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/onnx_tf.py">onnx_tf.py</a>）。<code>TRANSPOSE</code> は 1 つも入りません。</p>
+<p>アップサンプリングには <code>tf.compat.v1.image.resize_nearest_neighbor</code> を使います。<code>tf.image.resize</code> が出す <code>RESIZE_NEAREST_NEIGHBOR</code> は演算のバージョンが新しく、コンパイラ 14.1 に拒否されたためです。</p>
 <h3 id="per-tensor">4. 重みをテンソル単位で量子化する<a class="headerlink" href="#per-tensor" title="Permanent link">&para;</a></h3>
-<p>TFLite コンバーターの既定では、畳み込みの重みは出力チャネルごとに別のスケールで量子化されます。この形式でもコンパイルは通りますが、Edge TPU での計算結果が CPU と大きくずれ（クラスの出力で最大 187 段階）、存在しない物体が検出されました。重みをテンソルごとに 1 つのスケールで量子化すると（<a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/convert.py#L56">convert.py</a>）、調べた区間で Edge TPU と CPU の出力が完全に一致しました。</p>
+<p>TFLite コンバーターの既定では、畳み込みの重みは出力チャネルごとに別のスケールで量子化されます。この形式でもコンパイルは通りますが、Edge TPU での計算結果が CPU と大きくずれ（クラスの出力で最大 187 段階）、存在しない物体が検出されました。重みをテンソルごとに 1 つのスケールで量子化すると（<a href="https://github.com/owhinata/coral-dev/blob/77312fdc41de2d32296a4ea5cc14d89231e81845/apps/yolo26/src/convert.py#L57">convert.py</a>）、調べた区間で Edge TPU と CPU の出力が完全に一致しました。</p>
 <p>代わりに精度が約 2 ポイント下がります（PC での mAP が 27.7 → 25.5）。この差の一部は <a href="#qat">QAT</a> で取り戻せます。</p>
+<p>この問題はコンパイラ 14.1 のものでした。16.0 では、出力チャネルごとのスケールでも Edge TPU の結果が CPU とほぼ一致します（ボードの 500 枚での mAP50-95）。</p>
+<table>
+<thead>
+<tr>
+<th>重みのスケール</th>
+<th>14.1（Edge TPU）</th>
+<th>16.0（Edge TPU）</th>
+<th>CPU（int8）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>出力チャネルごと</td>
+<td>26.65</td>
+<td>30.75</td>
+<td>30.94</td>
+</tr>
+<tr>
+<td>テンソルごと（このアプリ）</td>
+<td>29.25</td>
+<td>29.25</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>このアプリは、QAT がテンソルごとのスケールを前提に学習するため、テンソルごとのままにしています（QAT の重みを出力チャネルごとで変換すると 28.05 に下がります）。</p>
 <h3 id="5">5. 後処理<a class="headerlink" href="#5" title="Permanent link">&para;</a></h3>
 <p>YOLO26 のヘッドは、1 つの物体に 1 つの枠だけを出すように学習されています。NMS は不要で、確率の高い順に枠を取り出すだけです（<a href="https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py#L199"><code>Detector.detect</code></a>）。</p>
 <p>Edge TPU コンパイラは、モデルの入出力の順番を入れ替え、名前も消してしまいます。そこで <code>convert.py</code> が、各テンソルの形状・スケール・ゼロ点を JSON に記録し、実行時にはその 3 つの値でテンソルを探します（<a href="https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py#L123"><code>Segment.find</code></a>）。</p>
@@ -1616,7 +1642,7 @@
 </table>
 <p>損失の重みと学習率を変えた別の設定（クラスの重み 1、学習率 2e-5、2 エポック）でも、全画像での mAP は 26.77 で、既定の設定（27.15）との差は 0.4 ポイントでした。</p>
 <h2 id="edge-tpu">Edge TPU コンパイラ<a class="headerlink" href="#edge-tpu" title="Permanent link">&para;</a></h2>
-<p><a href="../mobilenetv4/">MobileNetV4 のアプリ</a>と同じく、アーカイブされた <a href="https://github.com/google-coral/edgetpu">google-coral/edgetpu</a> リポジトリに残っているバージョン 14.1 のバイナリを、コミットを固定して取得します。上の「変換の内容」の 3 と 4 は、この古いコンパイラの制約に合わせたものです。</p>
+<p><a href="../mobilenetv4/#edge-tpu">MobileNetV4 のアプリ</a>と同じく、Ultralytics が再配布している 16.0 を使います。上の「変換の内容」の 3 と 4 は、以前使っていた 14.1 の制約に合わせたものです。3 は 16.0 でも必要です。4 は 16.0 では不要ですが、理由は<a href="#per-tensor">上</a>のとおりです。</p>
 <h2 id="results">測定結果<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
 <p>Coral Dev Board（Debian 13、カーネル 7.3、LiteRT 2.4.2）、入力 320×320、COCO val2017 での値です。</p>
 <h3 id="map50-95">精度（mAP50-95）<a class="headerlink" href="#map50-95" title="Permanent link">&para;</a></h3>
