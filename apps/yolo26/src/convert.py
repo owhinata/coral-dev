@@ -109,10 +109,6 @@ def main():
     conv.target_spec.supported_ops = [tf.lite.OpsSet.TFLITE_BUILTINS_INT8]
     conv.inference_input_type = tf.uint8
     conv.inference_output_type = tf.uint8
-    # One scale per weight tensor. With the default (one scale per output channel), Edge TPU
-    # Compiler 14.1 produced models that computed wrong values on the Edge TPU; 16.0 compiles
-    # them correctly (docs/en/development/yolo26.md#per-tensor), but qat.py trains for this scale.
-    conv._experimental_disable_per_channel = True
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out + '.tflite', 'wb') as f:
         f.write(conv.convert())

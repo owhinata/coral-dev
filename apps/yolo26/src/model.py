@@ -14,8 +14,8 @@ convert.py joins the segments and the attentions (written in TensorFlow) into on
 entirely on the Edge TPU; for that, A and B give q, k and v from convs of their own (tpu_parts).
 
 With quantization off the segments and the attentions compute exactly what the original model
-computes. With it on, the forward pass applies what the TFLite converter does with per-tensor
-weights to the convs: symmetric int8 weights per conv, one 8-bit min/max range per activation
+computes. With it on, the forward pass applies what the TFLite converter does to the convs:
+symmetric int8 weights with one scale per output channel, one 8-bit min/max range per activation
 tensor, 1/256 steps after a sigmoid. qat.py trains through that (the attentions stay float there,
 while the Edge TPU model computes them in int8 too); convert.py exports the model.
 """
@@ -101,7 +101,7 @@ class QC(nn.Module):
         c = self.conv
         w = c.weight
         if self.enabled:
-            s = (w.detach().abs().amax() / 127).clamp_min(1e-12)
+            s = (w.detach().abs().amax(dim=(1, 2, 3), keepdim=True) / 127).clamp_min(1e-12)
             w = ste(w, torch.clamp(torch.round(w / s), -127, 127) * s)
         y = self.pre(F.conv2d(x, w, c.bias, c.stride, c.padding, c.dilation, c.groups))
         if not self.act:
@@ -223,12 +223,20 @@ class QSplit(nn.Module):
         return ste(g, torch.clamp(torch.round(g * 256), 0, 255) / 256) if self.aq['sppf_cat'].enabled else g
 
     def mix(self, i, qkv, pev):
-        """The attention itself (convert.py writes the same in TensorFlow)."""
+        """The attention itself (convert.py writes the same in TensorFlow).
+
+        With quantization on, the tensors that the Edge TPU model holds in int8 are quantized too:
+        q (with the scale), k, v, the logits q k^T, the softmax (1/256 steps) and its product with v.
+        """
         nh, kd, hd, scale = self.at[i]
         B, _, H, W = qkv.shape
         q, k, v = qkv.view(B, nh, 2 * kd + hd, H * W).split([kd, kd, hd], dim=2)
-        attn = ((q * scale).transpose(-2, -1) @ k).softmax(dim=-1)
-        return (v @ attn.transpose(-2, -1)).reshape(B, -1, H, W) + pev
+        key = f'at{i}'
+        q, k, v = self.q(key + '.q', q * scale), self.q(key + '.k', k), self.q(key + '.v', v)
+        attn = self.q(key + '.logit', q.transpose(-2, -1) @ k).softmax(dim=-1)
+        if self.aq['sppf_cat'].enabled:
+            attn = ste(attn, torch.clamp(torch.round(attn * 256), 0, 255) / 256)
+        return self.q(key + '.y', v @ attn.transpose(-2, -1)).reshape(B, -1, H, W) + pev
 
     # --- the three segments ---
     def fa(self, x):
