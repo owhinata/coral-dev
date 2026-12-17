@@ -6,8 +6,10 @@
 #        detect_server | classify_server  (browser: http://<board>:4664/)
 #        yolo26 | yolo26_server   YOLO26n (deploy apps/yolo26 first)
 #
-# --model / --labels default to the models deployed next to this script, and
-# --source defaults to the CSI camera (/dev/video0:UYVY:1280x960:30/1).
+# --model / --labels default to the models deployed next to this script,
+# --source defaults to the CSI camera (/dev/video0:UYVY:1280x960:30/1), and
+# --bitrate of the *_server apps to 4 Mbit/s (upstream: 1 Mbit/s, which looks
+# blocky at 1280x960; x264 needs about the same CPU for both).
 #
 # Environment variables:
 #   ETV_DURATION   Stop after this many seconds (default: run until Ctrl-C)
@@ -41,11 +43,13 @@ esac
 source="/dev/video0:UYVY:1280x960:30/1"
 has_model=0
 has_source=0
+has_bitrate=0
 prev=""
 for arg in "$@"; do
   case "$prev" in
     --source) source="$arg"; has_source=1 ;;
     --model) has_model=1 ;;
+    --bitrate) has_bitrate=1 ;;
   esac
   prev="$arg"
 done
@@ -55,6 +59,9 @@ if [ "$has_model" = 0 ]; then
   [ -n "$labels" ] && args+=(--labels "$labels")
 fi
 [ "$has_source" = 1 ] || args+=(--source "$source")
+if [[ "$app" == *_server ]] && [ "$has_bitrate" = 0 ]; then
+  args+=(--bitrate 4000000)
+fi
 
 # The mainline CSI pipeline has to be told the frame size on every entity
 # before capturing (the OV5645 offers 1280x960, 1920x1080 and 2592x1944).
