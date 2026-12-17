@@ -9,8 +9,8 @@ usage, on the board with apps/edgetpuvision deployed:
   ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/edgetpuvision_counter.py \
       main | main_server  --model PREFIX [--line X1,Y1,X2,Y2] [--filter person,car] [options]
   main: HDMI display, main_server: browser (http://<board>:4664/)
-  --line: the counting line in fractions of the camera image (default: a horizontal line
-          across the middle, 0,0.5,1,0.5)
+  --line: the counting line in fractions of the camera image (default: a vertical line
+          down the middle, 0.5,0,0.5,1)
 """
 import collections
 import time
@@ -125,7 +125,7 @@ def render_gen(args):
 def add_render_gen_args(parser):
     parser.add_argument('--model', required=True,
                         help='prefix of the YOLO26n files, e.g. ~/work/yolo26/yolo26n_320')
-    parser.add_argument('--line', default='0,0.5,1,0.5',
+    parser.add_argument('--line', default='0.5,0,0.5,1',
                         help='counting line X1,Y1,X2,Y2 in fractions of the camera image')
     parser.add_argument('--top_k', type=int, default=100, help='Max number of objects to detect')
     parser.add_argument('--threshold', type=float, default=0.25,

@@ -209,7 +209,7 @@ add_custom_target(run-edgetpuvision-server
 add_dependencies(run-edgetpuvision-server deploy)
 
 # Counting objects that cross a line (like Ultralytics' ObjectCounter), shown the same two ways.
-# Pass other options by calling edgetpuvision.sh directly, e.g. --line 0.5,0,0.5,1 --filter person.
+# Pass other options by calling edgetpuvision.sh directly, e.g. --line 0,0.5,1,0.5 --filter person.
 set(ETV_COUNTER "bash /home/mendel/work/edgetpuvision/edgetpuvision.sh ${DEPLOY_DIR}/edgetpuvision_counter.py")
 add_custom_target(run-counter
     COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
@@ -260,10 +260,11 @@ set_tests_properties(edgetpuvision PROPERTIES
     LABELS "edgetpu;camera;gpu"
     PASS_REGULAR_EXPRESSION "Inference \\(rate=[1-9]")
 
-# The counter on the test video, without a display: people cross the line in the middle.
+# The counter on the test video, without a display. The people there walk up and down, so the
+# line is the horizontal one across the middle instead of the default vertical one.
 add_test(NAME counter
     COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "${ETV_COUNTER} main --model ${ETV_MODEL} --source ${DEPLOY_DIR}/${COUNTER_VIDEO} --displaymode none --print")
+            "${ETV_COUNTER} main --model ${ETV_MODEL} --source ${DEPLOY_DIR}/${COUNTER_VIDEO} --displaymode none --print --line 0,0.5,1,0.5")
 set_tests_properties(counter PROPERTIES
     LABELS "edgetpu;gpu"
     PASS_REGULAR_EXPRESSION "(IN|OUT) #[0-9]+ person")
