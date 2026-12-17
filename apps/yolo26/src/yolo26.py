@@ -1,7 +1,4 @@
-"""YOLO26n as three int8 TFLite segments with the attention computed on the CPU in between.
-
-The segments run on the Edge TPU (or the CPU); the two attentions run as small float TFLite models
-(convert_attention.py) on the CPU.
+"""YOLO26n as one int8 TFLite model (convert.py), attentions included, on the Edge TPU.
 
 Runtime for the board and the PC. Needs only numpy, pillow and a TFLite interpreter
 (PyCoral for the Edge TPU, ai-edge-litert for the CPU).
@@ -74,57 +71,39 @@ def dequantize(t):
     return (q.astype(np.float32) - zero) * np.float32(scale)
 
 
-class Attention:
-    """One attention as a float TFLite model on the CPU (convert_attention.py wrote it).
+class Detector:
+    """prefix names the files convert.py wrote: <prefix>.json and <prefix>[_edgetpu].tflite.
 
-    Takes the quantized qkv and pev and returns the quantized input of the next segment, with the
-    scale and zero point that segment expects.
+    The whole model, attentions included, runs on the Edge TPU (or, with edgetpu=False, on the CPU).
     """
 
-    def __init__(self, path, quantization):
-        from ai_edge_litert.interpreter import Interpreter
-        self.it = Interpreter(model_path=path, num_threads=os.cpu_count())
-        self.it.allocate_tensors()
-        sig = list(self.it._get_full_signature_list().values())[0]
-        self.inputs = sig['inputs']                     # name -> tensor index
-        self.output = list(sig['outputs'].values())[0]
-        self.quantization = quantization
-
-    def run(self, qkv, pev):
-        self.it.set_tensor(self.inputs['qkv'], qkv[0][None])
-        self.it.set_tensor(self.inputs['pev'], pev[0][None])
-        self.it.invoke()
-        return (self.it.get_tensor(self.output)[0], *self.quantization)
-
-
-class Segment:
-    """One TFLite model with named inputs and outputs.
-
-    Tensors stay quantized between the segments: an output is a tuple (uint8 array, scale, zero
-    point), and an input given as such a tuple is passed on as it is when the scales agree, or
-    converted through a 256-entry table when they differ. Converting every tensor to float and
-    back costs more time on the board than the Edge TPU needs for the inference itself.
-    """
-
-    def __init__(self, path, meta, edgetpu):
+    def __init__(self, prefix, edgetpu=True):
+        with open(prefix + '.json') as f:
+            meta = json.load(f)
+        self.size = meta['size']
         if edgetpu:
             from pycoral.utils.edgetpu import make_interpreter
-            self.it = make_interpreter(path)
+            self.it = make_interpreter(prefix + '_edgetpu.tflite')
         else:
-            from ai_edge_litert.interpreter import Interpreter
-            self.it = Interpreter(model_path=path, num_threads=os.cpu_count())
+            from ai_edge_litert.interpreter import Interpreter, OpResolverType
+            # Without XNNPACK: its int8 BATCH_MATMUL computes the attention wrongly (mAP 29.6 -> 17.9).
+            self.it = Interpreter(model_path=prefix + '.tflite', num_threads=os.cpu_count(),
+                                  experimental_op_resolver_type=OpResolverType.BUILTIN_WITHOUT_DEFAULT_DELEGATES)
         self.it.allocate_tensors()
-        ins, outs = self.it.get_input_details(), self.it.get_output_details()
-        self.inputs = {n: self.find(ins, k) for n, k in zip(meta['in_names'], meta['inputs'])}
+        self.input = self.it.get_input_details()[0]['index']
+        outs = self.it.get_output_details()
         self.outputs = {n: self.find(outs, k) for n, k in zip(meta['out_names'], meta['outputs'])}
-        self.tables = {}
+        pts, strides = anchors(self.size)
+        n = np.cumsum([0] + [(self.size // s) ** 2 for s in STRIDES])
+        self.pts = {s: pts[n[i]:n[i + 1]] for i, s in enumerate(STRIDES)}
+        self.times = {}
 
     @staticmethod
     def find(details, key):
-        """The tensor with this shape, scale and zero point.
+        """The output with this shape, scale and zero point.
 
-        The Edge TPU compiler reorders inputs and outputs and drops their names, so convert.py
-        records these three values for every tensor and checks that they are unique.
+        The Edge TPU compiler reorders the outputs and drops their names, so convert.py records
+        these three values for every output and checks that they are unique.
         """
         shape, scale, zero = key
         m = [d for d in details if list(d['shape']) == shape and d['quantization'][1] == zero
@@ -132,63 +111,15 @@ class Segment:
         assert len(m) == 1, (key, len(m))
         return m[0]
 
-    def quantized(self, name, v):
-        """v as the uint8 array input `name` expects. v: uint8 image, float array or quantized tensor."""
-        scale, zero = self.inputs[name]['quantization']
-        if not isinstance(v, tuple):
-            if v.dtype == np.uint8:
-                return v
-            return np.clip(np.rint(v / scale) + zero, 0, 255).astype(np.uint8)
-        q, s, z = v
-        if z == zero and abs(s - scale) < 1e-5 * scale:
-            return q
-        if name not in self.tables:
-            real = (np.arange(256, dtype=np.float64) - z) * s
-            self.tables[name] = np.clip(np.rint(real / scale) + zero, 0, 255).astype(np.uint8)
-        return self.tables[name][q]
-
-    def run(self, **x):
-        for name, v in x.items():
-            self.it.set_tensor(self.inputs[name]['index'], self.quantized(name, v)[None])
-        self.it.invoke()
-        return {name: (self.it.get_tensor(d['index'])[0], *d['quantization']) for name, d in self.outputs.items()}
-
-
-class Detector:
-    """prefix names the files convert.py wrote: <prefix>.json and <prefix>_{a,b,c}[_edgetpu].tflite.
-
-    The attentions run as <prefix>_s10.tflite and <prefix>_s22.tflite (convert_attention.py) on the
-    CPU.
-    """
-
-    def __init__(self, prefix, edgetpu=True):
-        with open(prefix + '.json') as f:
-            meta = json.load(f)
-        self.size = meta['size']
-        suffix = '_edgetpu.tflite' if edgetpu else '.tflite'
-        self.a, self.b, self.c = (Segment(f'{prefix}_{k}{suffix}', meta[k], edgetpu) for k in 'abc')
-        self.s10, self.s22 = (Attention(f'{prefix}_{name}.tflite', seg.inputs[name]['quantization'])
-                              for name, seg in (('s10', self.b), ('s22', self.c)))
-        pts, strides = anchors(self.size)
-        n = np.cumsum([0] + [(self.size // s) ** 2 for s in STRIDES])
-        self.pts = {s: pts[n[i]:n[i + 1]] for i, s in enumerate(STRIDES)}
-        self.times = {}
-
     def forward(self, image):
-        """uint8 (size, size, 3) -> the head outputs box8, cls8, ... cls32 as quantized tensors."""
-        t0 = time.perf_counter()
-        a = self.a.run(images=image)
-        t1 = time.perf_counter()
-        s10 = self.s10.run(a['qkv10'], a['pev10'])
-        t2 = time.perf_counter()
-        b = self.b.run(f4=a['f4'], f6=a['f6'], a10=a['a10'], b10=a['b10'], s10=s10)
-        t3 = time.perf_counter()
-        s22 = self.s22.run(b['qkv22'], b['pev22'])
-        t4 = time.perf_counter()
-        c = self.c.run(cc22=b['cc22'], bn22=b['bn22'], s22=s22)
-        t5 = time.perf_counter()
-        self.times = dict(a=t1 - t0, attention=t2 - t1 + t4 - t3, b=t3 - t2, c=t5 - t4)
-        return {**b, **c}
+        """uint8 (size, size, 3) -> the head outputs box8, cls8, ... cls32 as quantized tensors
+        (uint8 array, scale, zero point)."""
+        t = time.perf_counter()
+        self.it.set_tensor(self.input, image[None])
+        self.it.invoke()
+        o = {name: (self.it.get_tensor(d['index'])[0], *d['quantization']) for name, d in self.outputs.items()}
+        self.times = dict(inference=time.perf_counter() - t)
+        return o
 
     def raw(self, image):
         """uint8 (size, size, 3) -> box (N, 4) and prob (N, 80) as float, see decode()."""

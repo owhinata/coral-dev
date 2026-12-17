@@ -13,7 +13,7 @@ from coco import coco_map, with_index
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('model', nargs='?', help='prefix of the model files, e.g. yolo26n_320')
+    ap.add_argument('model', nargs='?', help='prefix of the model files, e.g. yolo26n_480')
     ap.add_argument('--data', required=True, help='directory written by prepare_data.py')
     ap.add_argument('--count', type=int, default=0, help='number of images (default: all)')
     ap.add_argument('--detections', help='output of board_eval.py (file, or - for stdin) instead of running the model')

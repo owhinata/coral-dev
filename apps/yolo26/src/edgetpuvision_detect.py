@@ -2,7 +2,7 @@
 
 edgetpuvision (apps/edgetpuvision) hands every frame to a render generator as an
 RGB image of the model's input size (letterboxed by glbox on the GPU) and draws
-the SVG it gets back. This generator runs the three-segment YOLO26n (yolo26.py,
+the SVG it gets back. This generator runs YOLO26n (yolo26.py,
 deployed next to this file) on that image and reuses edgetpuvision's detection
 overlay.
 
@@ -10,7 +10,7 @@ usage, on the board with apps/edgetpuvision deployed:
   ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/edgetpuvision_detect.py \
       main | main_server  --model PREFIX [options]
   main: HDMI display, main_server: browser (http://<board>:4664/)
-  PREFIX: the files written by this app, e.g. ~/work/yolo26/yolo26n_320
+  PREFIX: the files written by this app, e.g. ~/work/yolo26/yolo26n_480
 """
 import time
 
@@ -58,7 +58,7 @@ def render_gen(args):
 
 def add_render_gen_args(parser):
     parser.add_argument('--model', required=True,
-                        help='prefix of the YOLO26n files, e.g. ~/work/yolo26/yolo26n_320')
+                        help='prefix of the YOLO26n files, e.g. ~/work/yolo26/yolo26n_480')
     parser.add_argument('--top_k', type=int, default=50, help='Max number of objects to detect')
     parser.add_argument('--threshold', type=float, default=0.25, help='Detection threshold')
     parser.add_argument('--min_area', type=float, default=0.0, help='Min bounding box area')

@@ -61,7 +61,7 @@ def main():
     ap.add_argument('--data', required=True)
     ap.add_argument('--weights', default='yolo26n.pt', help='Ultralytics weights (downloaded if missing)')
     ap.add_argument('--out', default='qat.pt')
-    ap.add_argument('--size', type=int, default=320)
+    ap.add_argument('--size', type=int, default=480)
     ap.add_argument('--epochs', type=float, default=3)
     ap.add_argument('--lr', type=float, default=5e-5)
     ap.add_argument('--batch', type=int, default=64)

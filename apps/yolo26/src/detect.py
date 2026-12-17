@@ -11,7 +11,7 @@ from yolo26 import LABELS, Detector, letterbox
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--model', required=True, help='prefix of the model files, e.g. yolo26n_320')
+    ap.add_argument('--model', required=True, help='prefix of the model files, e.g. yolo26n_480')
     ap.add_argument('--input', required=True, help='image file')
     ap.add_argument('--output', help='write the image with the boxes drawn to this file')
     ap.add_argument('--conf', type=float, default=0.25, help='score threshold')

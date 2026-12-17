@@ -125,7 +125,7 @@ def render_gen(args):
 
 def add_render_gen_args(parser):
     parser.add_argument('--model', required=True,
-                        help='prefix of the YOLO26n files, e.g. ~/work/yolo26/yolo26n_320')
+                        help='prefix of the YOLO26n files, e.g. ~/work/yolo26/yolo26n_480')
     parser.add_argument('--line', default='0.5,0,0.5,1',
                         help='counting line X1,Y1,X2,Y2 in fractions of the camera image')
     parser.add_argument('--top_k', type=int, default=100, help='Max number of objects to detect')

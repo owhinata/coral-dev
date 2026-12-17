@@ -17,7 +17,7 @@ from yolo26 import Detector
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('model', help='prefix of the model files, e.g. yolo26n_320')
+    ap.add_argument('model', help='prefix of the model files, e.g. yolo26n_480')
     ap.add_argument('images', help='board<size>_uint8.npy from prepare_data.py')
     ap.add_argument('--count', type=int, default=0, help='number of images (default: all)')
     ap.add_argument('--cpu', action='store_true', help='run the int8 models on the CPU')

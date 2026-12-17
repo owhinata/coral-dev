@@ -28,7 +28,7 @@ def main():
     ap.add_argument('--val', nargs='+', required=True, help='validation shards (.parquet)')
     ap.add_argument('--train', required=True, help='one training shard (.parquet)')
     ap.add_argument('--out', required=True)
-    ap.add_argument('--size', type=int, default=320)
+    ap.add_argument('--size', type=int, default=480)
     ap.add_argument('--calib', type=int, default=400)
     ap.add_argument('--board', type=int, default=500)
     a = ap.parse_args()
