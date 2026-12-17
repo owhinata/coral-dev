@@ -56,7 +56,8 @@ def overlay(layout, title, line, tracks, trails, counter, labels, get_color, inf
                             style='stroke:%s;stroke-width:0.15em;fill:none' % color)
         x1, y1, x2, y2 = t.box
         x, y, w, h = x1 * sx, y1 * sy, (x2 - x1) * sx, (y2 - y1) * sy
-        caption = '#%d %s' % (t.id, labels.get(t.cls, t.cls))
+        # No '#': the browser client loads the SVG as an unescaped data: URL, where '#' ends it.
+        caption = 'id:%d %s' % (t.id, labels.get(t.cls, t.cls))
         doc += svg.Rect(x=x, y=y, width=w, height=h, style='stroke:%s' % color, _class='bbox')
         doc += svg.Rect(x=x, y=y + h, width=size_em(len(caption)), height='1.2em', fill=color)
         text = svg.Text(x=x, y=y + h, fill='black')
