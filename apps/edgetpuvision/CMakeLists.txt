@@ -67,7 +67,6 @@ set(DEPLOY_FILES
     "${ETV_TARBALL}:edgetpuvision.tar.gz"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/edgetpuvision.sh:edgetpuvision.sh"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/run_app.py:run_app.py"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/yolo26_detect.py:yolo26_detect.py"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/setup-board.sh:setup-board.sh"
 )
 foreach(file ${DATA_FILES})
@@ -105,27 +104,6 @@ add_custom_target(run-server
 )
 add_dependencies(run-server deploy)
 
-# YOLO26n on the HDMI display. The models and the runtime come from apps/yolo26
-# (cmake --build build/yolo26 --target deploy) and are not deployed from here.
-add_custom_target(run-yolo26
-    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
-            ${_CORAL_SCRIPTS_DIR}/run.sh
-            "bash ${DEPLOY_DIR}/edgetpuvision.sh yolo26"
-    USES_TERMINAL
-    COMMENT "Running YOLO26n in edgetpuvision on Coral Dev Board"
-)
-add_dependencies(run-yolo26 deploy)
-
-# YOLO26n streamed to a browser: http://<board>:4664/ until Ctrl-C.
-add_custom_target(run-yolo26-server
-    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
-            ${_CORAL_SCRIPTS_DIR}/run.sh
-            "bash ${DEPLOY_DIR}/edgetpuvision.sh yolo26_server"
-    USES_TERMINAL
-    COMMENT "Running YOLO26n in edgetpuvision's streaming server on Coral Dev Board"
-)
-add_dependencies(run-yolo26-server deploy)
-
 # --- Test (ctest): run headless for 10 s and check that frames were inferred ---
 enable_testing()
 
@@ -135,15 +113,5 @@ add_test(NAME edgetpuvision-detect
 )
 set_tests_properties(edgetpuvision-detect PROPERTIES
     LABELS "edgetpu;camera;gpu"
-    PASS_REGULAR_EXPRESSION "Inference \\(rate=[1-9]"
-)
-
-# Needs apps/yolo26 deployed.
-add_test(NAME edgetpuvision-yolo26
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "ETV_DURATION=10 bash ${DEPLOY_DIR}/edgetpuvision.sh yolo26 --displaymode none --print"
-)
-set_tests_properties(edgetpuvision-yolo26 PROPERTIES
-    LABELS "edgetpu;camera;gpu;yolo26"
     PASS_REGULAR_EXPRESSION "Inference \\(rate=[1-9]"
 )

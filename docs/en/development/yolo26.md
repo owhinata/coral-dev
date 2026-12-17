@@ -20,6 +20,7 @@ YOLO26n has two attention blocks that the Edge TPU cannot run. This app cuts the
 | [src/prepare_data.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/prepare_data.py) | COCO → calibration and evaluation arrays |
 | [src/yolo26.py](https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py) | Runtime (three segments + attention + post-processing), used on the board and the PC |
 | [src/detect.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/detect.py) | Detect objects in one image on the board |
+| [src/edgetpuvision_detect.py](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/src/edgetpuvision_detect.py) | App for detecting in the camera image with [edgetpuvision](edgetpuvision.md) |
 | [src/board_eval.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/board_eval.py) | Run the detector over the evaluation images on the board |
 | [src/evaluate.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/evaluate.py) / [coco.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/coco.py) | mAP measurement (PC) |
 | [src/qat.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/qat.py) | Quantization-aware training (optional, on a machine with a GPU) |
@@ -233,9 +234,28 @@ With the attention computed in NumPy it took about 21 ms per image (4.3 ms for t
 
 The tensors between the segments stay uint8 instead of going through float ([`Segment`](https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py#L100)). Only where the output of one segment and the input of the next have different scales, a 256-entry table converts between them. The class probabilities are also compared with the threshold as uint8, and only the positions that pass are converted to float. An implementation that converted every tensor to float and back took about 34 ms per image.
 
-## Use in edgetpuvision
+## Use in edgetpuvision {#edgetpuvision}
 
-To detect objects in the camera image with YOLO26n and show them on the display or in a browser, see [edgetpuvision](edgetpuvision.md#yolo26).
+With [edgetpuvision](edgetpuvision.md), the camera image is run through YOLO26n and shown on HDMI or in a browser, with this app's models in place of edgetpuvision's SSD MobileNet V2.
+
+```bash
+cmake --build build/edgetpuvision --target deploy                # first edgetpuvision itself
+cmake --build build/yolo26 --target run-edgetpuvision            # full screen on HDMI (Ctrl-C to stop)
+cmake --build build/yolo26 --target run-edgetpuvision-server     # stream to a browser: http://<board IP>:4664/ (Ctrl-C to stop)
+cd build/yolo26 && ctest -R edgetpuvision                        # 10 s without a display, checks that inference took place
+```
+
+- edgetpuvision's launcher runs [src/edgetpuvision_detect.py](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/src/edgetpuvision_detect.py) (see [Running apps kept outside edgetpuvision](edgetpuvision.md#external-app)). For every frame, edgetpuvision hands an image scaled to the model's input size to [`render_gen`](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/src/edgetpuvision_detect.py#L26), which detects with `yolo26.py` and draws with the same overlay as for SSD. edgetpuvision itself is unchanged.
+- The `run-edgetpuvision` targets deploy this app first. edgetpuvision is another project and is not deployed automatically.
+- The model is `yolo26n_320_qat` if the QAT model was built (`-DQAT_WEIGHTS=...`), `yolo26n_320` otherwise ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/CMakeLists.txt#L184-L204)).
+- `--threshold` defaults to 0.25. The labels are built in, so `--labels` is not needed. For other arguments, call the launcher directly ([example](edgetpuvision.md#external-app)).
+
+| How | Measured (1280x960, QAT model) |
+|---|---|
+| No display (`--displaymode none`, as in `ctest -R edgetpuvision`) | inference 30 fps, CPU about 75 % |
+| `run-edgetpuvision-server` | inference 30 fps, stream 30 fps (4 Mbit/s), CPU about 250 % (of which color conversion and x264 for the stream about 175 %) |
+
+One frame takes about 20 ms, which keeps up with the camera's 30 fps. Showing on HDMI (`--displaymode fullscreen`) has not been verified: HDMI was disconnected at the time.
 
 ## Limitations
 

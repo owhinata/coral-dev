@@ -20,6 +20,7 @@ YOLO26n には Edge TPU で実行できない注意機構（attention）が 2 �
 | [src/prepare_data.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/prepare_data.py) | COCO → 校正用・評価用の配列 |
 | [src/yolo26.py](https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py) | 実行部（3 区間 + 注意機構 + 後処理）。ボードと PC の両方で使用 |
 | [src/detect.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/detect.py) | ボード上で画像 1 枚から物体を検出 |
+| [src/edgetpuvision_detect.py](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/src/edgetpuvision_detect.py) | [edgetpuvision](edgetpuvision.md) でカメラの映像を検出するアプリ |
 | [src/board_eval.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/board_eval.py) | ボード上で評価用の画像をまとめて検出 |
 | [src/evaluate.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/evaluate.py) / [coco.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/coco.py) | mAP の測定（PC） |
 | [src/qat.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/qat.py) | 量子化を考慮した学習（GPU のあるマシンで実行、任意） |
@@ -233,9 +234,28 @@ Coral Dev Board（Debian 13、カーネル 7.3、LiteRT 2.4.2）、入力 320×3
 
 区間の間のテンソルは、float に戻さず uint8 のまま受け渡します（[`Segment`](https://github.com/owhinata/coral-dev/blob/dd68c17299965d8a664122a8abad640d437f111d/apps/yolo26/src/yolo26.py#L100)）。前の区間の出力と次の区間の入力でスケールが違う場合だけ、256 要素の表で変換します。クラスの確率も uint8 のまましきい値と比べ、通過した位置だけを float にします。すべてのテンソルを float に戻して量子化し直す実装では 1 枚約 34 ms でした。
 
-## edgetpuvision で使う
+## edgetpuvision で使う {#edgetpuvision}
 
-カメラの映像を YOLO26n で検出して画面やブラウザに表示する方法は、[edgetpuvision](edgetpuvision.md#yolo26) を参照してください。
+[edgetpuvision](edgetpuvision.md) で、カメラの映像を YOLO26n で検出して HDMI やブラウザに表示します。edgetpuvision の SSD MobileNet V2 の代わりに、このアプリのモデルを使います。
+
+```bash
+cmake --build build/edgetpuvision --target deploy                # 先に edgetpuvision をボードへ
+cmake --build build/yolo26 --target run-edgetpuvision            # HDMI に全画面表示（Ctrl-C で停止）
+cmake --build build/yolo26 --target run-edgetpuvision-server     # ブラウザに配信: http://<ボードの IP>:4664/（Ctrl-C で停止）
+cd build/yolo26 && ctest -R edgetpuvision                        # 表示なしで 10 秒間動かし、推論が行われたことを確認
+```
+
+- [src/edgetpuvision_detect.py](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/src/edgetpuvision_detect.py) を edgetpuvision の起動スクリプトから動かします（[edgetpuvision の外のアプリを動かす](edgetpuvision.md#external-app)）。edgetpuvision はフレームごとに、モデルの入力サイズに縮小した画像を [`render_gen`](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/src/edgetpuvision_detect.py#L26) に渡します。`render_gen` は `yolo26.py` で検出し、SSD と同じオーバーレイで描画します。edgetpuvision 本体には手を入れていません。
+- `run-edgetpuvision` 系のターゲットは、先にこのアプリの `deploy` を行います。edgetpuvision は別のプロジェクトなので、自動ではデプロイされません。
+- モデルは、QAT 版を作った場合（`-DQAT_WEIGHTS=...`）は `yolo26n_320_qat`、それ以外は `yolo26n_320` です（[CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/CMakeLists.txt#L184-L204)）。
+- `--threshold` の既定は 0.25 です。ラベルはモデルに合わせて内蔵しているので、`--labels` は要りません。ほかの引数は、起動スクリプトを直接呼んで渡します（[例](edgetpuvision.md#external-app)）。
+
+| 実行方法 | 実測（1280x960、QAT 版） |
+|---|---|
+| 表示なし（`--displaymode none`、`ctest -R edgetpuvision` と同じ） | 推論 30 fps、CPU 約 75 % |
+| `run-edgetpuvision-server` | 推論 30 fps、配信 30 fps（4 Mbps）、CPU 約 250 %（うち配信の色変換と x264 が約 175 %） |
+
+1 枚の処理は約 20 ms で、カメラの 30 fps に間に合います。HDMI への表示（`--displaymode fullscreen`）は、HDMI を外した状態だったため未確認です。
 
 ## 制限
 
