@@ -134,6 +134,13 @@
         <xhtml:link rel="alternate" hreflang="en" href="https://owhinata.github.io/coral-dev/en/technical/litert_pycoral/"/>
     </url>
     <url>
+        <loc>https://owhinata.github.io/coral-dev/technical/yolo26_mnv4/</loc>
+        <lastmod>2026-12-17</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://owhinata.github.io/coral-dev/technical/yolo26_mnv4/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://owhinata.github.io/coral-dev/en/technical/yolo26_mnv4/"/>
+    </url>
+    <url>
         <loc>https://owhinata.github.io/coral-dev/en/</loc>
         <lastmod>2026-12-17</lastmod>
         <changefreq>daily</changefreq>
@@ -265,5 +272,12 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://owhinata.github.io/coral-dev/en/technical/litert_pycoral/"/>
         <xhtml:link rel="alternate" hreflang="ja" href="https://owhinata.github.io/coral-dev/technical/litert_pycoral/"/>
+    </url>
+    <url>
+        <loc>https://owhinata.github.io/coral-dev/en/technical/yolo26_mnv4/</loc>
+        <lastmod>2026-12-17</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://owhinata.github.io/coral-dev/en/technical/yolo26_mnv4/"/>
+        <xhtml:link rel="alternate" hreflang="ja" href="https://owhinata.github.io/coral-dev/technical/yolo26_mnv4/"/>
     </url>
 </urlset>

@@ -1413,6 +1413,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../technical/yolo26_mnv4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    YOLO26 + MobileNetV4 バックボーンの実験
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1916,6 +1944,7 @@
 <li>対象は検出モデルの YOLO26n だけです。セグメンテーションや姿勢推定のモデル、s 以上の大きさは試していません。</li>
 <li>Edge TPU と CPU の出力はわずかに違います。mAP の差は 0.3 ポイント以内です。</li>
 <li>入力 480 と出力チャネルごとの重みでは、QAT の効果がありませんでした（<a href="#qat-results">結果</a>）。</li>
+<li>バックボーンを MobileNetV4 Conv-S に替える実験は、この YOLO26n に及ばず打ち切りました（<a href="../../technical/yolo26_mnv4/">記録</a>）。</li>
 </ul>
 
 

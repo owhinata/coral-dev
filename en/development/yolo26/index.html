@@ -1413,6 +1413,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../technical/yolo26_mnv4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    YOLO26 with a MobileNetV4 backbone (experiment)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1916,6 +1944,7 @@
 <li>Only the detection model YOLO26n is covered. Segmentation and pose models, and the sizes s and up, have not been tried.</li>
 <li>The Edge TPU and the CPU give slightly different outputs. The mAP differs by 0.3 points at most.</li>
 <li>With 480 input and weights per output channel, QAT did not help (<a href="#qat-results">Results</a>).</li>
+<li>An experiment replacing the backbone with MobileNetV4 Conv-S fell short of this YOLO26n and was stopped (<a href="../../technical/yolo26_mnv4/">record</a>).</li>
 </ul>
 
 
