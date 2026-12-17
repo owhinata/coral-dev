@@ -19,7 +19,7 @@ set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 set(VENV ${WORK}/venv)
 set(PY ${VENV}/bin/python)
 set(DATA ${WORK}/data)
-set(SIZE 320 CACHE STRING "Model input size (a multiple of 32)")
+set(SIZE 480 CACHE STRING "Model input size (a multiple of 32)")
 set(NAME yolo26n_${SIZE})
 set(WEIGHTS ${WORK}/yolo26n.pt)
 # Optional: a checkpoint fine-tuned with src/qat.py on a GPU machine. When set, a second model

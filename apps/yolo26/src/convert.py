@@ -65,7 +65,7 @@ def main():
     ap.add_argument('--qat', help='checkpoint from qat.py (optional)')
     ap.add_argument('--calib', required=True, help='calib<size>_uint8.npy from prepare_data.py')
     ap.add_argument('--samples', type=int, default=300, help='number of calibration images')
-    ap.add_argument('--out', required=True, help='output prefix, e.g. build/yolo26n_320')
+    ap.add_argument('--out', required=True, help='output prefix, e.g. build/yolo26n_480')
     a = ap.parse_args()
 
     import tensorflow as tf
