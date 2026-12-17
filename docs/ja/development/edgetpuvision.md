@@ -68,7 +68,7 @@ scripts/run.sh 'ETV_DURATION=10 bash ~/work/edgetpuvision/edgetpuvision.sh detec
 | `--source` | 既定は `/dev/video0:UYVY:1280x960:30/1`。サイズは 1280x960、1920x1080、2592x1944 から選ぶ |
 | `--model`、`--labels` | 既定は一緒にデプロイしたモデル（検出は SSD MobileNet V2、分類は MobileNet V2） |
 | `--print` | 推論のレートと結果を標準出力に出す |
-| `--bitrate` | 配信のビットレート（既定 1000000 bit/s、`*_server`） |
+| `--bitrate` | 配信のビットレート（既定 4000000 bit/s、`*_server`。上流の既定は 1000000 で、1280x960 ではブロックノイズが目立つ。x264 の CPU 使用率は 1 Mbps で約 160 %、4 Mbps で約 175 % とほぼ変わらない） |
 | `ETV_DURATION` | 指定した秒数で終了する |
 
 ## テスト

@@ -68,7 +68,7 @@ scripts/run.sh 'ETV_DURATION=10 bash ~/work/edgetpuvision/edgetpuvision.sh detec
 | `--source` | Default `/dev/video0:UYVY:1280x960:30/1`. Sizes: 1280x960, 1920x1080, 2592x1944 |
 | `--model`, `--labels` | Default to the deployed models (SSD MobileNet V2 for detection, MobileNet V2 for classification) |
 | `--print` | Print the inference rate and results to standard output |
-| `--bitrate` | Stream bitrate (default 1000000 bit/s, `*_server`) |
+| `--bitrate` | Stream bitrate (default 4000000 bit/s, `*_server`. Upstream defaults to 1000000, which looks blocky at 1280x960; x264 uses about the same CPU for both: about 160 % at 1 Mbit/s and 175 % at 4 Mbit/s) |
 | `ETV_DURATION` | Stop after this many seconds |
 
 ## Test
