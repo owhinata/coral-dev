@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1001,10 +1001,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#per-tensor" class="md-nav__link">
+  <a href="#per-channel" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. 重みをテンソル単位で量子化する
+        4. 重みを出力チャネル単位で量子化する
       
     </span>
   </a>
@@ -1062,10 +1062,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#_8" class="md-nav__link">
+  <a href="#qat-results" class="md-nav__link">
     <span class="md-ellipsis">
       
-        学習の経過
+        結果
       
     </span>
   </a>
@@ -1112,7 +1112,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#_9" class="md-nav__link">
+  <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
         速度
@@ -1123,10 +1123,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#size512" class="md-nav__link">
+  <a href="#size" class="md-nav__link">
     <span class="md-ellipsis">
       
-        入力 512
+        入力サイズ
       
     </span>
   </a>
@@ -1167,7 +1167,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_10" class="md-nav__link">
+  <a href="#_9" class="md-nav__link">
     <span class="md-ellipsis">
       
         制限
@@ -1442,7 +1442,7 @@
 
 <h1 id="yolo26n">YOLO26n<a class="headerlink" href="#yolo26n" title="Permanent link">&para;</a></h1>
 <p><a href="https://docs.ultralytics.com/models/yolo26/">Ultralytics YOLO26</a> の最小モデル YOLO26n を Edge TPU で動かすためのアプリです。学習済みモデルを PC 上で 1 つの int8 TFLite モデルに変換し、Edge TPU 用にコンパイルしてボードへ転送します。</p>
-<p>YOLO26n には注意機構（attention）が 2 か所あります。Edge TPU コンパイラ 16.0 は、注意機構の演算（行列積と softmax）も Edge TPU に割り当てるので、注意機構を含むモデル全体が Edge TPU で動きます。入力 320×320 で、Python での後処理を含めて 1 枚約 12 ms です（<a href="#results">測定結果</a>）。</p>
+<p>YOLO26n には注意機構（attention）が 2 か所あります。Edge TPU コンパイラ 16.0 は、注意機構の演算（行列積と softmax）も Edge TPU に割り当てるので、注意機構を含むモデル全体が Edge TPU で動きます。既定の入力 480×480 で、Python での後処理を含めて 1 枚約 25 ms、カメラの 30 fps に間に合います（<a href="#results">測定結果</a>）。</p>
 <div class="admonition warning">
 <p class="admonition-title">ライセンス</p>
 <p>Ultralytics のコードと学習済みの重みは AGPL-3.0 です。変換したモデルにも同じライセンスが及ぶため、このリポジトリには変換済みのモデルを入れていません。モデルはビルドディレクトリの中にだけ作られます。</p>
@@ -1457,7 +1457,7 @@
 </thead>
 <tbody>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/CMakeLists.txt">CMakeLists.txt</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/CMakeLists.txt">CMakeLists.txt</a></td>
 <td>環境作成、データ取得、変換、コンパイル、デプロイ、ctest</td>
 </tr>
 <tr>
@@ -1465,47 +1465,47 @@
 <td>PC 側の変換環境（PyTorch、Ultralytics、TensorFlow）</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/model.py">src/model.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/model.py">src/model.py</a></td>
 <td>モデルの組み直し（畳み込みだけの区間 + 注意機構）と、量子化の模擬</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/onnx_tf.py">src/onnx_tf.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/onnx_tf.py">src/onnx_tf.py</a></td>
 <td>ONNX → TensorFlow の変換（畳み込みだけのグラフ用）</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/convert.py">src/convert.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/convert.py">src/convert.py</a></td>
 <td>学習済みモデル → 1 つの int8 TFLite（注意機構を含む）</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/prepare_data.py">src/prepare_data.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/prepare_data.py">src/prepare_data.py</a></td>
 <td>COCO → 校正用・評価用の配列</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/yolo26.py">src/yolo26.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/yolo26.py">src/yolo26.py</a></td>
 <td>実行部（モデル + 後処理）。ボードと PC の両方で使用</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/detect.py">src/detect.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/detect.py">src/detect.py</a></td>
 <td>ボード上で画像 1 枚から物体を検出</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/src/edgetpuvision_detect.py">src/edgetpuvision_detect.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_detect.py">src/edgetpuvision_detect.py</a></td>
 <td><a href="../edgetpuvision/">edgetpuvision</a> でカメラの映像を検出するアプリ</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/edgetpuvision_counter.py">src/edgetpuvision_counter.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py">tracker.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py">counter.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_counter.py">src/edgetpuvision_counter.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py">tracker.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py">counter.py</a></td>
 <td>線を横切った物体を数えるアプリ（<a href="#counter">物体を数える</a>）</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/board_eval.py">src/board_eval.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/board_eval.py">src/board_eval.py</a></td>
 <td>ボード上で評価用の画像をまとめて検出</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/evaluate.py">src/evaluate.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/coco.py">coco.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/evaluate.py">src/evaluate.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/coco.py">coco.py</a></td>
 <td>mAP の測定（PC）</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/qat.py">src/qat.py</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/qat.py">src/qat.py</a></td>
 <td>量子化を考慮した学習（GPU のあるマシンで実行、任意）</td>
 </tr>
 <tr>
@@ -1528,37 +1528,37 @@
 </code></pre></div>
 <p><code>build/yolo26/</code> に次のファイルができます。</p>
 <ul>
-<li><code>yolo26n_320.tflite</code> — int8 モデル（CPU 用）</li>
-<li><code>yolo26n_320_edgetpu.tflite</code> — Edge TPU 用</li>
-<li><code>yolo26n_320.json</code> — 出力テンソルの対応表</li>
+<li><code>yolo26n_480.tflite</code> — int8 モデル（CPU 用）</li>
+<li><code>yolo26n_480_edgetpu.tflite</code> — Edge TPU 用</li>
+<li><code>yolo26n_480.json</code> — 出力テンソルの対応表</li>
 </ul>
-<p>入力サイズは <code>cmake -DSIZE=&lt;値&gt;</code> で変えられます（32 の倍数）。動作を確認したのは既定の 320 と 512 です（<a href="#size512">入力 512</a>）。</p>
+<p>入力サイズは <code>cmake -DSIZE=&lt;値&gt;</code> で変えられます（32 の倍数）。既定は 480 で、320 と 512 でも動作を確認しています（<a href="#size">入力サイズ</a>）。</p>
 <h2 id="_4">デプロイと実行<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">    </span><span class="c1"># モデルとスクリプトをボードへ転送</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run<span class="w">       </span><span class="c1"># サンプル画像を Edge TPU で検出</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-V<span class="w">                   </span><span class="c1"># Edge TPU と CPU で検出</span>
 </code></pre></div>
 <p><code>run</code> の出力例です。1 回目は重みを Edge TPU に書き込むぶん遅くなります。括弧内は内訳（推論、後処理）です。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>19.6 ms  (inference 18.1, decode 1.4)
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>11.4 ms  (inference 10.3, decode 1.1)
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>11.4 ms  (inference 10.3, decode 1.1)
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>11.3 ms  (inference 10.2, decode 1.1)
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>11.7 ms  (inference 10.5, decode 1.1)
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>person: 0.97 [14, 20, 507, 600]
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>tie: 0.50 [217, 410, 301, 536]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>36.2 ms  (inference 34.3, decode 1.8)
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>24.8 ms  (inference 23.3, decode 1.5)
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>24.8 ms  (inference 23.4, decode 1.4)
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>24.8 ms  (inference 23.4, decode 1.4)
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>24.8 ms  (inference 23.4, decode 1.4)
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>person: 0.97 [1, 16, 512, 598]
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>tie: 0.31 [218, 409, 300, 533]
 </code></pre></div>
 <p>検出結果を描き込んだ画像がボードの <code>~/work/yolo26/result.jpg</code> に保存されます。別の画像で試す場合は、ボード上で次のように実行します。<code>--cpu</code> を付けると int8 モデルを CPU で実行します（<a href="#cpu">CPU で実行するとき</a>）。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">cd</span><span class="w"> </span>~/work/yolo26
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>~/.litert/bin/python<span class="w"> </span>detect.py<span class="w"> </span>--model<span class="w"> </span>yolo26n_320<span class="w"> </span>--input<span class="w"> </span>&lt;画像&gt;<span class="w"> </span>--output<span class="w"> </span>result.jpg
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>~/.litert/bin/python<span class="w"> </span>detect.py<span class="w"> </span>--model<span class="w"> </span>yolo26n_480<span class="w"> </span>--input<span class="w"> </span>&lt;画像&gt;<span class="w"> </span>--output<span class="w"> </span>result.jpg
 </code></pre></div>
-<p>自分のプログラムから使う場合は <a href="https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/yolo26.py#L74"><code>Detector</code></a> を使います。</p>
+<p>自分のプログラムから使う場合は <a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/yolo26.py#L74"><code>Detector</code></a> を使います。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">PIL</span><span class="w"> </span><span class="kn">import</span> <span class="n">Image</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">yolo26</span><span class="w"> </span><span class="kn">import</span> <span class="n">Detector</span><span class="p">,</span> <span class="n">letterbox</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">det</span> <span class="o">=</span> <span class="n">Detector</span><span class="p">(</span><span class="s1">'yolo26n_320'</span><span class="p">)</span>                    <span class="c1"># Edge TPU。CPU なら edgetpu=False</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">det</span> <span class="o">=</span> <span class="n">Detector</span><span class="p">(</span><span class="s1">'yolo26n_480'</span><span class="p">)</span>                    <span class="c1"># Edge TPU。CPU なら edgetpu=False</span>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">image</span><span class="p">,</span> <span class="n">scale</span><span class="p">,</span> <span class="n">pad_x</span><span class="p">,</span> <span class="n">pad_y</span> <span class="o">=</span> <span class="n">letterbox</span><span class="p">(</span><span class="n">Image</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s1">'input.jpg'</span><span class="p">),</span> <span class="n">det</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">for</span> <span class="n">x1</span><span class="p">,</span> <span class="n">y1</span><span class="p">,</span> <span class="n">x2</span><span class="p">,</span> <span class="n">y2</span><span class="p">,</span> <span class="n">score</span><span class="p">,</span> <span class="bp">cls</span> <span class="ow">in</span> <span class="n">det</span><span class="o">.</span><span class="n">detect</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">conf</span><span class="o">=</span><span class="mf">0.25</span><span class="p">):</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="o">...</span>                                          <span class="c1"># 座標はモデル入力（320×320）の画素</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="o">...</span>                                          <span class="c1"># 座標はモデル入力（480×480）の画素</span>
 </code></pre></div>
 <h3 id="_5">ボード上の精度<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
 <p>評価用の画像（500 枚、約 150 MB）を転送し、ボードが出した検出結果を PC で採点します。ボードには <code>pycocotools</code> を入れずに済みます。</p>
@@ -1567,7 +1567,7 @@
 </code></pre></div>
 <h2 id="_6">変換の内容<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
 <h3 id="split">1. 注意機構の前後で区間に分ける<a class="headerlink" href="#split" title="Permanent link">&para;</a></h3>
-<p>YOLO26n は、ストライド 32（入力 320 なら 10×10）の特徴マップに対して自己注意を 2 回（10 層目と 22 層目）使います。このアプリは、モデルを注意機構の前後で 3 つの区間に分けます。区間は畳み込みだけのグラフとして TensorFlow に変換し（2 と 3）、注意機構は TensorFlow で直接書いて、最後に 1 つのモデルにつなぎます（<a href="https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/model.py#L152"><code>QSplit</code></a>、<a href="https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/convert.py#L91">convert.py</a>）。</p>
+<p>YOLO26n は、ストライド 32（入力 480 なら 15×15）の特徴マップに対して自己注意を 2 回（10 層目と 22 層目）使います。このアプリは、モデルを注意機構の前後で 3 つの区間に分けます。区間は畳み込みだけのグラフとして TensorFlow に変換し（2 と 3）、注意機構は TensorFlow で直接書いて、最後に 1 つのモデルにつなぎます（<a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/model.py#L152"><code>QSplit</code></a>、<a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/convert.py#L91">convert.py</a>）。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>区間 A  : 画像 → f4, f6, a10, b10, q10, k10, v10, pev10
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>注意機構: s10 = v10 × softmax(q10・k10) + pev10
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>区間 B  : f4, f6, a10, b10, s10 → box8, cls8, box16, cls16, cc22, bn22, q22, k22, v22, pev22
@@ -1575,9 +1575,9 @@
 <a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>区間 C  : cc22, bn22, s22 → box32, cls32
 </code></pre></div>
 <ul>
-<li><code>q</code>、<code>k</code>、<code>v</code> は各位置の query、key、value、<code>pev</code> は位置の項です。注意機構の対象は 100 位置（入力 320 の場合）× 2 ヘッドです。</li>
-<li>注意機構は <code>RESHAPE</code>、<code>TRANSPOSE</code>、<code>BATCH_MATMUL</code>、<code>SOFTMAX</code> だけで書きます（<a href="https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/convert.py#L47"><code>attention</code></a>）。コンパイラ 16.0 は、これらをすべて Edge TPU に割り当てます。</li>
-<li>元のモデルは 1 つの畳み込みで <code>q</code>、<code>k</code>、<code>v</code> をまとめて出し、あとで切り分けます。このアプリは、切り分けの代わりに <code>q</code>、<code>k</code>、<code>v</code> をそれぞれ別の畳み込みで出します（2 と同じ考え方、<a href="https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/model.py#L272"><code>tpu_parts</code></a>）。注意機構のスケール 1/√d は、<code>q</code> の畳み込みの重みに含めます。</li>
+<li><code>q</code>、<code>k</code>、<code>v</code> は各位置の query、key、value、<code>pev</code> は位置の項です。注意機構の対象は 225 位置（入力 480 の場合）× 2 ヘッドです。</li>
+<li>注意機構は <code>RESHAPE</code>、<code>TRANSPOSE</code>、<code>BATCH_MATMUL</code>、<code>SOFTMAX</code> だけで書きます（<a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/convert.py#L47"><code>attention</code></a>）。コンパイラ 16.0 は、これらをすべて Edge TPU に割り当てます。</li>
+<li>元のモデルは 1 つの畳み込みで <code>q</code>、<code>k</code>、<code>v</code> をまとめて出し、あとで切り分けます。このアプリは、切り分けの代わりに <code>q</code>、<code>k</code>、<code>v</code> をそれぞれ別の畳み込みで出します（2 と同じ考え方、<a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/model.py#L280"><code>tpu_parts</code></a>）。注意機構のスケール 1/√d は、<code>q</code> の畳み込みの重みに含めます。</li>
 <li><code>box*</code> / <code>cls*</code> は、ストライド 8、16、32 のヘッドの出力（枠の 4 辺までの距離と、80 クラスの確率）です。</li>
 <li>学習なしで注意機構を取り除くと、float の mAP が 29.6 → 18.6 に落ちます。注意機構は残す必要があります。</li>
 </ul>
@@ -1586,80 +1586,78 @@
 <p>コンパイラ 14.1 は注意機構を Edge TPU に割り当てられず、モデル全体をコンパイルすると内部エラーで止まりました。そのため以前は、3 つの区間を別々の Edge TPU モデルにし、注意機構を LiteRT でボードの CPU で計算していました。1 枚約 17 ms（区間 3 つで 14.5 ms、注意機構 1.3 ms、後処理 1.5 ms）で、1 つのモデルにしたことで約 12 ms になりました。入力 512 では、CPU での注意機構だけで 6.5 ms かかっていました。</p>
 </div>
 <h3 id="2">2. テンソルの切り出しを畳み込みに置き換える<a class="headerlink" href="#2" title="Permanent link">&para;</a></h3>
-<p>元のモデルは、畳み込みの出力をチャネル方向に 2 つに切り分ける処理（<code>chunk</code> / <code>split</code>）を多用します。TFLite では <code>STRIDED_SLICE</code> や <code>SPLIT</code> になり、Edge TPU への割り当てを妨げます。このアプリは、切り分ける前の畳み込みを「前半のチャネルだけを出す畳み込み」と「後半だけを出す畳み込み」の 2 つに分けています（<a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/model.py#L112"><code>part</code></a>）。計算結果は変わりません。</p>
+<p>元のモデルは、畳み込みの出力をチャネル方向に 2 つに切り分ける処理（<code>chunk</code> / <code>split</code>）を多用します。TFLite では <code>STRIDED_SLICE</code> や <code>SPLIT</code> になり、Edge TPU への割り当てを妨げます。このアプリは、切り分ける前の畳み込みを「前半のチャネルだけを出す畳み込み」と「後半だけを出す畳み込み」の 2 つに分けています（<a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/model.py#L115"><code>part</code></a>）。計算結果は変わりません。</p>
 <h3 id="3-onnx-tensorflow">3. ONNX から TensorFlow へ自前で変換する<a class="headerlink" href="#3-onnx-tensorflow" title="Permanent link">&para;</a></h3>
-<p><a href="https://github.com/PINTO0309/onnx2tf">onnx2tf</a> で変換すると、連結（concat）の前後に <code>TRANSPOSE</code> が入り、Edge TPU コンパイラ（14.1 でも 16.0 でも）はそこから先を CPU に回してしまいます。区間に出てくる演算は 9 種類だけなので、すべてのテンソルを最初から NHWC で組み立てる小さな変換器を用意しました（<a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/onnx_tf.py">onnx_tf.py</a>）。区間には <code>TRANSPOSE</code> が 1 つも入りません。注意機構は ONNX を経由せずに TensorFlow で書くので、この変換器は畳み込みの区間だけを扱います。</p>
+<p><a href="https://github.com/PINTO0309/onnx2tf">onnx2tf</a> で変換すると、連結（concat）の前後に <code>TRANSPOSE</code> が入り、Edge TPU コンパイラ（14.1 でも 16.0 でも）はそこから先を CPU に回してしまいます。区間に出てくる演算は 9 種類だけなので、すべてのテンソルを最初から NHWC で組み立てる小さな変換器を用意しました（<a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/onnx_tf.py">onnx_tf.py</a>）。区間には <code>TRANSPOSE</code> が 1 つも入りません。注意機構は ONNX を経由せずに TensorFlow で書くので、この変換器は畳み込みの区間だけを扱います。</p>
 <p>Ultralytics の書き出し（<code>yolo export format=edgetpu</code>、onnx2tf を使用）でも、入力 320 と 512 では注意機構まで Edge TPU に割り当てられます。ただし、畳み込みが 350 個（このアプリは 107 個）に増え、<code>STRIDED_SLICE</code> なども入るため、ボードでの推論は 320 で 27.3 ms、512 で 64.7 ms でした（このアプリは 10.5 ms と 27.7 ms）。</p>
 <p>アップサンプリングには <code>tf.compat.v1.image.resize_nearest_neighbor</code> を使います。<code>tf.image.resize</code> が出す <code>RESIZE_NEAREST_NEIGHBOR</code> は演算のバージョンが新しく、コンパイラ 14.1 に拒否されたためです。</p>
-<h3 id="per-tensor">4. 重みをテンソル単位で量子化する<a class="headerlink" href="#per-tensor" title="Permanent link">&para;</a></h3>
-<p>TFLite コンバーターの既定では、畳み込みの重みは出力チャネルごとに別のスケールで量子化されます。この形式でもコンパイルは通りますが、Edge TPU での計算結果が CPU と大きくずれ（クラスの出力で最大 187 段階）、存在しない物体が検出されました。重みをテンソルごとに 1 つのスケールで量子化すると（<a href="https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/convert.py#L115">convert.py</a>）、調べた区間で Edge TPU と CPU の出力が完全に一致しました。</p>
-<p>代わりに精度が約 2 ポイント下がります（PC での mAP が 27.7 → 25.5）。この差の一部は <a href="#qat">QAT</a> で取り戻せます。</p>
-<p>この問題はコンパイラ 14.1 のものでした。16.0 では、出力チャネルごとのスケールでも Edge TPU の結果が CPU とほぼ一致します（ボードの 500 枚での mAP50-95）。</p>
+<h3 id="per-channel">4. 重みを出力チャネル単位で量子化する<a class="headerlink" href="#per-channel" title="Permanent link">&para;</a></h3>
+<p>TFLite コンバーターの既定どおり、畳み込みの重みは出力チャネルごとに別のスケールで量子化します（<a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/convert.py#L106-L111">convert.py</a>）。</p>
+<p>1 つの畳み込みの中でも、BatchNorm を融合した後の重みの大きさは出力チャネルごとに大きく違います（YOLO26n では、最大のチャネルと最小のチャネルの差が畳み込みの中央値で 6 倍、最大で 142 倍）。重みをテンソルごとに 1 つのスケールで量子化すると、重みの小さいチャネルは 255 段階のごく一部しか使えません。全 10,340 チャネルのうち 12 % が 127 段階中 16 段階未満になり、クラスを出すヘッドの depthwise 畳み込みでは半分のチャネルが 3〜4 段階でした。出力チャネルごとのスケールなら、どのチャネルも全段階を使えます。</p>
 <table>
 <thead>
 <tr>
-<th>重みのスケール</th>
-<th>14.1（Edge TPU）</th>
-<th>16.0（Edge TPU）</th>
-<th>CPU（int8）</th>
+<th>重みのスケール（ボードの 500 枚、mAP50-95）</th>
+<th>320</th>
+<th>512</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>出力チャネルごと</td>
-<td>26.65</td>
-<td>30.75</td>
-<td>30.94</td>
+<td>テンソルごと</td>
+<td>29.41</td>
+<td>35.79</td>
 </tr>
 <tr>
-<td>テンソルごと（このアプリ）</td>
-<td>29.25</td>
-<td>29.25</td>
-<td>—</td>
+<td>出力チャネルごと（このアプリ）</td>
+<td>31.17</td>
+<td>37.87</td>
 </tr>
 </tbody>
 </table>
-<p>このアプリは、QAT がテンソルごとのスケールを前提に学習するため、テンソルごとのままにしています（QAT の重みを出力チャネルごとで変換すると 28.05 に下がります）。表の値は、以前の 3 区間の作りで測ったものです。</p>
+<div class="admonition note">
+<p class="admonition-title">コンパイラ 14.1 のとき</p>
+<p>以前使っていたコンパイラ 14.1 は、出力チャネルごとのスケールのモデルをコンパイルはしますが、Edge TPU での計算結果が CPU と大きくずれ（クラスの出力で最大 187 段階）、存在しない物体が検出されました（以前の 3 区間の作りで 26.65、CPU では 30.94）。そのため 14.1 の間は重みをテンソルごとに量子化し、失われた精度の一部を <a href="#qat">QAT</a> で取り戻していました。16.0 では Edge TPU の結果が CPU とほぼ一致します。</p>
+</div>
 <h3 id="5">5. 後処理<a class="headerlink" href="#5" title="Permanent link">&para;</a></h3>
-<p>YOLO26 のヘッドは、1 つの物体に 1 つの枠だけを出すように学習されています。NMS は不要で、確率の高い順に枠を取り出すだけです（<a href="https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/yolo26.py#L130"><code>Detector.detect</code></a>）。クラスの確率は uint8 のまましきい値と比べ、通過した位置だけを float にします。</p>
-<p>Edge TPU コンパイラは、モデルの出力の順番を入れ替え、名前も消してしまいます。そこで <code>convert.py</code> が、各出力の形状・スケール・ゼロ点を JSON に記録し、実行時にはその 3 つの値で出力を探します（<a href="https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/yolo26.py#L102"><code>Detector.find</code></a>）。</p>
-<p>量子化後の演算は <code>CONV_2D</code>、<code>DEPTHWISE_CONV_2D</code>、<code>LOGISTIC</code>、<code>MUL</code>、<code>ADD</code>、<code>CONCATENATION</code>、<code>MAX_POOL_2D</code>、<code>RESIZE_NEAREST_NEIGHBOR</code>、<code>PAD</code>、<code>QUANTIZE</code>（以上が区間）と <code>RESHAPE</code>、<code>TRANSPOSE</code>、<code>BATCH_MATMUL</code>、<code>SOFTMAX</code>（注意機構）で、392 個すべてが 1 つの Edge TPU サブグラフに割り当てられます。重みは 3.08 MiB で、すべて Edge TPU の SRAM に載ります。</p>
+<p>YOLO26 のヘッドは、1 つの物体に 1 つの枠だけを出すように学習されています。NMS は不要で、確率の高い順に枠を取り出すだけです（<a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/yolo26.py#L130"><code>Detector.detect</code></a>）。クラスの確率は uint8 のまましきい値と比べ、通過した位置だけを float にします。</p>
+<p>Edge TPU コンパイラは、モデルの出力の順番を入れ替え、名前も消してしまいます。そこで <code>convert.py</code> が、各出力の形状・スケール・ゼロ点を JSON に記録し、実行時にはその 3 つの値で出力を探します（<a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/yolo26.py#L102"><code>Detector.find</code></a>）。</p>
+<p>量子化後の演算は <code>CONV_2D</code>、<code>DEPTHWISE_CONV_2D</code>、<code>LOGISTIC</code>、<code>MUL</code>、<code>ADD</code>、<code>CONCATENATION</code>、<code>MAX_POOL_2D</code>、<code>RESIZE_NEAREST_NEIGHBOR</code>、<code>PAD</code>、<code>QUANTIZE</code>（以上が区間）と <code>RESHAPE</code>、<code>TRANSPOSE</code>、<code>BATCH_MATMUL</code>、<code>SOFTMAX</code>（注意機構）で、392 個すべてが 1 つの Edge TPU サブグラフに割り当てられます。入力 480 では、重みの 3.27 MiB が Edge TPU の SRAM に載り、SRAM に入りきらない 21 KiB だけを推論のたびに転送します（320 では 3.08 MiB で、すべて SRAM に載ります）。</p>
 <h3 id="cpu">6. CPU で実行するとき<a class="headerlink" href="#cpu" title="Permanent link">&para;</a></h3>
-<p>LiteRT は既定で XNNPACK を使いますが、XNNPACK の int8 <code>BATCH_MATMUL</code> では注意機構の計算がずれ、PC での mAP が 29.6 → 17.9 に落ちました（先頭 500 枚）。<code>--cpu</code> や PC での評価では、XNNPACK を使わずに実行します（<a href="https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/yolo26.py#L91"><code>Detector</code></a>）。その代わり CPU では遅くなり、ボードで 1 枚約 100 ms かかります。Edge TPU で実行する場合は関係ありません。</p>
+<p>LiteRT は既定で XNNPACK を使いますが、XNNPACK の int8 <code>BATCH_MATMUL</code> では注意機構の計算がずれ、PC での mAP が 29.6 → 17.9 に落ちました（先頭 500 枚）。<code>--cpu</code> や PC での評価では、XNNPACK を使わずに実行します（<a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/yolo26.py#L91"><code>Detector</code></a>）。その代わり CPU では遅くなり、ボードで 1 枚約 230 ms（入力 480）かかります。Edge TPU で実行する場合は関係ありません。</p>
 <h2 id="qat">量子化を考慮した学習（QAT）<a class="headerlink" href="#qat" title="Permanent link">&para;</a></h2>
-<p><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/qat.py">qat.py</a> は、量子化で失われる精度を取り戻すための微調整です。任意の手順で、GPU のあるマシンで実行します。</p>
+<p><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/qat.py">qat.py</a> は、量子化で失われる精度を取り戻すための微調整です。任意の手順で、GPU のあるマシンで実行します。<strong>既定の設定（入力 480、出力チャネルごとの重み）では効果がなかったため、このアプリは既定では使いません</strong>（<a href="#qat-results">結果</a>）。</p>
 <ul>
-<li><strong>量子化の模擬</strong>: 順伝播の中で、TFLite コンバーターと同じ量子化（重みはテンソルごとの対称 int8、活性化はテンソルごとに min/max の範囲で 8 ビット、sigmoid の出力は 1/256 刻み）をかけます（<a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/model.py#L88"><code>QC</code></a>）。逆伝播は量子化を素通しします。学習前の模擬 int8 の mAP は 29.1 で、実際の int8 モデルの 29.4（同じ 500 枚）と近い値です。</li>
+<li><strong>量子化の模擬</strong>: 順伝播の中で、TFLite コンバーターと同じ量子化（重みは出力チャネルごとの対称 int8、活性化はテンソルごとに min/max の範囲で 8 ビット、sigmoid の出力は 1/256 刻み）をかけます（<a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/model.py#L91"><code>QC</code></a>）。注意機構も、Edge TPU のモデルと同じく q、k、v、q・k、softmax（1/256 刻み）、その v との積を int8 にします（<a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/model.py#L225"><code>mix</code></a>）。逆伝播は量子化を素通しします。入力 480 で、学習前の模擬 int8 の mAP は 38.14 で、実際の int8 モデルの 38.16（同じ 500 枚）と一致します。</li>
 <li><strong>蒸留</strong>: 元の float モデルのヘッドの出力（枠とクラスのスコア）を真似るように学習します。ラベルが要らないので、学習画像には COCO train2017（約 11.7 万枚）をアノテーションなしで使います。</li>
 <li><strong>出力</strong>: 普通の float の重みです。量子化そのものは、学習なしの場合と同じく <code>convert.py</code> が行います。</li>
-<li><strong>注意機構</strong>: 学習中は float のまま計算します。Edge TPU のモデルでは注意機構も int8 で計算するので、学習と少し違いますが、QAT の効果は残っています（<a href="#results">測定結果</a>）。</li>
 </ul>
 <h3 id="_7">手順<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h3>
-<p>学習用のマシンに <code>src/</code> のスクリプトと、<code>prepare_data.py</code> が作った配列を置きます。学習画像のダウンロードには、MobileNetV4 アプリの <a href="https://github.com/owhinata/coral-dev/blob/eaebfc0d73daf60e2e650100e589ab5c4654369e/apps/mobilenetv4/src/fetch_coco.py">fetch_coco.py</a> を使います。</p>
+<p>学習用のマシンに <code>src/</code> のスクリプトと、<code>prepare_data.py</code> が作った配列を置きます。学習中の経過表示に使う評価画像は先頭の 500 枚だけなので、ボード用の <code>board480_uint8.npy</code>（先頭 500 枚）を <code>val480_uint8.npy</code> として送ります。学習画像のダウンロードには、MobileNetV4 アプリの <a href="https://github.com/owhinata/coral-dev/blob/eaebfc0d73daf60e2e650100e589ab5c4654369e/apps/mobilenetv4/src/fetch_coco.py">fetch_coco.py</a> を使います。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># PC から学習用マシンへ</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>scp<span class="w"> </span>apps/yolo26/src/<span class="o">{</span>qat,model,coco,yolo26<span class="o">}</span>.py<span class="w"> </span>apps/mobilenetv4/src/fetch_coco.py<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span>apps/yolo26/requirements-qat.txt<span class="w"> </span>&lt;host&gt;:yolo26/
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>ssh<span class="w"> </span>&lt;host&gt;<span class="w"> </span>mkdir<span class="w"> </span>-p<span class="w"> </span>yolo26/data/annotations
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>scp<span class="w"> </span>build/yolo26/data/<span class="o">{</span>calib320_uint8,val320_uint8,val320_meta<span class="o">}</span>.npy<span class="w"> </span>&lt;host&gt;:yolo26/data/
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>scp<span class="w"> </span>build/yolo26/data/annotations/instances_val2017.json<span class="w"> </span>&lt;host&gt;:yolo26/data/annotations/
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="c1"># 学習用マシンで（先に GPU 用の PyTorch と torchvision を入れておく）</span>
-<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="nb">cd</span><span class="w"> </span>yolo26
-<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-qat.txt
-<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>python<span class="w"> </span>fetch_coco.py<span class="w"> </span>coco<span class="w">                       </span><span class="c1"># COCO train2017, 18 GB</span>
-<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>python<span class="w"> </span>qat.py<span class="w"> </span>--images<span class="w"> </span>coco<span class="w"> </span>--data<span class="w"> </span>data<span class="w"> </span>--out<span class="w"> </span>qat.pt
-<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>
-<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="c1"># PC に戻して変換、コンパイル、デプロイ</span>
-<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>scp<span class="w"> </span>&lt;host&gt;:yolo26/qat.pt<span class="w"> </span>build/yolo26/qat.pt
-<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/yolo26<span class="w"> </span>-S<span class="w"> </span>apps/yolo26<span class="w"> </span>-DQAT_WEIGHTS<span class="o">=</span><span class="nv">$PWD</span>/build/yolo26/qat.pt
-<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26
-<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>evaluate
-<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>deploy
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>scp<span class="w"> </span>build/yolo26/data/<span class="o">{</span>calib480_uint8,val480_meta<span class="o">}</span>.npy<span class="w"> </span>&lt;host&gt;:yolo26/data/
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>scp<span class="w"> </span>build/yolo26/data/board480_uint8.npy<span class="w"> </span>&lt;host&gt;:yolo26/data/val480_uint8.npy
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>scp<span class="w"> </span>build/yolo26/data/annotations/instances_val2017.json<span class="w"> </span>&lt;host&gt;:yolo26/data/annotations/
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="c1"># 学習用マシンで（先に GPU 用の PyTorch と torchvision を入れておく）</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="nb">cd</span><span class="w"> </span>yolo26
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-qat.txt
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>python<span class="w"> </span>fetch_coco.py<span class="w"> </span>coco<span class="w">                       </span><span class="c1"># COCO train2017, 18 GB</span>
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>python<span class="w"> </span>qat.py<span class="w"> </span>--images<span class="w"> </span>coco<span class="w"> </span>--data<span class="w"> </span>data<span class="w"> </span>--size<span class="w"> </span><span class="m">480</span><span class="w"> </span>--out<span class="w"> </span>qat.pt
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="c1"># PC に戻して変換、コンパイル、デプロイ</span>
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>scp<span class="w"> </span>&lt;host&gt;:yolo26/qat.pt<span class="w"> </span>build/yolo26/qat.pt
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/yolo26<span class="w"> </span>-S<span class="w"> </span>apps/yolo26<span class="w"> </span>-DQAT_WEIGHTS<span class="o">=</span><span class="nv">$PWD</span>/build/yolo26/qat.pt
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>evaluate
+<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>deploy
 </code></pre></div>
-<p><code>QAT_WEIGHTS</code> を指定すると、<code>yolo26n_320_qat.tflite</code>、<code>yolo26n_320_qat_edgetpu.tflite</code>、<code>yolo26n_320_qat.json</code> が追加でビルドされ、デプロイ、<code>evaluate</code>、<code>evaluate-board</code>、ctest（<code>detect-qat-edgetpu</code>）の対象になります。</p>
-<p><code>val320_uint8.npy</code> は 1.5 GB あります。学習中の経過表示に使うのは先頭の 500 枚だけです。</p>
-<h3 id="_8">学習の経過<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h3>
-<p>Ryzen AI Max+ 395（Radeon 8060S、ROCm）での例です。既定の 3 エポック（5496 ステップ、バッチ 64）で約 1 時間、毎秒約 95 枚でした。PyTorch の入れ方は <a href="../mobilenetv4/#qat">MobileNetV4 のガイド</a> の注記を参照してください。</p>
+<p><code>QAT_WEIGHTS</code> を指定すると、<code>yolo26n_480_qat.tflite</code>、<code>yolo26n_480_qat_edgetpu.tflite</code>、<code>yolo26n_480_qat.json</code> が追加でビルドされ、デプロイ、<code>evaluate</code>、<code>evaluate-board</code>、ctest（<code>detect-qat-edgetpu</code>）の対象になります。edgetpuvision の実行ターゲットも QAT 版を使います。</p>
+<h3 id="qat-results">結果<a class="headerlink" href="#qat-results" title="Permanent link">&para;</a></h3>
+<p>Ryzen AI Max+ 395（Radeon 8060S、ROCm）で、既定の 3 エポック（5496 ステップ、バッチ 64）を入力 480 で学習すると、約 2.2 時間（毎秒約 41 枚）でした。PyTorch の入れ方は <a href="../mobilenetv4/#qat">MobileNetV4 のガイド</a> の注記を参照してください。</p>
 <table>
 <thead>
 <tr>
@@ -1670,27 +1668,55 @@
 <tbody>
 <tr>
 <td>学習前</td>
-<td>29.13</td>
+<td>37.90</td>
 </tr>
 <tr>
 <td>1000 ステップ</td>
-<td>30.16</td>
+<td>36.62</td>
 </tr>
 <tr>
 <td>3000 ステップ</td>
-<td>30.30</td>
+<td>37.95</td>
+</tr>
+<tr>
+<td>5000 ステップ（最良、保存）</td>
+<td>38.16</td>
 </tr>
 <tr>
 <td>5496 ステップ（終了）</td>
-<td>30.92</td>
+<td>37.72</td>
 </tr>
 </tbody>
 </table>
-<p>損失の重みと学習率を変えた別の設定（クラスの重み 1、学習率 2e-5、2 エポック）でも、全画像での mAP は 26.77 で、既定の設定（27.15）との差は 0.4 ポイントでした。</p>
+<table>
+<thead>
+<tr>
+<th>入力 480、出力チャネルごと</th>
+<th>全 4952 枚（PC）</th>
+<th>先頭 500 枚（PC）</th>
+<th>先頭 500 枚（Edge TPU）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>学習なし</td>
+<td>34.05</td>
+<td>38.16</td>
+<td>38.46</td>
+</tr>
+<tr>
+<td>QAT</td>
+<td>33.76</td>
+<td>37.44</td>
+<td>37.26</td>
+</tr>
+</tbody>
+</table>
+<p>出力チャネルごとの量子化では、学習なしでも float との差が約 2 ポイントしかなく（先頭 500 枚で 40.14 と 38.16）、取り戻す余地が小さいうえ、学習の設定（学習率、損失の重み、学習中に更新する活性化の範囲）はテンソルごとの量子化のときに決めたものです。テンソルごとの量子化（入力 320）では、QAT で 29.41 → 30.33（Edge TPU、500 枚）と効果がありました。</p>
 <h2 id="edge-tpu">Edge TPU コンパイラ<a class="headerlink" href="#edge-tpu" title="Permanent link">&para;</a></h2>
-<p><a href="../mobilenetv4/#edge-tpu">MobileNetV4 のアプリ</a>と同じく、Ultralytics が再配布している 16.0 を使います。注意機構を Edge TPU に割り当てられるのは 16.0 からです（<a href="#split">1</a>）。上の「変換の内容」の 3 と 4 は、以前使っていた 14.1 の制約に合わせたものです。3 は 16.0 でも必要です。4 は 16.0 では不要ですが、理由は<a href="#per-tensor">上</a>のとおりです。</p>
+<p><a href="../mobilenetv4/#edge-tpu">MobileNetV4 のアプリ</a>と同じく、Ultralytics が再配布している 16.0 を使います。注意機構を Edge TPU に割り当てられるのも（<a href="#split">1</a>）、出力チャネルごとの重みを正しく計算できるのも（<a href="#per-channel">4</a>）、16.0 からです。上の「変換の内容」の 3 は、以前使っていた 14.1 の制約に合わせたものですが、16.0 でも必要です。</p>
 <h2 id="results">測定結果<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
-<p>Coral Dev Board（Debian 13、カーネル 7.3、LiteRT 2.4.2、CPU の周波数は既定の <code>schedutil</code>）、入力 320×320、COCO val2017 での値です。</p>
+<p>Coral Dev Board（Debian 13、カーネル 7.3、LiteRT 2.4.2、CPU の周波数は既定の <code>schedutil</code>）、入力 480×480、COCO val2017 での値です。</p>
 <h3 id="map50-95">精度（mAP50-95）<a class="headerlink" href="#map50-95" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -1704,32 +1730,24 @@
 <tbody>
 <tr>
 <td>YOLO26n（float、元のモデル）</td>
-<td>29.57</td>
-<td>32.79</td>
+<td>36.45</td>
+<td>40.14</td>
 <td>—</td>
 </tr>
 <tr>
-<td>YOLO26n（int8、学習なし）</td>
-<td>25.43</td>
-<td>29.58</td>
-<td>29.41</td>
-</tr>
-<tr>
-<td>YOLO26n（int8、QAT）</td>
-<td>27.11</td>
-<td>30.33</td>
-<td>30.33</td>
+<td>YOLO26n（int8）</td>
+<td>34.05</td>
+<td>38.16</td>
+<td>38.46</td>
 </tr>
 </tbody>
 </table>
 <ul>
-<li>Ultralytics が公表している YOLO26n の mAP は入力 640×640 での値です。320×320 では元の float モデルでも 29.6 になります。</li>
-<li>組み直した float モデル（区間 + 注意機構）の出力は、元のモデルと一致します（出力の差は最大 3e-5）。精度の低下はすべて量子化によるものです。</li>
-<li>Edge TPU と PC（同じ int8 モデルを CPU で実行）の mAP は 0.2 ポイント以内で一致します。</li>
-<li>注意機構を int8 にしても、以前の 3 区間の作り（注意機構は CPU の float）と精度は変わりません（Edge TPU で 29.25 → 29.41、QAT は 30.35 → 30.33）。</li>
-<li>重みをチャネルごとに量子化した int8 モデルは PC で 27.73 ですが、Edge TPU では正しく動きません（<a href="#per-tensor">4. 重みをテンソル単位で量子化する</a>）。</li>
+<li>Ultralytics が公表している YOLO26n の mAP（40.9）は入力 640×640 での値です。</li>
+<li>組み直した float モデル（区間 + 注意機構）の出力は、元のモデルと一致します（出力の差は最大 6e-5）。精度の低下はすべて量子化によるものです。</li>
+<li>Edge TPU と PC（同じ int8 モデルを CPU で実行）の mAP は 0.3 ポイント以内で一致します。</li>
 </ul>
-<h3 id="_9">速度<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h3>
+<h3 id="_8">速度<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -1741,27 +1759,27 @@
 <tbody>
 <tr>
 <td>推論</td>
-<td>10.5</td>
-<td>101.0</td>
+<td>23.4</td>
+<td>231.1</td>
 </tr>
 <tr>
 <td>後処理</td>
-<td>1.5</td>
-<td>1.2</td>
+<td>1.4</td>
+<td>1.4</td>
 </tr>
 <tr>
 <td>合計</td>
-<td>12.1</td>
-<td>102.2</td>
+<td>24.8</td>
+<td>232.5</td>
 </tr>
 </tbody>
 </table>
-<p><code>detect.py</code> で同じ画像を続けて処理したときの値です（1 回目を除く）。評価用の 500 枚では、1 枚平均 12.8 ms（推論 10.9 ms）でした。CPU は XNNPACK を使わない値です（<a href="#cpu">6. CPU で実行するとき</a>）。</p>
-<h3 id="size512">入力 512<a class="headerlink" href="#size512" title="Permanent link">&para;</a></h3>
-<p>入力を 512×512 にすると、精度が 6〜7 ポイント上がります。モデル全体が Edge TPU に載り、重みも SRAM に収まるのは 320 と同じです。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/yolo26-512<span class="w"> </span>-S<span class="w"> </span>apps/yolo26<span class="w"> </span>-DSIZE<span class="o">=</span><span class="m">512</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26-512
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26-512<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">      </span><span class="c1"># ボードの ~/work/yolo26/ に yolo26n_512 を追加</span>
+<p><code>detect.py</code> で同じ画像を続けて処理したときの値です（1 回目を除く）。CPU は XNNPACK を使わない値です（<a href="#cpu">6. CPU で実行するとき</a>）。</p>
+<h3 id="size">入力サイズ<a class="headerlink" href="#size" title="Permanent link">&para;</a></h3>
+<p>入力サイズは <code>cmake -DSIZE=&lt;値&gt;</code> で選べます。別のサイズを作るときは、ビルドディレクトリを分けます。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/yolo26-320<span class="w"> </span>-S<span class="w"> </span>apps/yolo26<span class="w"> </span>-DSIZE<span class="o">=</span><span class="m">320</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26-320
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26-320<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">      </span><span class="c1"># ボードの ~/work/yolo26/ に yolo26n_320 を追加</span>
 </code></pre></div>
 <table>
 <thead>
@@ -1769,28 +1787,40 @@
 <th>入力</th>
 <th>1 枚（Edge TPU）</th>
 <th>全 4952 枚（PC）</th>
-<th>先頭 500 枚（PC）</th>
 <th>先頭 500 枚（Edge TPU）</th>
+<th>カメラ（表示なし）</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>320</td>
 <td>12.1 ms</td>
-<td>25.43</td>
-<td>29.58</td>
-<td>29.41</td>
+<td>27.53</td>
+<td>31.17</td>
+<td>30 fps</td>
+</tr>
+<tr>
+<td>480（既定）</td>
+<td>24.8 ms</td>
+<td>34.05</td>
+<td>38.46</td>
+<td>30 fps</td>
 </tr>
 <tr>
 <td>512</td>
-<td>29.6 ms（推論 27.7 ms）</td>
-<td>32.40</td>
-<td>36.36</td>
-<td>35.79</td>
+<td>29.6 ms</td>
+<td>34.76</td>
+<td>37.87</td>
+<td>29.4〜29.8 fps</td>
 </tr>
 </tbody>
 </table>
-<p>どちらも int8、学習なしの値です。カメラの映像（1280x960）を表示なしで処理すると、512 でも推論 30 fps（カメラの上限）、CPU 約 71 % です。edgetpuvision で使う場合は、<code>build/yolo26-512</code> のターゲット（<code>run-edgetpuvision</code> など）を使うか、<code>--model ~/work/yolo26/yolo26n_512</code> を指定します。QAT は 320 でだけ学習しています。</p>
+<ul>
+<li>どれも int8、出力チャネルごとの重み、学習なしの値で、モデル全体が 1 つの Edge TPU サブグラフに載ります。</li>
+<li>512 は 1 枚 29.6 ms で、カメラの 1 フレーム（33.3 ms）に対して Python の残りの処理を含めると余裕がなく、ときどきフレームを落とします。480 は 512 より 0.7 ポイント低いだけで、30 fps に余裕を持って間に合うため、既定にしています。</li>
+<li>Ultralytics の書き出しでは 416 と 480 はコンパイルに失敗するとされていますが、このアプリの変換では 480 も問題なくコンパイルできます。</li>
+<li>以前の既定の 320（テンソルごとの重みと QAT）は、PC で 27.11、Edge TPU で 30.33 でした。</li>
+</ul>
 <h2 id="edgetpuvision">edgetpuvision で使う<a class="headerlink" href="#edgetpuvision" title="Permanent link">&para;</a></h2>
 <p><a href="../edgetpuvision/">edgetpuvision</a> で、カメラの映像を YOLO26n で検出して HDMI やブラウザに表示します。edgetpuvision の SSD MobileNet V2 の代わりに、このアプリのモデルを使います。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">                </span><span class="c1"># 先に edgetpuvision をボードへ</span>
@@ -1799,30 +1829,30 @@
 <a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-R<span class="w"> </span>edgetpuvision<span class="w">                        </span><span class="c1"># 表示なしで 10 秒間動かし、推論が行われたことを確認</span>
 </code></pre></div>
 <ul>
-<li><a href="https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/src/edgetpuvision_detect.py">src/edgetpuvision_detect.py</a> を edgetpuvision の起動スクリプトから動かします（<a href="../edgetpuvision/#external-app">edgetpuvision の外のアプリを動かす</a>）。edgetpuvision はフレームごとに、モデルの入力サイズに縮小した画像を <a href="https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/yolo26/src/edgetpuvision_detect.py#L26"><code>render_gen</code></a> に渡します。<code>render_gen</code> は <code>yolo26.py</code> で検出し、SSD と同じオーバーレイで描画します。edgetpuvision 本体には手を入れていません。</li>
+<li><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_detect.py">src/edgetpuvision_detect.py</a> を edgetpuvision の起動スクリプトから動かします（<a href="../edgetpuvision/#external-app">edgetpuvision の外のアプリを動かす</a>）。edgetpuvision はフレームごとに、モデルの入力サイズに縮小した画像を <a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_detect.py#L26"><code>render_gen</code></a> に渡します。<code>render_gen</code> は <code>yolo26.py</code> で検出し、SSD と同じオーバーレイで描画します。edgetpuvision 本体には手を入れていません。</li>
 <li><code>run-edgetpuvision</code> 系のターゲットは、先にこのアプリの <code>deploy</code> を行います。edgetpuvision は別のプロジェクトなので、自動ではデプロイされません。</li>
-<li>モデルは、QAT 版を作った場合（<code>-DQAT_WEIGHTS=...</code>）は <code>yolo26n_320_qat</code>、それ以外は <code>yolo26n_320</code> です（<a href="https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/CMakeLists.txt#L174-L191">CMakeLists.txt</a>）。</li>
+<li>モデルは、QAT 版を作った場合（<code>-DQAT_WEIGHTS=...</code>）は <code>yolo26n_480_qat</code>、それ以外は <code>yolo26n_480</code> です（<a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/CMakeLists.txt#L174-L191">CMakeLists.txt</a>）。</li>
 <li><code>--threshold</code> の既定は 0.25 です。ラベルはモデルに合わせて内蔵しているので、<code>--labels</code> は要りません。ほかの引数は、起動スクリプトを直接呼んで渡します（<a href="../edgetpuvision/#external-app">例</a>）。</li>
 </ul>
 <table>
 <thead>
 <tr>
 <th>実行方法</th>
-<th>実測（1280x960、QAT 版）</th>
+<th>実測（1280x960）</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>表示なし（<code>--displaymode none</code>、<code>ctest -R edgetpuvision</code> と同じ）</td>
-<td>推論 30 fps、CPU 約 40 %</td>
+<td>推論 30 fps、CPU 約 70 %</td>
 </tr>
 <tr>
 <td><code>run-edgetpuvision-server</code></td>
-<td>推論 30 fps、配信 30 fps（4 Mbps）、CPU 約 220 %（うち配信の色変換と x264 が約 175 %）</td>
+<td>推論 30 fps、配信 30 fps（4 Mbps）、CPU 約 250 %（うち配信の色変換と x264 が約 175 %）</td>
 </tr>
 </tbody>
 </table>
-<p>1 枚の処理は約 12 ms で、カメラの 30 fps に十分間に合います。HDMI への表示（<code>--displaymode fullscreen</code>）は、HDMI を外した状態だったため未確認です。</p>
+<p>1 枚の処理は約 25 ms で、カメラの 30 fps に間に合います。HDMI への表示（<code>--displaymode fullscreen</code>）は、HDMI を外した状態だったため未確認です。</p>
 <h3 id="counter">物体を数える<a class="headerlink" href="#counter" title="Permanent link">&para;</a></h3>
 <p><a href="https://docs.ultralytics.com/guides/object-counting/">Ultralytics の ObjectCounter</a> と同じように、カメラの映像の中で線を横切った物体を数えます。検出した物体を追跡し、同じ物体には同じ番号を振り続けます。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">             </span><span class="c1"># 先に edgetpuvision をボードへ</span>
@@ -1832,7 +1862,7 @@
 </code></pre></div>
 <p>画面には、数える線（黄色）、追跡中の物体の枠と番号、最近の軌跡、IN と OUT の数（クラスごとにも）が出ます。線や数えるクラスを変えるときは、起動スクリプトを直接呼びます。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>scripts/run.sh<span class="w"> </span><span class="s1">'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/edgetpuvision_counter.py main_server \</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="s1">    --model ~/work/yolo26/yolo26n_320_qat --line 0,0.5,1,0.5 --filter person,car --print'</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="s1">    --model ~/work/yolo26/yolo26n_480 --line 0,0.5,1,0.5 --filter person,car --print'</span>
 </code></pre></div>
 <table>
 <thead>
@@ -1863,7 +1893,7 @@
 <ul>
 <li><strong>追跡</strong>（<a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py#L88">tracker.py</a>）: ByteTrack と同じ考え方の追跡を NumPy だけで書いたものです。物体ごとにカルマンフィルタ（等速度）で次の位置を予測し、枠の重なり（IoU）で検出と対応付けます。まず信頼度 0.25 以上の検出、次に 0.1〜0.25 の弱い検出の順に対応付けるので、一部が隠れて信頼度が下がった物体も追跡が途切れにくくなります。新しい追跡は、次のフレームでも対応が取れたときに番号を振ります。30 フレーム見失うと捨てます。</li>
 <li><strong>数え方</strong>（<a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py#L21">counter.py</a>）: 前のフレームから今のフレームへの物体の中心の移動が線と交われば、その物体を 1 回だけ数えます。横長の線を下向きに、縦長の線を右向きに横切れば IN、逆なら OUT です。Ultralytics の ObjectCounter（線の場合）と同じ規則です。</li>
-<li><strong>テスト</strong>: Ultralytics が Solutions のテストに使っている 2 秒の動画（人が歩く様子、640x360）を、設定時にダウンロードしてボードに送ります（<a href="https://github.com/owhinata/coral-dev/blob/cff2835fffa5727e32c57725357a22f04122e897/apps/yolo26/CMakeLists.txt#L47-L54">CMakeLists.txt</a>）。この動画では人が上下に歩くので、線を中央の横線（<code>--line 0,0.5,1,0.5</code>）にし、<code>--source</code> に指定して表示なしで動かし、人を数えたことを確認します（学習なしのモデルで IN 2、OUT 2）。</li>
+<li><strong>テスト</strong>: Ultralytics が Solutions のテストに使っている 2 秒の動画（人が歩く様子、640x360）を、設定時にダウンロードしてボードに送ります（<a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/CMakeLists.txt#L47-L54">CMakeLists.txt</a>）。この動画では人が上下に歩くので、線を中央の横線（<code>--line 0,0.5,1,0.5</code>）にし、<code>--source</code> に指定して表示なしで動かし、人を数えたことを確認します（IN 2、OUT 2）。</li>
 </ul>
 <table>
 <thead>
@@ -1875,17 +1905,17 @@
 <tbody>
 <tr>
 <td><code>run-counter-server</code></td>
-<td>配信 30 fps、CPU 約 230 %（検出だけの <code>run-edgetpuvision-server</code> は約 220 %）</td>
+<td>配信 30 fps、CPU 約 260 %（検出だけの <code>run-edgetpuvision-server</code> は約 250 %）</td>
 </tr>
 </tbody>
 </table>
 <p>追跡と数える処理で増える CPU は 10 ポイントほどです。</p>
-<h2 id="_10">制限<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
+<h2 id="_9">制限<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
 <ul>
-<li>動作を確認した入力サイズは 320×320 と 512×512 です。</li>
+<li>動作を確認した入力サイズは 320×320、480×480、512×512 です。</li>
 <li>対象は検出モデルの YOLO26n だけです。セグメンテーションや姿勢推定のモデル、s 以上の大きさは試していません。</li>
-<li>Edge TPU と CPU の出力はわずかに違います。mAP の差は 0.2 ポイント以内です。</li>
-<li>QAT は注意機構を float のまま学習します（Edge TPU では int8 で計算します）。</li>
+<li>Edge TPU と CPU の出力はわずかに違います。mAP の差は 0.3 ポイント以内です。</li>
+<li>入力 480 と出力チャネルごとの重みでは、QAT の効果がありませんでした（<a href="#qat-results">結果</a>）。</li>
 </ul>
 
 
