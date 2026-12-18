@@ -1172,13 +1172,52 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#gym" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        運動の回数を数える
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="運動の回数を数える">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        姿勢推定モデル
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        回数の数え方
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
       </ul>
     </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_9" class="md-nav__link">
+  <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
         制限
@@ -1540,6 +1579,10 @@
 <td>映像の中の人をモザイクで隠して配信するアプリ（<a href="#blur">人を隠す</a>）</td>
 </tr>
 <tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/edgetpuvision_gym.py">src/edgetpuvision_gym.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/gym.py">gym.py</a></td>
+<td>姿勢推定で運動の回数を数えるアプリ（<a href="#gym">運動の回数を数える</a>）</td>
+</tr>
+<tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/board_eval.py">src/board_eval.py</a></td>
 <td>ボード上で評価用の画像をまとめて検出</td>
 </tr>
@@ -1574,6 +1617,7 @@
 <li><code>yolo26n_480.tflite</code> — int8 モデル（CPU 用）</li>
 <li><code>yolo26n_480_edgetpu.tflite</code> — Edge TPU 用</li>
 <li><code>yolo26n_480.json</code> — 出力テンソルの対応表</li>
+<li><code>yolo26n-pose_480.tflite</code>、<code>yolo26n-pose_480_edgetpu.tflite</code>、<code>yolo26n-pose_480.json</code> — 姿勢推定モデル YOLO26n-pose（<a href="#gym">運動の回数を数える</a>）</li>
 </ul>
 <p>入力サイズは <code>cmake -DSIZE=&lt;値&gt;</code> で変えられます（32 の倍数）。既定は 480 で、320 と 512 でも動作を確認しています（<a href="#size">入力サイズ</a>）。</p>
 <h2 id="_4">デプロイと実行<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
@@ -2032,7 +2076,108 @@
 </tbody>
 </table>
 <p>入力 480 では、1 フレームの検出（約 27 ms）がカメラの 1 フレーム（33.3 ms）に近く、配信は 30 fps に届きません。検出と映像が別々の edgetpuvision のアプリと違い、検出が間に合わないフレームは配信からも抜けるためです。30 fps が必要なら入力 320 を使います（<a href="#size">入力サイズ</a>）。ただし 320 は、テスト用の動画で隠せた人が 480 の 6 割ほど（しきい値 0.1 で 1 フレームあたり 12 人）でした。</p>
-<h2 id="_9">制限<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<h3 id="gym">運動の回数を数える<a class="headerlink" href="#gym" title="Permanent link">&para;</a></h3>
+<p><a href="https://docs.ultralytics.com/guides/workouts-monitoring/">Ultralytics の AIGym</a> のように、姿勢推定で人の関節の位置を求め、腕立て伏せなどの回数を数えます。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">             </span><span class="c1"># 先に edgetpuvision 本体を</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-gym<span class="w">                   </span><span class="c1"># HDMI に全画面で表示（Ctrl-C で終了）</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-gym-server<span class="w">            </span><span class="c1"># ブラウザへ配信: http://&lt;ボードの IP&gt;:4664/（Ctrl-C で終了）</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-R<span class="w"> </span><span class="s1">'gym|pose'</span><span class="w">                        </span><span class="c1"># テスト用の動画で回数を数える、サンプル画像で関節を求める</span>
+</code></pre></div>
+<h4 id="_9">姿勢推定モデル<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h4>
+<p>姿勢推定には、Ultralytics の YOLO26n-pose（人だけを見つけ、それぞれの 17 個の関節の位置を出すモデル）を使います。ビルドで検出モデルと一緒に変換されます（<code>yolo26n-pose_480</code>）。</p>
+<ul>
+<li><strong>同じ変換</strong>: ヘッドの手前までの層は検出モデルと同じなので、「<a href="#split">変換の内容</a>」の仕組みをそのまま使います。ヘッドには関節の出力が加わります（<a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/model.py#L242"><code>QSplit.head</code></a>）。</li>
+<li><strong>関節の出力</strong>: 各ストライドで、関節の x・y（セルからのずれ、セル単位）と、見えている確率（sigmoid の後）を別々の出力にします。元のモデルは 1 つの畳み込みで 17 × (x, y, 見えている度合い) を交互に出しますが、値の範囲が違うものを 1 つのテンソルで量子化しないよう、畳み込みを 2 つに分けます（<a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/model.py#L189">model.py</a>）。</li>
+<li><strong>Edge TPU</strong>: 注意機構も含めて全演算が 1 つの Edge TPU サブグラフに載り、重み 4.02 MiB がオンチップに収まります（オフチップ 21 KiB）。</li>
+<li><strong>実行</strong>: <code>Detector</code> は、姿勢推定モデルでは人の枠と一緒に <code>Detector.keypoints</code>（人数 × 17 × (x, y, 見えている確率)）も求めます（<a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/yolo26.py#L166">yolo26.py</a>）。<code>detect.py</code> に渡すと、骨格を描きます。</li>
+</ul>
+<p>精度（COCO val2017、入力 480、mAP50-95。関節は OKS での値）:</p>
+<table>
+<thead>
+<tr>
+<th>モデル</th>
+<th>人の枠（PC、4952 枚）</th>
+<th>関節（PC、4952 枚）</th>
+<th>人の枠（Edge TPU、500 枚）</th>
+<th>関節（Edge TPU、500 枚）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>YOLO26n-pose（float）</td>
+<td>39.02</td>
+<td>50.48</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>YOLO26n-pose（int8）</td>
+<td>35.76</td>
+<td>44.98</td>
+<td>35.38</td>
+<td>46.03</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>関節の精度は量子化で約 5.5 ポイント下がります。出力の丸め（1〜3 画素刻み）によるのはそのうち約 1 ポイントで（先頭 500 枚で確認）、残りはネットワーク内部の量子化によるものです。</li>
+<li>Ultralytics が公表している YOLO26n-pose の精度は、入力 640 での値です。</li>
+<li>速度は 1 枚 26.3 ms（推論 24.9 ms、後処理 1.4 ms）で、検出モデル（24.8 ms）とほぼ同じです。</li>
+</ul>
+<h4 id="_10">回数の数え方<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h4>
+<p>回数は Ultralytics の AIGym と同じ規則で数えます（<a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/gym.py#L24">gym.py</a>）。</p>
+<ul>
+<li>3 つの関節（既定は右の肩・肘・手首）がなす、真ん中の関節の角度を求めます。</li>
+<li>角度が <code>--up_angle</code>（既定 145°）を超えると「up」になります。</li>
+<li>「up」のあとで <code>--down_angle</code>（既定 90°）を下回ると 1 回と数え、「down」になります。</li>
+<li>人ごとに数えるため、<a href="#counter">物体を数える</a>と同じ追跡で人に番号を振ります。追跡は、どの検出と対応したかを覚えているので、その人の関節を取り出せます（<a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/edgetpuvision_gym.py#L70">edgetpuvision_gym.py</a>）。</li>
+</ul>
+<p>画面には、骨格（見えている確率 0.5 以上の関節）と、角度を測る 3 つの関節（マゼンタ）、真ん中の関節の横に番号・角度・回数・段階が出ます。</p>
+<table>
+<thead>
+<tr>
+<th>オプション</th>
+<th>意味</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--kpts</code></td>
+<td>角度を測る 3 つの関節の番号（既定 <code>6,8,10</code>: 右の肩・肘・手首。左腕は <code>5,7,9</code>、膝は <code>11,13,15</code> など）</td>
+</tr>
+<tr>
+<td><code>--up_angle</code> / <code>--down_angle</code></td>
+<td>「up」と 1 回の判定の角度（既定 145 / 90）</td>
+</tr>
+<tr>
+<td><code>--print</code></td>
+<td>1 回数えるごとに 1 行出す</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>テスト</strong>（<a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/CMakeLists.txt#L310">CMakeLists.txt</a>）: Ultralytics が AIGym のテストに使っている 2 秒の動画（腕立て伏せ 1 回、横から撮影、640x360）を、設定時にダウンロードしてデプロイします。この動画で 1 回数えることを確かめます。Ultralytics の AIGym（PC、PyTorch）でも 1 回です。</li>
+<li>関節の番号は、カメラに近い側の腕を選びます。この動画で奥側の左腕（<code>5,7,9</code>）を使うと、Ultralytics の AIGym でも角度がぶれて数えられません。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>実行方法（1280x960、カメラ）</th>
+<th>実測</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>表示なし（<code>--displaymode none</code>）</td>
+<td>CPU 約 70 %</td>
+</tr>
+<tr>
+<td><code>run-gym-server</code></td>
+<td>配信 30 fps（4 Mbps）、CPU 約 220 %</td>
+</tr>
+</tbody>
+</table>
+<h2 id="_11">制限<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
 <ul>
 <li>動作を確認した入力サイズは 320×320、480×480、512×512 です。</li>
 <li>対象は検出モデルの YOLO26n だけです。セグメンテーションや姿勢推定のモデル、s 以上の大きさは試していません。</li>

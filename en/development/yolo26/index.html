@@ -1172,6 +1172,45 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#gym" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Counting workouts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Counting workouts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-pose-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The pose model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-repetitions-are-counted" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How repetitions are counted
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1540,6 +1579,10 @@
 <td>App that streams the video with people hidden by a mosaic (<a href="#blur">Hiding people</a>)</td>
 </tr>
 <tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/edgetpuvision_gym.py">src/edgetpuvision_gym.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/gym.py">gym.py</a></td>
+<td>App that counts workout repetitions from the pose (<a href="#gym">Counting workouts</a>)</td>
+</tr>
+<tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/board_eval.py">src/board_eval.py</a></td>
 <td>Run the detector over the evaluation images on the board</td>
 </tr>
@@ -1574,6 +1617,7 @@
 <li><code>yolo26n_480.tflite</code> — int8 model (for the CPU)</li>
 <li><code>yolo26n_480_edgetpu.tflite</code> — for the Edge TPU</li>
 <li><code>yolo26n_480.json</code> — the output tensors</li>
+<li><code>yolo26n-pose_480.tflite</code>, <code>yolo26n-pose_480_edgetpu.tflite</code>, <code>yolo26n-pose_480.json</code> — the pose model YOLO26n-pose (<a href="#gym">Counting workouts</a>)</li>
 </ul>
 <p>The input size can be changed with <code>cmake -DSIZE=&lt;value&gt;</code> (a multiple of 32). The default is 480; 320 and 512 have been verified as well (<a href="#size">Input size</a>).</p>
 <h2 id="deploy-and-run">Deploy and run<a class="headerlink" href="#deploy-and-run" title="Permanent link">&para;</a></h2>
@@ -2032,6 +2076,107 @@
 </tbody>
 </table>
 <p>At 480 input, detecting one frame (about 27 ms) comes close to a camera frame (33.3 ms), and the stream does not reach 30 fps: unlike the edgetpuvision apps, where detection and video are separate, a frame whose detection is late is also missing from the stream. Use 320 input for 30 fps (<a href="#size">Input size</a>); in the test video, though, 320 hid about 60 % of the people 480 hid (12 per frame at threshold 0.1).</p>
+<h3 id="gym">Counting workouts<a class="headerlink" href="#gym" title="Permanent link">&para;</a></h3>
+<p>Like <a href="https://docs.ultralytics.com/guides/workouts-monitoring/">Ultralytics' AIGym</a>, this estimates the positions of a person's joints and counts repetitions of push-ups and the like.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">             </span><span class="c1"># first edgetpuvision itself</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-gym<span class="w">                   </span><span class="c1"># full screen on HDMI (Ctrl-C to stop)</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-gym-server<span class="w">            </span><span class="c1"># stream to a browser: http://&lt;board IP&gt;:4664/ (Ctrl-C to stop)</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-R<span class="w"> </span><span class="s1">'gym|pose'</span><span class="w">                        </span><span class="c1"># counts in the test video, finds the joints in the sample image</span>
+</code></pre></div>
+<h4 id="the-pose-model">The pose model<a class="headerlink" href="#the-pose-model" title="Permanent link">&para;</a></h4>
+<p>The pose comes from Ultralytics' YOLO26n-pose, which finds people only and gives the positions of 17 joints for each. The build converts it along with the detection model (<code>yolo26n-pose_480</code>).</p>
+<ul>
+<li><strong>Same conversion</strong>: the layers up to the head are those of the detection model, so the steps of "<a href="#split">What the conversion does</a>" apply as they are. The head adds the joints (<a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/model.py#L242"><code>QSplit.head</code></a>).</li>
+<li><strong>Joint outputs</strong>: for every stride, the x and y of the joints (offsets from the cell, in cells) and the probability that each is visible (after a sigmoid) are separate outputs. The original model gives 17 × (x, y, visibility) interleaved from one convolution; it is split into two convolutions so that values of different ranges are not quantized as one tensor (<a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/model.py#L189">model.py</a>).</li>
+<li><strong>Edge TPU</strong>: all operations, the attention included, are mapped to one Edge TPU subgraph, and the 4.02 MiB of weights fit on the chip (21 KiB off-chip).</li>
+<li><strong>Runtime</strong>: with the pose model, <code>Detector</code> also gives <code>Detector.keypoints</code> (people × 17 × (x, y, probability of being visible)) along with the boxes (<a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/yolo26.py#L166">yolo26.py</a>). <code>detect.py</code> draws the skeleton.</li>
+</ul>
+<p>Accuracy (COCO val2017, 480 input, mAP50-95; joints by OKS):</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Person box (PC, 4952 images)</th>
+<th>Joints (PC, 4952 images)</th>
+<th>Person box (Edge TPU, 500 images)</th>
+<th>Joints (Edge TPU, 500 images)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>YOLO26n-pose (float)</td>
+<td>39.02</td>
+<td>50.48</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>YOLO26n-pose (int8)</td>
+<td>35.76</td>
+<td>44.98</td>
+<td>35.38</td>
+<td>46.03</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Quantization costs the joints about 5.5 points. Rounding the outputs (steps of 1 to 3 pixels) accounts for about 1 point (checked on the first 500 images); the rest comes from quantization inside the network.</li>
+<li>The accuracy Ultralytics publishes for YOLO26n-pose is for 640 input.</li>
+<li>One image takes 26.3 ms (inference 24.9 ms, post-processing 1.4 ms), about the same as the detection model (24.8 ms).</li>
+</ul>
+<h4 id="how-repetitions-are-counted">How repetitions are counted<a class="headerlink" href="#how-repetitions-are-counted" title="Permanent link">&para;</a></h4>
+<p>By the rule of Ultralytics' AIGym (<a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/gym.py#L24">gym.py</a>):</p>
+<ul>
+<li>The angle at the middle of three joints (by default the right shoulder, elbow and wrist) is measured.</li>
+<li>Above <code>--up_angle</code> (default 145°) the stage becomes "up".</li>
+<li>Going below <code>--down_angle</code> (default 90°) after "up" counts one repetition and makes the stage "down".</li>
+<li>Repetitions are counted per person, so people are numbered with the same tracking as in <a href="#counter">Counting objects</a>. The tracker remembers which detection each track matched, which gives the person's joints (<a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/edgetpuvision_gym.py#L70">edgetpuvision_gym.py</a>).</li>
+</ul>
+<p>The overlay shows the skeletons (joints at least 0.5 likely to be visible), the three joints the angle is measured at (magenta), and next to the middle one the person's number, the angle, the count and the stage.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--kpts</code></td>
+<td>The three joints for the angle (default <code>6,8,10</code>: right shoulder, elbow, wrist; <code>5,7,9</code> for the left arm, <code>11,13,15</code> for a knee, and so on)</td>
+</tr>
+<tr>
+<td><code>--up_angle</code> / <code>--down_angle</code></td>
+<td>Angles for "up" and for one repetition (default 145 / 90)</td>
+</tr>
+<tr>
+<td><code>--print</code></td>
+<td>Print a line for every repetition</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Test</strong> (<a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/CMakeLists.txt#L310">CMakeLists.txt</a>): the 2-second video that Ultralytics uses to test AIGym (one push-up, filmed from the side, 640x360) is downloaded at configure time and deployed. The test checks that it counts one repetition; Ultralytics' AIGym (PC, PyTorch) also counts one.</li>
+<li>Choose the arm nearer the camera. With the far, left arm (<code>5,7,9</code>) in this video, the angle is unsteady and even Ultralytics' AIGym counts nothing.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>How (1280x960, camera)</th>
+<th>Measured</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No display (<code>--displaymode none</code>)</td>
+<td>CPU about 70 %</td>
+</tr>
+<tr>
+<td><code>run-gym-server</code></td>
+<td>stream 30 fps (4 Mbit/s), CPU about 220 %</td>
+</tr>
+</tbody>
+</table>
 <h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">&para;</a></h2>
 <ul>
 <li>The input sizes 320×320, 480×480 and 512×512 have been verified.</li>
