@@ -20,7 +20,8 @@ set(ETV_SRC "${CMAKE_CURRENT_BINARY_DIR}/edgetpuvision-src")
 set(ETV_UNPACKED "${CMAKE_CURRENT_SOURCE_DIR}/src")
 set(ETV_STAMP "${ETV_UNPACKED}/edgetpuvision/.patched")   # goes with the directory, so it is unpacked again
 set(ETV_TARBALL "${CMAKE_CURRENT_BINARY_DIR}/edgetpuvision.tar.gz")
-file(GLOB ETV_PATCHES "${CMAKE_CURRENT_SOURCE_DIR}/patches/*.patch")
+# CONFIGURE_DEPENDS: an added or removed patch is noticed by the next build, without re-running cmake
+file(GLOB ETV_PATCHES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/patches/*.patch")
 list(SORT ETV_PATCHES)
 
 # --- Fetch upstream, apply the patches and pack what the board needs ---
