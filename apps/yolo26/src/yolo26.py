@@ -1,5 +1,7 @@
 """YOLO26n as one int8 TFLite model (convert.py), attentions included, on the Edge TPU.
 
+Also runs YOLO26n-pose: then detect() finds people and sets Detector.keypoints as well.
+
 Runtime for the board and the PC. Needs only numpy, pillow and a TFLite interpreter
 (PyCoral for the Edge TPU, ai-edge-litert for the CPU).
 """
@@ -10,6 +12,13 @@ import time
 import numpy as np
 
 STRIDES = (8, 16, 32)
+
+# COCO keypoints of the pose model, and the pairs joined when drawing a skeleton
+KEYPOINTS = ('nose', 'left_eye', 'right_eye', 'left_ear', 'right_ear', 'left_shoulder', 'right_shoulder',
+             'left_elbow', 'right_elbow', 'left_wrist', 'right_wrist', 'left_hip', 'right_hip', 'left_knee',
+             'right_knee', 'left_ankle', 'right_ankle')
+SKELETON = ((15, 13), (13, 11), (16, 14), (14, 12), (11, 12), (5, 11), (6, 12), (5, 6), (5, 7), (6, 8), (7, 9),
+            (8, 10), (1, 2), (0, 1), (0, 2), (1, 3), (2, 4), (3, 5), (4, 6))
 
 LABELS = (
     'person', 'bicycle', 'car', 'motorcycle', 'airplane', 'bus', 'train', 'truck', 'boat', 'traffic light',
@@ -81,6 +90,8 @@ class Detector:
         with open(prefix + '.json') as f:
             meta = json.load(f)
         self.size = meta['size']
+        self.nk = meta.get('keypoints', 0)     # 17 for the pose model, 0 for detection
+        self.keypoints = np.zeros((0, self.nk, 3), np.float32)
         if edgetpu:
             from pycoral.utils.edgetpu import make_interpreter
             self.it = make_interpreter(prefix + '_edgetpu.tflite')
@@ -97,6 +108,7 @@ class Detector:
         n = np.cumsum([0] + [(self.size // s) ** 2 for s in STRIDES])
         self.pts = {s: pts[n[i]:n[i + 1]] for i, s in enumerate(STRIDES)}
         self.times = {}
+        self.nc = self.outputs['cls8']['shape'][-1]
 
     @staticmethod
     def find(details, key):
@@ -125,17 +137,20 @@ class Detector:
         """uint8 (size, size, 3) -> box (N, 4) and prob (N, 80) as float, see decode()."""
         o = self.forward(image)
         return (np.concatenate([dequantize(o[f'box{s}']).reshape(-1, 4) for s in STRIDES]),
-                np.concatenate([dequantize(o[f'cls{s}']).reshape(-1, 80) for s in STRIDES]))
+                np.concatenate([dequantize(o[f'cls{s}']).reshape(-1, self.nc) for s in STRIDES]))
 
     def detect(self, image, conf=0.25, max_det=300):
         """uint8 (size, size, 3) -> (K, 6) x1 y1 x2 y2 score class, as decode() gives them.
 
         Works on the quantized outputs: the score threshold is applied to the uint8 values, and
         only the few cells that pass it are converted to float.
+
+        With the pose model, also sets self.keypoints (K, 17, 3): x and y in pixels of the model
+        input and the probability that the keypoint is visible, for the same K people.
         """
         o = self.forward(image)
         t = time.perf_counter()
-        rows = []
+        rows, kps = [], []
         for s in STRIDES:
             q, scale, zero = o[f'cls{s}']
             q = q.reshape(-1, q.shape[-1])
@@ -148,7 +163,16 @@ class Detector:
             pts = self.pts[s][ai]
             rows.append(np.concatenate([(pts - box[:, :2]) * s, (pts + box[:, 2:]) * s,
                                         score[:, None], ci[:, None].astype(np.float32)], 1))
+            if self.nk:
+                kq, kscale, kzero = o[f'kxy{s}']
+                xy = dequantize((kq.reshape(-1, self.nk, 2)[ai], kscale, kzero))
+                vq, vscale, vzero = o[f'kv{s}']
+                v = dequantize((vq.reshape(-1, self.nk)[ai], vscale, vzero))
+                kps.append(np.concatenate([(xy + pts[:, None]) * s, v[..., None]], 2))
         d = np.concatenate(rows)
-        d = d[np.argsort(-d[:, 4], kind='stable')[:max_det]]
+        order = np.argsort(-d[:, 4], kind='stable')[:max_det]
+        d = d[order]
+        if self.nk:
+            self.keypoints = np.concatenate(kps)[order]
         self.times['decode'] = time.perf_counter() - t
         return d

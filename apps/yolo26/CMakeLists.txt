@@ -26,6 +26,9 @@ set(WEIGHTS ${WORK}/yolo26n.pt)
 # (${NAME_QAT}) is converted, compiled, deployed and tested next to the default one.
 set(QAT_WEIGHTS "" CACHE FILEPATH "Checkpoint from src/qat.py (optional)")
 set(NAME_QAT ${NAME}_qat)
+# YOLO26n-pose (people and their 17 keypoints), for the AIGym app
+set(NAME_POSE yolo26n-pose_${SIZE})
+set(WEIGHTS_POSE ${WORK}/yolo26n-pose.pt)
 
 # Edge TPU Compiler 16.0, downloaded into the build directory
 include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/edgetpu-compiler.cmake)
@@ -51,6 +54,15 @@ if(NOT EXISTS "${WORK}/${COUNTER_VIDEO}")
     file(DOWNLOAD https://github.com/ultralytics/assets/releases/download/v0.0.0/solutions_ci_demo.mp4
          "${WORK}/${COUNTER_VIDEO}"
          EXPECTED_HASH SHA256=a8b0df3073740f808aa0aca3cff7787140837bfa24e01c934ba2cca474fd03cc)
+endif()
+
+# A 2-second clip of one push-up (Ultralytics' AIGym test video), for the workout counter's test
+set(POSE_VIDEO pose_demo.mp4)
+if(NOT EXISTS "${WORK}/${POSE_VIDEO}")
+    message(STATUS "Downloading ${POSE_VIDEO} ...")
+    file(DOWNLOAD https://github.com/ultralytics/assets/releases/download/v0.0.0/solution_ci_pose_demo.mp4
+         "${WORK}/${POSE_VIDEO}"
+         EXPECTED_HASH SHA256=5fa0c84cb69b279e40dceaa4c726016e58f3fa2da011e3c40b935096f59b0cbf)
 endif()
 
 # --- Conversion environment ---
@@ -81,12 +93,14 @@ add_custom_command(OUTPUT ${DATA_FILES}
     COMMAND ${PY} ${SRC}/prepare_data.py --val ${_val} --train ${DATA}/${COCO_TRAIN} --size ${SIZE} --out ${DATA}
     DEPENDS ${VENV}/.ready ${_shards} ${SRC}/prepare_data.py ${SRC}/yolo26.py
     COMMENT "Preparing calibration / evaluation data")
-add_custom_command(OUTPUT ${DATA}/annotations/instances_val2017.json
+set(ANNOTATIONS ${DATA}/annotations/instances_val2017.json ${DATA}/annotations/person_keypoints_val2017.json)
+add_custom_command(OUTPUT ${ANNOTATIONS}
     COMMAND ${CMAKE_COMMAND} -E make_directory ${DATA}
     COMMAND curl -fsSL -o ${DATA}/annotations.zip ${COCO_ANNOTATIONS_URL}
     COMMAND ${CMAKE_COMMAND} -E chdir ${DATA} unzip -q -o annotations.zip annotations/instances_val2017.json
+            annotations/person_keypoints_val2017.json
     COMMAND ${CMAKE_COMMAND} -E rm -f ${DATA}/annotations.zip
-    COMMAND ${CMAKE_COMMAND} -E touch ${DATA}/annotations/instances_val2017.json
+    COMMAND ${CMAKE_COMMAND} -E touch ${ANNOTATIONS}
     COMMENT "Downloading the COCO annotations")
 
 # --- Convert and compile for the Edge TPU ---
@@ -95,14 +109,14 @@ set(CONVERT_SOURCES ${SRC}/convert.py ${SRC}/model.py ${SRC}/onnx_tf.py)
 set(MODEL_FILES "")
 set(DEPLOY_MODELS "")
 
-# yolo26_add_model(<name> [convert.py arguments...]): <name>.tflite (int8, attentions included),
-# its Edge TPU version and <name>.json.
-function(yolo26_add_model name)
+# yolo26_add_model(<name> <weights> [convert.py arguments...]): <name>.tflite (int8, attentions
+# included), its Edge TPU version and <name>.json.
+function(yolo26_add_model name weights)
     set(cpu ${WORK}/${name}.tflite)
     set(tpu ${WORK}/${name}_edgetpu.tflite)
     # ultralytics downloads the weights and keeps its settings in the working directory
     add_custom_command(OUTPUT ${cpu} ${WORK}/${name}.json
-        COMMAND ${PY} ${SRC}/convert.py --weights ${WEIGHTS} --calib ${DATA}/calib${SIZE}_uint8.npy
+        COMMAND ${PY} ${SRC}/convert.py --weights ${weights} --calib ${DATA}/calib${SIZE}_uint8.npy
                 --out ${WORK}/${name} ${ARGN}
         WORKING_DIRECTORY ${WORK}
         DEPENDS ${VENV}/.ready ${DATA}/calib${SIZE}_uint8.npy ${CONVERT_SOURCES} ${QAT_WEIGHTS}
@@ -116,16 +130,18 @@ function(yolo26_add_model name)
     set(DEPLOY_MODELS ${DEPLOY_MODELS} ${deploy} PARENT_SCOPE)
 endfunction()
 
-yolo26_add_model(${NAME})
+yolo26_add_model(${NAME} ${WEIGHTS})
 if(QAT_WEIGHTS)
-    yolo26_add_model(${NAME_QAT} --qat ${QAT_WEIGHTS})
+    yolo26_add_model(${NAME_QAT} ${WEIGHTS} --qat ${QAT_WEIGHTS})
 endif()
+yolo26_add_model(${NAME_POSE} ${WEIGHTS_POSE})
 
 add_custom_target(model ALL DEPENDS ${MODEL_FILES})
 
 # --- Accuracy on the PC (all 4952 validation images, a few minutes) ---
-set(EVAL_DATA ${DATA}/val${SIZE}_uint8.npy ${DATA}/annotations/instances_val2017.json)
-set(EVALUATE_COMMANDS COMMAND ${PY} ${SRC}/evaluate.py ${WORK}/${NAME} --data ${DATA})
+set(EVAL_DATA ${DATA}/val${SIZE}_uint8.npy ${ANNOTATIONS})
+set(EVALUATE_COMMANDS COMMAND ${PY} ${SRC}/evaluate.py ${WORK}/${NAME} --data ${DATA}
+                      COMMAND ${PY} ${SRC}/evaluate.py ${WORK}/${NAME_POSE} --data ${DATA})
 if(QAT_WEIGHTS)
     list(APPEND EVALUATE_COMMANDS COMMAND ${PY} ${SRC}/evaluate.py ${WORK}/${NAME_QAT} --data ${DATA})
 endif()
@@ -155,6 +171,9 @@ coral_add_deploy_target(
           "${SRC}/tracker.py:tracker.py"
           "${SRC}/counter.py:counter.py"
           "${SRC}/object_blurrer.py:object_blurrer.py"
+          "${SRC}/edgetpuvision_gym.py:edgetpuvision_gym.py"
+          "${SRC}/gym.py:gym.py"
+          "${WORK}/${POSE_VIDEO}:${POSE_VIDEO}"
           "${WORK}/${COUNTER_VIDEO}:${COUNTER_VIDEO}"
 )
 
@@ -217,6 +236,22 @@ add_custom_target(run-blur-server
     COMMENT "Running the YOLO26n object blurrer's streaming server on Coral Dev Board")
 add_dependencies(run-blur-server deploy)
 
+# Counting workout repetitions from the pose (like Ultralytics' AIGym), shown the same two ways.
+# Pass other options by calling edgetpuvision.sh directly, e.g. --kpts 5,7,9 for the left arm.
+set(ETV_GYM "bash /home/mendel/work/edgetpuvision/edgetpuvision.sh ${DEPLOY_DIR}/edgetpuvision_gym.py")
+add_custom_target(run-gym
+    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
+            ${_CORAL_SCRIPTS_DIR}/run.sh "${ETV_GYM} main --model ${DEPLOY_DIR}/${NAME_POSE}"
+    USES_TERMINAL
+    COMMENT "Running the YOLO26n-pose workout counter on Coral Dev Board (HDMI)")
+add_dependencies(run-gym deploy)
+add_custom_target(run-gym-server
+    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
+            ${_CORAL_SCRIPTS_DIR}/run.sh "${ETV_GYM} main_server --model ${DEPLOY_DIR}/${NAME_POSE}"
+    USES_TERMINAL
+    COMMENT "Running the YOLO26n-pose workout counter's streaming server on Coral Dev Board")
+add_dependencies(run-gym-server deploy)
+
 # mAP of the Edge TPU: the board prints its detections, the PC scores them. Needs deploy-eval.
 set(BOARD_EVAL "${BOARD_PYTHON} ${DEPLOY_DIR}/board_eval.py")
 set(BOARD_COMMANDS
@@ -229,9 +264,13 @@ if(QAT_WEIGHTS)
                 "${BOARD_EVAL} ${DEPLOY_DIR}/${NAME_QAT} ${DEPLOY_DIR}/board${SIZE}_uint8.npy" > ${WORK}/board_${NAME_QAT}.txt
         COMMAND ${PY} ${SRC}/evaluate.py --data ${DATA} --detections ${WORK}/board_${NAME_QAT}.txt)
 endif()
+list(APPEND BOARD_COMMANDS
+    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}" ${_CORAL_SCRIPTS_DIR}/run.sh
+            "${BOARD_EVAL} ${DEPLOY_DIR}/${NAME_POSE} ${DEPLOY_DIR}/board${SIZE}_uint8.npy" > ${WORK}/board_${NAME_POSE}.txt
+    COMMAND ${PY} ${SRC}/evaluate.py --data ${DATA} --detections ${WORK}/board_${NAME_POSE}.txt)
 add_custom_target(evaluate-board
     ${BOARD_COMMANDS}
-    DEPENDS ${VENV}/.ready ${DATA}/val${SIZE}_meta.npy ${DATA}/annotations/instances_val2017.json
+    DEPENDS ${VENV}/.ready ${DATA}/val${SIZE}_meta.npy ${ANNOTATIONS}
     USES_TERMINAL)
 
 # --- Tests (ctest) ---
@@ -261,6 +300,19 @@ add_test(NAME counter
 set_tests_properties(counter PROPERTIES
     LABELS "edgetpu;gpu"
     PASS_REGULAR_EXPRESSION "(IN|OUT) #[0-9]+ person")
+
+add_test(NAME detect-pose-edgetpu
+    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh "${DETECT} --model ${DEPLOY_DIR}/${NAME_POSE}")
+set_tests_properties(detect-pose-edgetpu PROPERTIES
+    LABELS "edgetpu;pose" PASS_REGULAR_EXPRESSION "person: 0.[0-9]+ .*, ([5-9]|1[0-7]) of 17 keypoints visible")
+
+# One push-up in Ultralytics' AIGym test video (Ultralytics' AIGym also counts 1)
+add_test(NAME gym
+    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
+            "${ETV_GYM} main --model ${DEPLOY_DIR}/${NAME_POSE} --source ${DEPLOY_DIR}/${POSE_VIDEO} --displaymode none --print")
+set_tests_properties(gym PROPERTIES
+    LABELS "edgetpu;gpu;pose"
+    PASS_REGULAR_EXPRESSION "COUNT id:[0-9]+ 1")
 
 # Mosaics the people in the same video and writes ~/work/yolo26/blur_result.mp4 on the board.
 add_test(NAME blur

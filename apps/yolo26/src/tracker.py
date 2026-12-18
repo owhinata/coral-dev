@@ -76,6 +76,7 @@ class Track:
         self.mean, self.cov = kf.initiate(to_xyah(box))
         self.box = np.asarray(box, dtype=np.float64)
         self.hits, self.missed = 1, 0
+        self.index = -1         # row of the detections given to update() that this track matched last
 
     @property
     def center(self):
@@ -119,12 +120,15 @@ class ByteTracker:
         t.mean, t.cov = self.kf.update(t.mean, t.cov, to_xyah(d[:4]))
         t.box = np.asarray(d[:4], dtype=np.float64)
         t.score = float(d[4])
+        t.index = int(d[6])
         t.hits += 1
         t.missed = 0
 
     def update(self, dets):
-        """dets (K, 6): x1 y1 x2 y2 score class. Returns the tracks matched in this frame."""
+        """dets (K, 6): x1 y1 x2 y2 score class. Returns the tracks matched in this frame; their
+        index is the row of dets they matched (e.g. to find the keypoints of a person)."""
         dets = np.asarray(dets, dtype=np.float64).reshape(-1, 6)
+        dets = np.concatenate([dets, np.arange(len(dets))[:, None]], 1)       # the row, as column 6
         for t in self.tracks:
             t.mean, t.cov = self.kf.predict(t.mean, t.cov)
         strong = dets[dets[:, 4] >= self.high]
@@ -144,6 +148,7 @@ class ByteTracker:
 
         for j in new:
             t = Track(0, strong[j, :4], strong[j, 4], strong[j, 5], self.kf)
+            t.index = int(strong[j, 6])
             if self.frame == 0:         # the first frame has nothing to confirm against
                 t.hits = 2
             self.tracks.append(t)

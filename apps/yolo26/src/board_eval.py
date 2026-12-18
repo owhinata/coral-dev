@@ -26,7 +26,7 @@ def main():
     det = Detector(a.model, edgetpu=not a.cpu)
     x = np.load(a.images, mmap_mode='r')
     n = a.count or len(x)
-    rows, times = [], {}
+    rows, kpts, times = [], [], {}
     for i in range(n):
         t = time.perf_counter()
         d = det.detect(np.asarray(x[i]), conf=0.001)
@@ -34,9 +34,11 @@ def main():
         for k, v in det.times.items():
             times[k] = times.get(k, 0) + v
         rows.append(with_index(i, d))
+        kpts.append(det.keypoints)
     print('TIMES ' + ', '.join(f'{k} {v / n * 1000:.1f} ms' for k, v in times.items()))
     buf = io.BytesIO()
-    np.savez_compressed(buf, rows=np.concatenate(rows), size=det.size, count=n)
+    extra = dict(kpts=np.concatenate(kpts)) if det.nk else {}
+    np.savez_compressed(buf, rows=np.concatenate(rows), size=det.size, count=n, **extra)
     print('DETECTIONS ' + base64.b64encode(buf.getvalue()).decode())
 
 

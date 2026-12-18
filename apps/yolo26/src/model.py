@@ -9,7 +9,10 @@ around the two attention blocks (layers 10 and 22):
        s22 = attention(qkv22, pev22)
     C: cc22, bn22, s22        -> box32, cls32
 
-box*/cls* are the outputs of the one-to-one (NMS-free) head for the strides 8, 16 and 32.
+box*/cls* are the outputs of the one-to-one (NMS-free) head for the strides 8, 16 and 32. The pose
+model (yolo26n-pose.pt, one class: person) has the same layers up to the head, and its head adds
+the keypoints for every stride: kxy* (x and y of the 17 keypoints, as offsets from the cell in
+cells) and kv* (the probability that each keypoint is visible). They follow cls* in B and C.
 convert.py joins the segments and the attentions (written in TensorFlow) into one model that runs
 entirely on the Edge TPU; for that, A and B give q, k and v from convs of their own (tpu_parts).
 
@@ -30,14 +33,13 @@ import torch.nn.functional as F  # noqa: E402
 
 A_OUT = ['f4', 'f6', 'a10', 'b10', 'qkv10', 'pev10']
 B_IN = ['f4', 'f6', 'a10', 'b10', 's10']
-B_OUT = ['box8', 'cls8', 'box16', 'cls16', 'cc22', 'bn22', 'qkv22', 'pev22']
 C_IN = ['cc22', 'bn22', 's22']
-C_OUT = ['box32', 'cls32']
 STRIDES = (8, 16, 32)
 
 
 class Raw(nn.Module):
-    """The original model, returning the raw one-to-one head: boxes (B, 4, N), class logits (B, 80, N)."""
+    """The original model, returning the raw one-to-one head: boxes (B, 4, N), class logits (B, nc, N)
+    and, for the pose model, keypoints (B, 51, N): x, y and visibility logit of each keypoint."""
 
     def __init__(self, weights='yolo26n.pt'):
         super().__init__()
@@ -50,7 +52,7 @@ class Raw(nn.Module):
 
         def forward(x):
             p = det.forward_head(x, **head)
-            return p['boxes'], p['scores']
+            return (p['boxes'], p['scores']) + ((p['kpts'],) if 'kpts' in p else ())
         det.forward = forward
 
     def forward(self, x):
@@ -158,6 +160,16 @@ class QSplit(nn.Module):
         self.sigmoid = sigmoid
         det = L[-1]
         self.box, self.cls = (det.one2one_cv2, det.one2one_cv3) if det.one2one_cv2 is not None else (det.cv2, det.cv3)
+        self.nc = det.nc
+        self.pose = hasattr(det, 'kpt_shape')
+        self.heads = ['box', 'cls'] + (['kxy', 'kv'] if self.pose else [])
+        self.B_OUT = [f'{h}{s}' for s in STRIDES[:2] for h in self.heads] + ['cc22', 'bn22', 'qkv22', 'pev22']
+        self.C_OUT = [f'{h}32' for h in self.heads]
+        self.OUT = [f'{h}{s}' for s in STRIDES for h in self.heads]
+        if self.pose:
+            self.nk = det.kpt_shape[0]
+            self.kfeat = det.one2one_cv4 if det.end2end else det.cv4
+            kp = det.one2one_cv4_kpts if det.end2end else det.cv4_kpts
         wrap(L)
         self.aq = nn.ModuleDict()       # quantizers of add / concat outputs, created on first use
         self.ex = nn.ModuleDict()       # convs that replace tensor slices
@@ -171,6 +183,11 @@ class QSplit(nn.Module):
             per = 2 * kd + hd
             self.at[i] = (nh, kd, hd, a.scale)
             self.ex[f'v{i}'] = part(a.qkv, [h * per + 2 * kd + j for h in range(nh) for j in range(hd)])
+        if self.pose:
+            # x, y, v interleaved per keypoint -> x and y in one conv, the visibility in another
+            for j in range(len(STRIDES)):
+                self.ex[f'kxy{j}'] = part(kp[j], [k * 3 + c for k in range(self.nk) for c in (0, 1)])
+                self.ex[f'kv{j}'] = part(kp[j], [k * 3 + 2 for k in range(self.nk)])
         self.requires_grad_(True)
         self.eval()
         with torch.no_grad():
@@ -222,6 +239,14 @@ class QSplit(nn.Module):
         g = torch.sigmoid(x)
         return ste(g, torch.clamp(torch.round(g * 256), 0, 255) / 256) if self.aq['sppf_cat'].enabled else g
 
+    def head(self, j, x):
+        """The head outputs of stride STRIDES[j] from its feature map: box, cls (+ kxy, kv)."""
+        o = [self.box[j](x), self.score(self.cls[j](x))]
+        if self.pose:
+            f = self.kfeat[j](x)
+            o += [self.ex[f'kxy{j}'](f), self.score(self.ex[f'kv{j}'](f))]
+        return o
+
     def mix(self, i, qkv, pev):
         """The attention itself (convert.py writes the same in TensorFlow).
 
@@ -267,14 +292,14 @@ class QSplit(nn.Module):
         lo, hi = self.ex['lo22'](x), self.ex['hi22'](x)
         bn = self.bott(L[22].m[0][0], hi, 'l22.m0')
         at = L[22].m[0][1].attn
-        return (self.box[0](y[16]), self.score(self.cls[0](y[16])), self.box[1](y[19]), self.score(self.cls[1](y[19])),
-                self.q('l22.cc', torch.cat((lo, hi), 1)), bn, at.qkv(bn), at.pe(self.ex['v22'](bn)))
+        return tuple(self.head(0, y[16]) + self.head(1, y[19])) + (
+            self.q('l22.cc', torch.cat((lo, hi), 1)), bn, at.qkv(bn), at.pe(self.ex['v22'](bn)))
 
     def fc(self, cc, bn, s22):
         L = self.L
         p = self.psa(L[22].m[0][1], bn, s22, 'psa22')
         x = L[22].cv2(self.q('l22.cat', torch.cat((cc, p), 1)))
-        return self.box[2](x), self.score(self.cls[2](x))
+        return tuple(self.head(2, x))
 
     # --- the segments for the Edge TPU model (convert.py) ---
     def tpu_parts(self):
@@ -305,15 +330,16 @@ class QSplit(nn.Module):
     def fb_tpu(self, f4, f6, a, b, s10):
         """B with q22, k22, v22 in place of qkv22: box8 ... cc22, bn22, q22, k22, v22, pev22."""
         o = self.fb(f4, f6, a, b, s10)
-        return o[:6] + self.qkv(22, o[5]) + (o[7],)
+        n = 2 * len(self.heads)         # head outputs of strides 8 and 16
+        return o[:n + 2] + self.qkv(22, o[n + 1]) + (o[n + 3],)
 
     def all(self, img):
         """Every tensor that crosses a segment boundary, by name."""
         t = dict(zip(A_OUT, self.fa(img)))
         t['s10'] = self.mix(10, t['qkv10'], t['pev10'])
-        t.update(zip(B_OUT, self.fb(*[t[k] for k in B_IN])))
+        t.update(zip(self.B_OUT, self.fb(*[t[k] for k in B_IN])))
         t['s22'] = self.mix(22, t['qkv22'], t['pev22'])
-        t.update(zip(C_OUT, self.fc(*[t[k] for k in C_IN])))
+        t.update(zip(self.C_OUT, self.fc(*[t[k] for k in C_IN])))
         return t
 
     def tensors(self, img):
@@ -321,11 +347,11 @@ class QSplit(nn.Module):
             return self.all(img)
 
     def forward(self, img):
-        """-> boxes (B, 4, N), scores (B, 80, N), in the order of the original head."""
+        """-> boxes (B, 4, N), scores (B, nc, N), in the order of the original head."""
         t = self.all(img)
         B = img.shape[0]
         return (torch.cat([t[f'box{s}'].reshape(B, 4, -1) for s in STRIDES], 2),
-                torch.cat([t[f'cls{s}'].reshape(B, 80, -1) for s in STRIDES], 2))
+                torch.cat([t[f'cls{s}'].reshape(B, self.nc, -1) for s in STRIDES], 2))
 
     # --- quantization control ---
     def quant(self, on):
