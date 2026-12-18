@@ -22,6 +22,7 @@ YOLO26n has two attention blocks. Edge TPU Compiler 16.0 maps the attention's op
 | [src/edgetpuvision_detect.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_detect.py) | App for detecting in the camera image with [edgetpuvision](edgetpuvision.md) |
 | [src/edgetpuvision_counter.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_counter.py) / [tracker.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py) / [counter.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py) | App that counts objects crossing a line ([Counting objects](#counter)) |
 | [src/object_blurrer.py](https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py) | App that streams the video with people hidden by a mosaic ([Hiding people](#blur)) |
+| [src/head_faces.py](https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/head_faces.py) / [faces.py](https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/faces.py) | App that streams the video with cartoon faces over the heads ([Putting cartoon faces over heads](#faces)) |
 | [src/edgetpuvision_gym.py](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/edgetpuvision_gym.py) / [gym.py](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/gym.py) | App that counts workout repetitions from the pose ([Counting workouts](#gym)) |
 | [src/board_eval.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/board_eval.py) | Run the detector over the evaluation images on the board |
 | [src/evaluate.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/evaluate.py) / [coco.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/coco.py) | mAP measurement (PC) |
@@ -378,6 +379,37 @@ scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/object_
 
 At 480 input, detecting one frame (about 27 ms) comes close to a camera frame (33.3 ms), and the stream does not reach 30 fps: unlike the edgetpuvision apps, where detection and video are separate, a frame whose detection is late is also missing from the stream. Use 320 input for 30 fps ([Input size](#size)); in the test video, though, 320 hid about 60 % of the people 480 hid (12 per frame at threshold 0.1).
 
+### Putting cartoon faces over heads {#faces}
+
+Finds the heads of the people in the video and streams it with a cartoon face over each one. It uses the [head detector](#head). The model is not part of the repository, so train and convert it first and leave it in `build/yolo26/head/`.
+
+```bash
+cmake -B build/yolo26 -S apps/yolo26                          # finds the model in build/yolo26/head/
+cmake --build build/edgetpuvision --target deploy             # edgetpuvision itself first
+cmake --build build/yolo26 --target run-faces-server          # stream to a browser: http://<board IP>:4664/ (Ctrl-C to stop)
+cd build/yolo26 && ctest -R faces                             # puts faces over the heads in a test video
+```
+
+- **Pipelines**: those of [hiding people](#blur), with faces painted instead of the mosaic ([head_faces.py](https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/head_faces.py), [`plan` and `paint`](https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/object_blurrer.py#L230)). The pixels are changed before encoding, so what is under a face never leaves the board.
+- **The same face for the same person**: the heads are tracked and each person is given a face ([`plan`](https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/head_faces.py#L56)). Heads are small and a little movement is enough for the boxes of two frames not to overlap, so the tracker works on boxes enlarged to twice the size. When a track still breaks, the face changes.
+- **Missed heads**: for 5 frames after its last detection a head keeps its face, at the predicted position. A head that is not detected gets no face. Small heads far away are missed, so do not rely on this app where everybody must be hidden.
+- **Faces**: three people, a cat, a bear and a robot, drawn with Pillow at start ([faces.py](https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/faces.py)). `python faces.py sheet.png` writes them all to one image.
+
+| Option | Meaning |
+|---|---|
+| `--face` | Use pictures of your own (PNG with a transparent background, one or more). The part that is not transparent covers the head box |
+| `--threshold` | Score of a detection that gets a new face (default 0.25) |
+| `--margin` | Fraction by which the head box is enlarged (default 0.1) |
+| `--hold` | Frames a face stays after the head was last detected (default 5) |
+| `--output` | With `main`, write the result to an mp4 file |
+
+```bash
+scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/head_faces.py main_server \
+    --model ~/work/yolo26/yolo26n-head_480 --face ~/work/yolo26/my_face.png'
+```
+
+Measured with `run-faces-server` (1280x960, camera, 0 to 2 heads in view): about 28 to 30 fps streamed, detection 24 ms, drawing the faces 7 to 10 ms, CPU about 280 %.
+
 ### Counting workouts {#gym}
 
 Like [Ultralytics' AIGym](https://docs.ultralytics.com/guides/workouts-monitoring/), this estimates the positions of a person's joints and counts repetitions of push-ups and the like.
@@ -463,10 +495,10 @@ cd build/yolo26/head
 ../../../edgetpu/compiler/usr/bin/edgetpu_compiler -s -o . yolo26n-head_480.tflite
 ../venv/bin/python ../../../apps/yolo26/src/evaluate.py yolo26n-head_480 --data data
 
-# to the board (CORAL_IP selects its IP address)
-CORAL_DEPLOY_DIR=/home/mendel/work/yolo26 ../../../scripts/deploy.sh \
-    yolo26n-head_480.json:yolo26n-head_480.json yolo26n-head_480.tflite:yolo26n-head_480.tflite \
-    yolo26n-head_480_edgetpu.tflite:yolo26n-head_480_edgetpu.tflite
+# to the board, together with the model in build/yolo26/head/
+cd ../../..
+cmake -B build/yolo26 -S apps/yolo26
+cmake --build build/yolo26 --target deploy
 ```
 
 Accuracy on the Open Images test split (mAP50-95 / mAP50) and inference time on the board:

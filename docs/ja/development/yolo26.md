@@ -22,6 +22,7 @@ YOLO26n には注意機構（attention）が 2 か所あります。Edge TPU コ
 | [src/edgetpuvision_detect.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_detect.py) | [edgetpuvision](edgetpuvision.md) でカメラの映像を検出するアプリ |
 | [src/edgetpuvision_counter.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_counter.py) / [tracker.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py) / [counter.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py) | 線を横切った物体を数えるアプリ（[物体を数える](#counter)） |
 | [src/object_blurrer.py](https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py) | 映像の中の人をモザイクで隠して配信するアプリ（[人を隠す](#blur)） |
+| [src/head_faces.py](https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/head_faces.py) / [faces.py](https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/faces.py) | 頭を顔のイラストに置き換えて配信するアプリ（[頭を顔のイラストに置き換える](#faces)） |
 | [src/edgetpuvision_gym.py](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/edgetpuvision_gym.py) / [gym.py](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/gym.py) | 姿勢推定で運動の回数を数えるアプリ（[運動の回数を数える](#gym)） |
 | [src/board_eval.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/board_eval.py) | ボード上で評価用の画像をまとめて検出 |
 | [src/evaluate.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/evaluate.py) / [coco.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/coco.py) | mAP の測定（PC） |
@@ -378,6 +379,37 @@ scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/object_
 
 入力 480 では、1 フレームの検出（約 27 ms）がカメラの 1 フレーム（33.3 ms）に近く、配信は 30 fps に届きません。検出と映像が別々の edgetpuvision のアプリと違い、検出が間に合わないフレームは配信からも抜けるためです。30 fps が必要なら入力 320 を使います（[入力サイズ](#size)）。ただし 320 は、テスト用の動画で隠せた人が 480 の 6 割ほど（しきい値 0.1 で 1 フレームあたり 12 人）でした。
 
+### 頭を顔のイラストに置き換える {#faces}
+
+映像に映った人の頭を見つけて、顔のイラストを重ねて配信します。検出には[頭部検出モデル](#head)を使います。モデルはリポジトリに入っていないので、先に学習と変換を済ませて `build/yolo26/head/` に置きます。
+
+```bash
+cmake -B build/yolo26 -S apps/yolo26                          # build/yolo26/head/ のモデルを見つける
+cmake --build build/edgetpuvision --target deploy             # 先に edgetpuvision 本体を
+cmake --build build/yolo26 --target run-faces-server          # ブラウザへ配信: http://<ボードの IP>:4664/（Ctrl-C で終了）
+cd build/yolo26 && ctest -R faces                             # テスト用の動画の頭に顔を重ねられることを確かめる
+```
+
+- **パイプライン**: [人を隠す](#blur)と同じものを使い、モザイクの代わりに顔を描きます（[head_faces.py](https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/head_faces.py)、[`plan` と `paint`](https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/object_blurrer.py#L230)）。エンコードする前の画素を書き換えるので、重ねた顔の下はボードの外に出ません。
+- **同じ人には同じ顔**: 頭を追跡し、人ごとに顔を割り当てます（[`plan`](https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/head_faces.py#L56)）。頭は小さく、少し動くだけで前後の枠が重ならなくなるため、追跡には 2 倍に広げた枠を使います。それでも追跡が切れると、途中で顔が変わります。
+- **見失ったとき**: 最後に検出してから 5 フレームは、動きを予測した位置に顔を描き続けます。検出できない頭には顔が付きません。遠くの小さな頭は見落とすので、確実に隠したい用途には向きません。
+- **イラスト**: 人 3 種類、ネコ、クマ、ロボットの 6 種類を、起動時に Pillow で描きます（[faces.py](https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/faces.py)）。`python faces.py sheet.png` で一覧を画像にできます。
+
+| オプション | 意味 |
+|---|---|
+| `--face` | 自分で用意した画像を使う（背景が透明な PNG、複数可）。透明でない部分が頭の枠に重なります |
+| `--threshold` | 新しく顔を付ける検出のスコア（既定 0.25） |
+| `--margin` | 頭の枠を広げる割合（既定 0.1） |
+| `--hold` | 見失ってから顔を残すフレーム数（既定 5） |
+| `--output` | `main` のとき、結果を mp4 に書く |
+
+```bash
+scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/head_faces.py main_server \
+    --model ~/work/yolo26/yolo26n-head_480 --face ~/work/yolo26/my_face.png'
+```
+
+`run-faces-server`（1280x960、カメラ、映った頭は 0〜2 人）の実測は、配信 約 28〜30 fps、検出 24 ms、顔の描画 7〜10 ms、CPU 約 280 % です。
+
 ### 運動の回数を数える {#gym}
 
 [Ultralytics の AIGym](https://docs.ultralytics.com/guides/workouts-monitoring/) のように、姿勢推定で人の関節の位置を求め、腕立て伏せなどの回数を数えます。
@@ -463,10 +495,10 @@ cd build/yolo26/head
 ../../../edgetpu/compiler/usr/bin/edgetpu_compiler -s -o . yolo26n-head_480.tflite
 ../venv/bin/python ../../../apps/yolo26/src/evaluate.py yolo26n-head_480 --data data
 
-# ボードへ（CORAL_IP でボードの IP を指定できる）
-CORAL_DEPLOY_DIR=/home/mendel/work/yolo26 ../../../scripts/deploy.sh \
-    yolo26n-head_480.json:yolo26n-head_480.json yolo26n-head_480.tflite:yolo26n-head_480.tflite \
-    yolo26n-head_480_edgetpu.tflite:yolo26n-head_480_edgetpu.tflite
+# ボードへ（build/yolo26/head/ のモデルも一緒に転送される）
+cd ../../..
+cmake -B build/yolo26 -S apps/yolo26
+cmake --build build/yolo26 --target deploy
 ```
 
 Open Images の test での精度（mAP50-95 / mAP50）と、ボードでの推論時間です。
