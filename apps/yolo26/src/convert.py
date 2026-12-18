@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""YOLO26n -> one int8 TFLite model that runs entirely on the Edge TPU.
+"""YOLO26n (or YOLO26n-pose) -> one int8 TFLite model that runs entirely on the Edge TPU.
 
 The conv-only segments A, B and C of model.py go through ONNX to TensorFlow (onnx_tf.py), the two
 attentions in between are written in TensorFlow, and the whole is quantized as one model.
 
 Writes <out>.tflite and <out>.json. The JSON lists the size and, for every output, its name and
 (shape, scale, zero point); yolo26.py uses that to find the outputs again after the Edge TPU
-compiler has reordered them and dropped their names.
+compiler has reordered them and dropped their names. For the pose model it also gives the number
+of keypoints.
 """
 import argparse
 import json
@@ -20,8 +21,6 @@ import model
 import onnx_tf
 
 A_OUT = ['f4', 'f6', 'a10', 'b10', 'q10', 'k10', 'v10', 'pev10']
-B_OUT = ['box8', 'cls8', 'box16', 'cls16', 'cc22', 'bn22', 'q22', 'k22', 'v22', 'pev22']
-OUT = ['box8', 'cls8', 'box16', 'cls16', 'box32', 'cls32']
 
 
 def nhwc(t):
@@ -61,7 +60,8 @@ def attention(tf, q, k, v, pev, heads):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--weights', default='yolo26n.pt', help='Ultralytics weights (downloaded if missing)')
+    ap.add_argument('--weights', default='yolo26n.pt',
+                    help='Ultralytics weights, yolo26n.pt or yolo26n-pose.pt (downloaded if missing)')
     ap.add_argument('--qat', help='checkpoint from qat.py (optional)')
     ap.add_argument('--calib', required=True, help='calib<size>_uint8.npy from prepare_data.py')
     ap.add_argument('--samples', type=int, default=300, help='number of calibration images')
@@ -87,13 +87,15 @@ def main():
     fb = to_tf(net.B, tuple(t[k] for k in model.B_IN), model.B_IN)
     fc = to_tf(net.C, tuple(t[k] for k in model.C_IN), model.C_IN)
     heads10, heads22 = net.at[10][0], net.at[22][0]
+    B_OUT = net.B_OUT[:-2] + ['q22', 'k22', 'v22', 'pev22']        # fb_tpu: q, k, v in place of qkv
+    OUT = net.OUT
 
     def forward(image):
         o = dict(zip(A_OUT, fa(image)))
         s10 = attention(tf, o['q10'], o['k10'], o['v10'], o['pev10'], heads10)
         o.update(zip(B_OUT, fb(o['f4'], o['f6'], o['a10'], o['b10'], s10)))
         s22 = attention(tf, o['q22'], o['k22'], o['v22'], o['pev22'], heads22)
-        o['box32'], o['cls32'] = fc(o['cc22'], o['bn22'], s22)
+        o.update(zip(net.C_OUT, fc(o['cc22'], o['bn22'], s22)))
         return [o[k] for k in OUT]
 
     err = max(float(np.abs(o.numpy() - nhwc(t[k])).max()) for o, k in zip(forward(nhwc(x)), OUT))
@@ -122,6 +124,8 @@ def main():
         return [[int(v) for v in d['shape']], float(d['quantization'][0]), int(d['quantization'][1])]
 
     meta = dict(size=size, out_names=OUT, outputs=[key(details[sig[k]]) for k in OUT])
+    if net.pose:
+        meta['keypoints'] = net.nk
     assert len({json.dumps(v) for v in meta['outputs']}) == len(OUT), 'two outputs with the same shape and scale'
     with open(a.out + '.json', 'w') as f:
         json.dump(meta, f, indent=1)
