@@ -24,7 +24,7 @@ i.MX 8M Quad にはハードウェアの H.264 エンコーダがないので、
 
 | ファイル | 内容 |
 |---|---|
-| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/e5c7bbdaf2929766ae7a0b440eecbc640dab95b3/apps/edgetpuvision/CMakeLists.txt) | 上流（コミット `d17d7fdf`）の取得、パッチ適用、モデルのダウンロード、デプロイ |
+| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/41e69d32c95c732ba484d68e20385872525d70c0/apps/edgetpuvision/CMakeLists.txt) | 上流（コミット `d17d7fdf`）の取得、パッチ適用、モデルのダウンロード、デプロイ |
 | [patches/0001-port-to-debian-13.patch](https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/patches/0001-port-to-debian-13.patch) | 移植のための変更 |
 | [src/edgetpuvision.sh](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/edgetpuvision/src/edgetpuvision.sh) | ボード側の起動スクリプト。カメラの設定（`media-ctl`）と環境変数の設定を行う |
 | [src/run_app.py](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/edgetpuvision/src/run_app.py) | PyCoral の venv から、システムの GStreamer（`gi`）なども使えるようにして起動する。edgetpuvision の外のアプリも起動できる |
