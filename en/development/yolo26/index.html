@@ -1161,6 +1161,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#blur" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hiding people
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1523,6 +1534,10 @@
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_counter.py">src/edgetpuvision_counter.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py">tracker.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py">counter.py</a></td>
 <td>App that counts objects crossing a line (<a href="#counter">Counting objects</a>)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py">src/object_blurrer.py</a></td>
+<td>App that streams the video with people hidden by a mosaic (<a href="#blur">Hiding people</a>)</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/board_eval.py">src/board_eval.py</a></td>
@@ -1938,6 +1953,85 @@
 </tbody>
 </table>
 <p>Tracking and counting add about 10 points of CPU.</p>
+<h3 id="blur">Hiding people<a class="headerlink" href="#blur" title="Permanent link">&para;</a></h3>
+<p>Like <a href="https://docs.ultralytics.com/guides/object-blurring/">Ultralytics' ObjectBlurrer</a>, this hides the people in the camera image with a mosaic and streams the result.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">             </span><span class="c1"># first edgetpuvision itself</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-blur-server<span class="w">           </span><span class="c1"># stream to a browser: http://&lt;board IP&gt;:4664/ (Ctrl-C to stop)</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-R<span class="w"> </span>blur<span class="w">                              </span><span class="c1"># checks that the people in the test video are hidden</span>
+</code></pre></div>
+<p>Unlike the other apps, the mosaic goes into <strong>the pixels of the video before it is encoded</strong>. The edgetpuvision apps stream the video unchanged and let the browser draw the boxes over it as SVG; hiding people that way would still send the original video to the browser. This app sends only the hidden video, so the hidden people never leave the board.</p>
+<p>The pipelines are therefore this app's own, not edgetpuvision's (<a href="https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py#L96">object_blurrer.py</a>). Of edgetpuvision, only the streaming server (<code>StreamingServer</code>) is used, as a library and unchanged.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>camera → (queue that drops old frames) → tee ─┬→ I420 (full size) ─────────────────────→ appsink "full"
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>                                              └→ GPU scaling, RGB (model input size) → appsink "small"
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>scaled frame: YOLO26n on the Edge TPU → boxes
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>full-size frame with the same timestamp: mosaic inside the boxes → appsrc → x264 → browser / file
+</code></pre></div>
+<ul>
+<li><strong>The same frame</strong>: the mosaic goes into the very frame the boxes were found in, so it does not lag behind people who move. Frames are dropped before the tee only, so both branches always get the same frames.</li>
+<li><strong>Two threads</strong>: detection on the Edge TPU (<a href="https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py#L185"><code>_on_small</code></a>) and the mosaic with the hand-off to the encoder (<a href="https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py#L221"><code>_mosaic_loop</code></a>) run in separate threads, so the mosaic of one frame overlaps with the detection of the next.</li>
+<li><strong>Mosaic</strong>: the box is enlarged by 5 % on each side and filled with cells of 1/10 of its shorter side (at least 8 pixels) (<a href="https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py#L61"><code>pixelate</code></a>). Frames with nothing to hide go to the encoder as they are, without a copy.</li>
+<li><strong>Threshold 0.1 by default</strong>: missing a person matters more than an extra mosaic. In the test video (many people seen from above) it hid 12 people per frame at 0.25 and 21 at 0.1. Small people far away and groups of overlapping people are still missed.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--filter</code></td>
+<td>Classes to hide (comma-separated, default <code>person</code>, <code>all</code> for every class)</td>
+</tr>
+<tr>
+<td><code>--threshold</code></td>
+<td>Detection score to hide (default 0.1)</td>
+</tr>
+<tr>
+<td><code>--margin</code></td>
+<td>Fraction by which the box is enlarged (default 0.05)</td>
+</tr>
+<tr>
+<td><code>--block</code></td>
+<td>Mosaic cell size as a fraction of the box's shorter side (default 0.1)</td>
+</tr>
+<tr>
+<td><code>--output</code></td>
+<td>With <code>main</code>, write the result to an mp4 file</td>
+</tr>
+</tbody>
+</table>
+<p>For other uses, call the launcher directly. <code>main</code> neither shows nor streams; <code>--output</code> writes the result to a file (there is no HDMI display).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>scripts/run.sh<span class="w"> </span><span class="s1">'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/object_blurrer.py main \</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="s1">    --model ~/work/yolo26/yolo26n_480 --source ~/work/yolo26/counter_demo.mp4 --output ~/work/yolo26/blur_result.mp4 --print'</span>
+</code></pre></div>
+<ul>
+<li><strong>Test</strong> (<a href="https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/CMakeLists.txt#L266">CMakeLists.txt</a>): hides the people in the counter test's video and writes <code>~/work/yolo26/blur_result.mp4</code> on the board. It checks that people were hidden in all 62 frames.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>How (1280x960, camera)</th>
+<th>Measured</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No display (<code>main</code>, up to the encoder)</td>
+<td>480 input: 29.7–29.8 fps (detection 26.8 ms, mosaic 3.8 ms); 320 input: 30 fps</td>
+</tr>
+<tr>
+<td><code>run-blur-server</code>, 480 input</td>
+<td>stream about 28 fps (nothing to hide), about 26 fps (all classes hidden), CPU about 240 %</td>
+</tr>
+<tr>
+<td><code>run-blur-server</code>, 320 input (<code>build/yolo26-320</code>)</td>
+<td>stream 30 fps (with or without objects to hide), CPU about 200–220 %</td>
+</tr>
+</tbody>
+</table>
+<p>At 480 input, detecting one frame (about 27 ms) comes close to a camera frame (33.3 ms), and the stream does not reach 30 fps: unlike the edgetpuvision apps, where detection and video are separate, a frame whose detection is late is also missing from the stream. Use 320 input for 30 fps (<a href="#size">Input size</a>); in the test video, though, 320 hid about 60 % of the people 480 hid (12 per frame at threshold 0.1).</p>
 <h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">&para;</a></h2>
 <ul>
 <li>The input sizes 320×320, 480×480 and 512×512 have been verified.</li>

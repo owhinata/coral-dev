@@ -1161,6 +1161,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#blur" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        人を隠す
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1523,6 +1534,10 @@
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_counter.py">src/edgetpuvision_counter.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py">tracker.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py">counter.py</a></td>
 <td>線を横切った物体を数えるアプリ（<a href="#counter">物体を数える</a>）</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py">src/object_blurrer.py</a></td>
+<td>映像の中の人をモザイクで隠して配信するアプリ（<a href="#blur">人を隠す</a>）</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/board_eval.py">src/board_eval.py</a></td>
@@ -1938,6 +1953,85 @@
 </tbody>
 </table>
 <p>追跡と数える処理で増える CPU は 10 ポイントほどです。</p>
+<h3 id="blur">人を隠す<a class="headerlink" href="#blur" title="Permanent link">&para;</a></h3>
+<p><a href="https://docs.ultralytics.com/guides/object-blurring/">Ultralytics の ObjectBlurrer</a> のように、カメラ映像に映った人をモザイクで隠して配信します。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">             </span><span class="c1"># 先に edgetpuvision 本体を</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-blur-server<span class="w">           </span><span class="c1"># ブラウザへ配信: http://&lt;ボードの IP&gt;:4664/（Ctrl-C で終了）</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-R<span class="w"> </span>blur<span class="w">                              </span><span class="c1"># テスト用の動画の人を隠せることを確かめる</span>
+</code></pre></div>
+<p>ほかのアプリと違い、モザイクは<strong>エンコードする前の映像の画素</strong>にかけます。edgetpuvision のアプリは、映像はそのまま配信し、枠を SVG にしてブラウザで重ねています。この方法で隠しても、元の映像はブラウザまで届いてしまいます。このアプリは隠した後の映像だけを送るので、隠した人はボードの外に出ません。</p>
+<p>そのため、パイプラインは edgetpuvision を使わずに自前で組みます（<a href="https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py#L96">object_blurrer.py</a>）。edgetpuvision からは、ブラウザへの配信サーバー（<code>StreamingServer</code>）だけを、変更せずにライブラリとして使います。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>カメラ → (古いフレームを捨てるキュー) → tee ─┬→ I420 に変換（元の大きさ） ─────────→ appsink "full"
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>                                              └→ GPU で縮小、RGB（モデルの入力の大きさ）→ appsink "small"
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>縮小したフレーム: Edge TPU で YOLO26n → 枠
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>同じタイムスタンプの元の大きさのフレーム: 枠の中をモザイクに → appsrc → x264 → ブラウザ / ファイル
+</code></pre></div>
+<ul>
+<li><strong>同じフレームにかける</strong>: 枠を検出したフレームそのものにモザイクをかけるので、動いている人からモザイクがずれません。フレームを捨てるのは tee の前だけにして、2 つの分岐に必ず同じフレームが届くようにしています。</li>
+<li><strong>2 つのスレッド</strong>: Edge TPU での検出（<a href="https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py#L185"><code>_on_small</code></a>）と、モザイクとエンコーダーへの受け渡し（<a href="https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py#L221"><code>_mosaic_loop</code></a>）を別のスレッドで行い、前のフレームのモザイクと次のフレームの検出を重ねます。</li>
+<li><strong>モザイク</strong>: 枠を上下左右に 5 % 広げ、枠の短い辺の 1/10（8 画素以上）の大きさのマスで塗ります（<a href="https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py#L61"><code>pixelate</code></a>）。隠すものがないフレームは、コピーせずにそのままエンコーダーへ渡します。</li>
+<li><strong>しきい値の既定は 0.1</strong>: 人を見落とすほうが、余分なモザイクより困るためです。テスト用の動画（上から見た人の多い場面）では、1 フレームあたり 0.25 で 12 人、0.1 で 21 人を隠しました。それでも、遠くの小さな人や、人が重なった集まりは見落とします。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>オプション</th>
+<th>意味</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--filter</code></td>
+<td>隠すクラス（カンマ区切り、既定 <code>person</code>、<code>all</code> ですべて）</td>
+</tr>
+<tr>
+<td><code>--threshold</code></td>
+<td>隠す検出のスコア（既定 0.1）</td>
+</tr>
+<tr>
+<td><code>--margin</code></td>
+<td>枠を広げる割合（既定 0.05）</td>
+</tr>
+<tr>
+<td><code>--block</code></td>
+<td>モザイクのマスの大きさ（枠の短い辺に対する割合、既定 0.1）</td>
+</tr>
+<tr>
+<td><code>--output</code></td>
+<td><code>main</code> のとき、結果を mp4 に書く</td>
+</tr>
+</tbody>
+</table>
+<p><code>run-blur-server</code> 以外の使い方は、起動スクリプトを直接呼びます。<code>main</code> は表示も配信もせず、<code>--output</code> で結果をファイルに書きます（HDMI への表示はありません）。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>scripts/run.sh<span class="w"> </span><span class="s1">'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/object_blurrer.py main \</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="s1">    --model ~/work/yolo26/yolo26n_480 --source ~/work/yolo26/counter_demo.mp4 --output ~/work/yolo26/blur_result.mp4 --print'</span>
+</code></pre></div>
+<ul>
+<li><strong>テスト</strong>（<a href="https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/CMakeLists.txt#L266">CMakeLists.txt</a>）: 物体を数えるテストと同じ動画の人を隠し、ボードの <code>~/work/yolo26/blur_result.mp4</code> に書きます。全 62 フレームで、人を隠したことを確かめます。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>実行方法（1280x960、カメラ）</th>
+<th>実測</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>表示なし（<code>main</code>、エンコードまで）</td>
+<td>入力 480: 29.7〜29.8 fps（検出 26.8 ms、モザイク 3.8 ms）、入力 320: 30 fps</td>
+</tr>
+<tr>
+<td><code>run-blur-server</code>、入力 480</td>
+<td>配信 約 28 fps（隠すものなし）、約 26 fps（すべてのクラスを隠したとき）、CPU 約 240 %</td>
+</tr>
+<tr>
+<td><code>run-blur-server</code>、入力 320（<code>build/yolo26-320</code>）</td>
+<td>配信 30 fps（隠すものの有無によらず）、CPU 約 200〜220 %</td>
+</tr>
+</tbody>
+</table>
+<p>入力 480 では、1 フレームの検出（約 27 ms）がカメラの 1 フレーム（33.3 ms）に近く、配信は 30 fps に届きません。検出と映像が別々の edgetpuvision のアプリと違い、検出が間に合わないフレームは配信からも抜けるためです。30 fps が必要なら入力 320 を使います（<a href="#size">入力サイズ</a>）。ただし 320 は、テスト用の動画で隠せた人が 480 の 6 割ほど（しきい値 0.1 で 1 フレームあたり 12 人）でした。</p>
 <h2 id="_9">制限<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
 <ul>
 <li>動作を確認した入力サイズは 320×320、480×480、512×512 です。</li>
