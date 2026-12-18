@@ -22,6 +22,7 @@ YOLO26n has two attention blocks. Edge TPU Compiler 16.0 maps the attention's op
 | [src/edgetpuvision_detect.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_detect.py) | App for detecting in the camera image with [edgetpuvision](edgetpuvision.md) |
 | [src/edgetpuvision_counter.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_counter.py) / [tracker.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py) / [counter.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py) | App that counts objects crossing a line ([Counting objects](#counter)) |
 | [src/object_blurrer.py](https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py) | App that streams the video with people hidden by a mosaic ([Hiding people](#blur)) |
+| [src/edgetpuvision_gym.py](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/edgetpuvision_gym.py) / [gym.py](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/gym.py) | App that counts workout repetitions from the pose ([Counting workouts](#gym)) |
 | [src/board_eval.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/board_eval.py) | Run the detector over the evaluation images on the board |
 | [src/evaluate.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/evaluate.py) / [coco.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/coco.py) | mAP measurement (PC) |
 | [src/qat.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/qat.py) | Quantization-aware training (optional, on a machine with a GPU) |
@@ -48,6 +49,7 @@ This creates the following files in `build/yolo26/`.
 - `yolo26n_480.tflite` — int8 model (for the CPU)
 - `yolo26n_480_edgetpu.tflite` — for the Edge TPU
 - `yolo26n_480.json` — the output tensors
+- `yolo26n-pose_480.tflite`, `yolo26n-pose_480_edgetpu.tflite`, `yolo26n-pose_480.json` — the pose model YOLO26n-pose ([Counting workouts](#gym))
 
 The input size can be changed with `cmake -DSIZE=<value>` (a multiple of 32). The default is 480; 320 and 512 have been verified as well ([Input size](#size)).
 
@@ -374,6 +376,62 @@ scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/object_
 | `run-blur-server`, 320 input (`build/yolo26-320`) | stream 30 fps (with or without objects to hide), CPU about 200–220 % |
 
 At 480 input, detecting one frame (about 27 ms) comes close to a camera frame (33.3 ms), and the stream does not reach 30 fps: unlike the edgetpuvision apps, where detection and video are separate, a frame whose detection is late is also missing from the stream. Use 320 input for 30 fps ([Input size](#size)); in the test video, though, 320 hid about 60 % of the people 480 hid (12 per frame at threshold 0.1).
+
+### Counting workouts {#gym}
+
+Like [Ultralytics' AIGym](https://docs.ultralytics.com/guides/workouts-monitoring/), this estimates the positions of a person's joints and counts repetitions of push-ups and the like.
+
+```bash
+cmake --build build/edgetpuvision --target deploy             # first edgetpuvision itself
+cmake --build build/yolo26 --target run-gym                   # full screen on HDMI (Ctrl-C to stop)
+cmake --build build/yolo26 --target run-gym-server            # stream to a browser: http://<board IP>:4664/ (Ctrl-C to stop)
+cd build/yolo26 && ctest -R 'gym|pose'                        # counts in the test video, finds the joints in the sample image
+```
+
+#### The pose model
+
+The pose comes from Ultralytics' YOLO26n-pose, which finds people only and gives the positions of 17 joints for each. The build converts it along with the detection model (`yolo26n-pose_480`).
+
+- **Same conversion**: the layers up to the head are those of the detection model, so the steps of "[What the conversion does](#split)" apply as they are. The head adds the joints ([`QSplit.head`](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/model.py#L242)).
+- **Joint outputs**: for every stride, the x and y of the joints (offsets from the cell, in cells) and the probability that each is visible (after a sigmoid) are separate outputs. The original model gives 17 × (x, y, visibility) interleaved from one convolution; it is split into two convolutions so that values of different ranges are not quantized as one tensor ([model.py](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/model.py#L189)).
+- **Edge TPU**: all operations, the attention included, are mapped to one Edge TPU subgraph, and the 4.02 MiB of weights fit on the chip (21 KiB off-chip).
+- **Runtime**: with the pose model, `Detector` also gives `Detector.keypoints` (people × 17 × (x, y, probability of being visible)) along with the boxes ([yolo26.py](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/yolo26.py#L166)). `detect.py` draws the skeleton.
+
+Accuracy (COCO val2017, 480 input, mAP50-95; joints by OKS):
+
+| Model | Person box (PC, 4952 images) | Joints (PC, 4952 images) | Person box (Edge TPU, 500 images) | Joints (Edge TPU, 500 images) |
+|---|---|---|---|---|
+| YOLO26n-pose (float) | 39.02 | 50.48 | — | — |
+| YOLO26n-pose (int8) | 35.76 | 44.98 | 35.38 | 46.03 |
+
+- Quantization costs the joints about 5.5 points. Rounding the outputs (steps of 1 to 3 pixels) accounts for about 1 point (checked on the first 500 images); the rest comes from quantization inside the network.
+- The accuracy Ultralytics publishes for YOLO26n-pose is for 640 input.
+- One image takes 26.3 ms (inference 24.9 ms, post-processing 1.4 ms), about the same as the detection model (24.8 ms).
+
+#### How repetitions are counted
+
+By the rule of Ultralytics' AIGym ([gym.py](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/gym.py#L24)):
+
+- The angle at the middle of three joints (by default the right shoulder, elbow and wrist) is measured.
+- Above `--up_angle` (default 145°) the stage becomes "up".
+- Going below `--down_angle` (default 90°) after "up" counts one repetition and makes the stage "down".
+- Repetitions are counted per person, so people are numbered with the same tracking as in [Counting objects](#counter). The tracker remembers which detection each track matched, which gives the person's joints ([edgetpuvision_gym.py](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/edgetpuvision_gym.py#L70)).
+
+The overlay shows the skeletons (joints at least 0.5 likely to be visible), the three joints the angle is measured at (magenta), and next to the middle one the person's number, the angle, the count and the stage.
+
+| Option | Meaning |
+|---|---|
+| `--kpts` | The three joints for the angle (default `6,8,10`: right shoulder, elbow, wrist; `5,7,9` for the left arm, `11,13,15` for a knee, and so on) |
+| `--up_angle` / `--down_angle` | Angles for "up" and for one repetition (default 145 / 90) |
+| `--print` | Print a line for every repetition |
+
+- **Test** ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/CMakeLists.txt#L310)): the 2-second video that Ultralytics uses to test AIGym (one push-up, filmed from the side, 640x360) is downloaded at configure time and deployed. The test checks that it counts one repetition; Ultralytics' AIGym (PC, PyTorch) also counts one.
+- Choose the arm nearer the camera. With the far, left arm (`5,7,9`) in this video, the angle is unsteady and even Ultralytics' AIGym counts nothing.
+
+| How (1280x960, camera) | Measured |
+|---|---|
+| No display (`--displaymode none`) | CPU about 70 % |
+| `run-gym-server` | stream 30 fps (4 Mbit/s), CPU about 220 % |
 
 ## Limitations
 

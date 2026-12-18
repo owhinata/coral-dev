@@ -22,6 +22,7 @@ YOLO26n には注意機構（attention）が 2 か所あります。Edge TPU コ
 | [src/edgetpuvision_detect.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_detect.py) | [edgetpuvision](edgetpuvision.md) でカメラの映像を検出するアプリ |
 | [src/edgetpuvision_counter.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_counter.py) / [tracker.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py) / [counter.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py) | 線を横切った物体を数えるアプリ（[物体を数える](#counter)） |
 | [src/object_blurrer.py](https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py) | 映像の中の人をモザイクで隠して配信するアプリ（[人を隠す](#blur)） |
+| [src/edgetpuvision_gym.py](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/edgetpuvision_gym.py) / [gym.py](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/gym.py) | 姿勢推定で運動の回数を数えるアプリ（[運動の回数を数える](#gym)） |
 | [src/board_eval.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/board_eval.py) | ボード上で評価用の画像をまとめて検出 |
 | [src/evaluate.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/evaluate.py) / [coco.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/coco.py) | mAP の測定（PC） |
 | [src/qat.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/qat.py) | 量子化を考慮した学習（GPU のあるマシンで実行、任意） |
@@ -48,6 +49,7 @@ cmake --build build/yolo26 --target evaluate  # PC で mAP を測定（4952 枚�
 - `yolo26n_480.tflite` — int8 モデル（CPU 用）
 - `yolo26n_480_edgetpu.tflite` — Edge TPU 用
 - `yolo26n_480.json` — 出力テンソルの対応表
+- `yolo26n-pose_480.tflite`、`yolo26n-pose_480_edgetpu.tflite`、`yolo26n-pose_480.json` — 姿勢推定モデル YOLO26n-pose（[運動の回数を数える](#gym)）
 
 入力サイズは `cmake -DSIZE=<値>` で変えられます（32 の倍数）。既定は 480 で、320 と 512 でも動作を確認しています（[入力サイズ](#size)）。
 
@@ -374,6 +376,62 @@ scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/object_
 | `run-blur-server`、入力 320（`build/yolo26-320`） | 配信 30 fps（隠すものの有無によらず）、CPU 約 200〜220 % |
 
 入力 480 では、1 フレームの検出（約 27 ms）がカメラの 1 フレーム（33.3 ms）に近く、配信は 30 fps に届きません。検出と映像が別々の edgetpuvision のアプリと違い、検出が間に合わないフレームは配信からも抜けるためです。30 fps が必要なら入力 320 を使います（[入力サイズ](#size)）。ただし 320 は、テスト用の動画で隠せた人が 480 の 6 割ほど（しきい値 0.1 で 1 フレームあたり 12 人）でした。
+
+### 運動の回数を数える {#gym}
+
+[Ultralytics の AIGym](https://docs.ultralytics.com/guides/workouts-monitoring/) のように、姿勢推定で人の関節の位置を求め、腕立て伏せなどの回数を数えます。
+
+```bash
+cmake --build build/edgetpuvision --target deploy             # 先に edgetpuvision 本体を
+cmake --build build/yolo26 --target run-gym                   # HDMI に全画面で表示（Ctrl-C で終了）
+cmake --build build/yolo26 --target run-gym-server            # ブラウザへ配信: http://<ボードの IP>:4664/（Ctrl-C で終了）
+cd build/yolo26 && ctest -R 'gym|pose'                        # テスト用の動画で回数を数える、サンプル画像で関節を求める
+```
+
+#### 姿勢推定モデル
+
+姿勢推定には、Ultralytics の YOLO26n-pose（人だけを見つけ、それぞれの 17 個の関節の位置を出すモデル）を使います。ビルドで検出モデルと一緒に変換されます（`yolo26n-pose_480`）。
+
+- **同じ変換**: ヘッドの手前までの層は検出モデルと同じなので、「[変換の内容](#split)」の仕組みをそのまま使います。ヘッドには関節の出力が加わります（[`QSplit.head`](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/model.py#L242)）。
+- **関節の出力**: 各ストライドで、関節の x・y（セルからのずれ、セル単位）と、見えている確率（sigmoid の後）を別々の出力にします。元のモデルは 1 つの畳み込みで 17 × (x, y, 見えている度合い) を交互に出しますが、値の範囲が違うものを 1 つのテンソルで量子化しないよう、畳み込みを 2 つに分けます（[model.py](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/model.py#L189)）。
+- **Edge TPU**: 注意機構も含めて全演算が 1 つの Edge TPU サブグラフに載り、重み 4.02 MiB がオンチップに収まります（オフチップ 21 KiB）。
+- **実行**: `Detector` は、姿勢推定モデルでは人の枠と一緒に `Detector.keypoints`（人数 × 17 × (x, y, 見えている確率)）も求めます（[yolo26.py](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/yolo26.py#L166)）。`detect.py` に渡すと、骨格を描きます。
+
+精度（COCO val2017、入力 480、mAP50-95。関節は OKS での値）:
+
+| モデル | 人の枠（PC、4952 枚） | 関節（PC、4952 枚） | 人の枠（Edge TPU、500 枚） | 関節（Edge TPU、500 枚） |
+|---|---|---|---|---|
+| YOLO26n-pose（float） | 39.02 | 50.48 | — | — |
+| YOLO26n-pose（int8） | 35.76 | 44.98 | 35.38 | 46.03 |
+
+- 関節の精度は量子化で約 5.5 ポイント下がります。出力の丸め（1〜3 画素刻み）によるのはそのうち約 1 ポイントで（先頭 500 枚で確認）、残りはネットワーク内部の量子化によるものです。
+- Ultralytics が公表している YOLO26n-pose の精度は、入力 640 での値です。
+- 速度は 1 枚 26.3 ms（推論 24.9 ms、後処理 1.4 ms）で、検出モデル（24.8 ms）とほぼ同じです。
+
+#### 回数の数え方
+
+回数は Ultralytics の AIGym と同じ規則で数えます（[gym.py](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/gym.py#L24)）。
+
+- 3 つの関節（既定は右の肩・肘・手首）がなす、真ん中の関節の角度を求めます。
+- 角度が `--up_angle`（既定 145°）を超えると「up」になります。
+- 「up」のあとで `--down_angle`（既定 90°）を下回ると 1 回と数え、「down」になります。
+- 人ごとに数えるため、[物体を数える](#counter)と同じ追跡で人に番号を振ります。追跡は、どの検出と対応したかを覚えているので、その人の関節を取り出せます（[edgetpuvision_gym.py](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/edgetpuvision_gym.py#L70)）。
+
+画面には、骨格（見えている確率 0.5 以上の関節）と、角度を測る 3 つの関節（マゼンタ）、真ん中の関節の横に番号・角度・回数・段階が出ます。
+
+| オプション | 意味 |
+|---|---|
+| `--kpts` | 角度を測る 3 つの関節の番号（既定 `6,8,10`: 右の肩・肘・手首。左腕は `5,7,9`、膝は `11,13,15` など） |
+| `--up_angle` / `--down_angle` | 「up」と 1 回の判定の角度（既定 145 / 90） |
+| `--print` | 1 回数えるごとに 1 行出す |
+
+- **テスト**（[CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/CMakeLists.txt#L310)）: Ultralytics が AIGym のテストに使っている 2 秒の動画（腕立て伏せ 1 回、横から撮影、640x360）を、設定時にダウンロードしてデプロイします。この動画で 1 回数えることを確かめます。Ultralytics の AIGym（PC、PyTorch）でも 1 回です。
+- 関節の番号は、カメラに近い側の腕を選びます。この動画で奥側の左腕（`5,7,9`）を使うと、Ultralytics の AIGym でも角度がぶれて数えられません。
+
+| 実行方法（1280x960、カメラ） | 実測 |
+|---|---|
+| 表示なし（`--displaymode none`） | CPU 約 70 % |
+| `run-gym-server` | 配信 30 fps（4 Mbps）、CPU 約 220 % |
 
 ## 制限
 
