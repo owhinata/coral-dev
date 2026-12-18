@@ -31,6 +31,11 @@ kernel/out/
 kernel/firmware-dl/
 kernel/boot/boot.scr
 
+# edgetpuvision upstream, patched: what the board gets, unpacked by apps/edgetpuvision/CMakeLists.txt
+apps/edgetpuvision/src/edgetpuvision/
+apps/edgetpuvision/src/plugins/
+apps/edgetpuvision/src/LICENSE
+
 # Edge TPU userspace stack sources (fetched, not tracked; built in build/edgetpu)
 edgetpu/src/
 

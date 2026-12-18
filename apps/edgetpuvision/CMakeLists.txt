@@ -5,12 +5,20 @@ project(edgetpuvision NONE)
 # this repository's board setup: Debian 13, GStreamer 1.26, Python 3.13,
 # Mesa (etnaviv, GLES 2) and Weston. The upstream source is fetched at a pinned
 # commit and patches/ is applied on top.
+#
+# What the board gets (edgetpuvision/, plugins/python/, LICENSE) is also unpacked
+# into src/, next to edgetpuvision.sh and run_app.py, so that src/ has the same
+# layout as ~/work/edgetpuvision on the board and the patched code can be read
+# there (not tracked, see .gitignore). These are replaced, and local edits lost,
+# when a patch changes or src/edgetpuvision/ is removed: make changes as patches.
 
 find_package(Git REQUIRED)
 
 set(ETV_REPO "https://coral.googlesource.com/edgetpuvision")
 set(ETV_COMMIT "d17d7fdfb92b6a0103f288522ad1b4d1fcca99c3")
 set(ETV_SRC "${CMAKE_CURRENT_BINARY_DIR}/edgetpuvision-src")
+set(ETV_UNPACKED "${CMAKE_CURRENT_SOURCE_DIR}/src")
+set(ETV_STAMP "${ETV_UNPACKED}/edgetpuvision/.patched")   # goes with the directory, so it is unpacked again
 set(ETV_TARBALL "${CMAKE_CURRENT_BINARY_DIR}/edgetpuvision.tar.gz")
 file(GLOB ETV_PATCHES "${CMAKE_CURRENT_SOURCE_DIR}/patches/*.patch")
 list(SORT ETV_PATCHES)
@@ -19,7 +27,7 @@ list(SORT ETV_PATCHES)
 # glsvgoverlaysink / glsvgoverlaysrc are left out: the port does not use them
 # and they would only be loaded (and fail on GLES 2) by the plugin loader.
 add_custom_command(
-    OUTPUT ${ETV_TARBALL}
+    OUTPUT ${ETV_TARBALL} ${ETV_STAMP}
     COMMAND ${CMAKE_COMMAND} -E rm -rf ${ETV_SRC}
     COMMAND ${GIT_EXECUTABLE} clone --quiet ${ETV_REPO} ${ETV_SRC}
     COMMAND ${GIT_EXECUTABLE} -C ${ETV_SRC} checkout --quiet ${ETV_COMMIT}
@@ -28,6 +36,9 @@ add_custom_command(
             tar -czf ${ETV_TARBALL}
             --exclude=glsvgoverlaysink.py --exclude=glsvgoverlaysrc.py
             edgetpuvision plugins/python LICENSE
+    COMMAND ${CMAKE_COMMAND} -E rm -rf ${ETV_UNPACKED}/edgetpuvision ${ETV_UNPACKED}/plugins ${ETV_UNPACKED}/LICENSE
+    COMMAND tar -xzf ${ETV_TARBALL} -C ${ETV_UNPACKED}
+    COMMAND ${CMAKE_COMMAND} -E touch ${ETV_STAMP}
     DEPENDS ${ETV_PATCHES}
     COMMENT "Fetching edgetpuvision ${ETV_COMMIT} and applying patches"
     VERBATIM
