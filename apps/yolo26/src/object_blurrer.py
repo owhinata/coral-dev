@@ -41,7 +41,7 @@ from edgetpuvision.streaming.server import StreamingServer  # noqa: E402
 from yolo26 import LABELS, Detector  # noqa: E402
 
 
-def parse_args():
+def make_parser():
     ap = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     ap.add_argument('--model', required=True, help='prefix of the YOLO26n files, e.g. ~/work/yolo26/yolo26n_480')
     ap.add_argument('--source', default='/dev/video0:UYVY:1280x960:30/1',
@@ -55,7 +55,7 @@ def parse_args():
     ap.add_argument('--bitrate', type=int, default=4000000, help='H.264 bitrate (bit/s)')
     ap.add_argument('--output', help='main: write the result to this .mp4 file')
     ap.add_argument('--print', action='store_true', help='print the rate once a second and a summary at the end')
-    return ap.parse_args()
+    return ap
 
 
 def pixelate(plane, x1, y1, x2, y2, b):
@@ -66,7 +66,13 @@ def pixelate(plane, x1, y1, x2, y2, b):
 
 
 class Blurrer:
-    """Two pipelines: the source into two appsinks, and an appsrc into the encoder."""
+    """Two pipelines: the source into two appsinks, and an appsrc into the encoder.
+
+    A subclass can hide the objects in another way: it overrides plan() and paint()
+    (head_faces.py).
+    """
+
+    TITLE, DRAWING = 'object blurrer', 'mosaic'
 
     def __init__(self, args, sink, on_h264=None, on_overlay=None):
         self.args = args
@@ -195,7 +201,7 @@ class Blurrer:
         if full is None:
             return Gst.FlowReturn.OK
         t = time.perf_counter()
-        d = self.det.detect(image, self.args.threshold)
+        d = self.det.detect(image, self.detection_threshold())
         self.stats['inference'] += time.perf_counter() - t
         if self.allowed is not None:
             d = d[[int(c) in self.allowed for c in d[:, 5]]]
@@ -218,6 +224,20 @@ class Blurrer:
                 out.append((x1, y1, x2, y2, b))
         return out
 
+    def detection_threshold(self):
+        return self.args.threshold
+
+    def plan(self, d):
+        """Detections of one frame -> what paint() has to hide in it (empty: the frame stays as it is)."""
+        return self._boxes(d)
+
+    def paint(self, planes, boxes):
+        """Change the Y, U and V planes of the frame."""
+        for x1, y1, x2, y2, b in boxes:
+            pixelate(planes[0], x1, y1, x2, y2, b)
+            for p in planes[1:]:
+                pixelate(p, x1 // 2, y1 // 2, (x2 + 1) // 2, (y2 + 1) // 2, b // 2)
+
     def _mosaic_loop(self):
         while True:
             item = self.work.get()
@@ -230,7 +250,7 @@ class Blurrer:
                 self.info = GstVideo.VideoInfo.new_from_caps(sample.get_caps())
             src = sample.get_buffer()
             t = time.perf_counter()
-            boxes = self._boxes(d)
+            boxes = self.plan(d)
             out = src           # nothing to hide: the frame goes on as it is, without a copy
             if boxes:
                 ok, m = src.map(Gst.MapFlags.READ)
@@ -244,10 +264,7 @@ class Blurrer:
                     sh = vi.height if i == 0 else (vi.height + 1) // 2
                     stride, off = vi.stride[i], vi.offset[i]
                     planes.append(a[off:off + stride * sh].reshape(sh, stride)[:, :sw])
-                for x1, y1, x2, y2, b in boxes:
-                    pixelate(planes[0], x1, y1, x2, y2, b)
-                    for p in planes[1:]:
-                        pixelate(p, x1 // 2, y1 // 2, (x2 + 1) // 2, (y2 + 1) // 2, b // 2)
+                self.paint(planes, boxes)
                 out = Gst.Buffer.new_wrapped(bytes(data))
                 out.pts, out.duration = src.pts, src.duration
             self.stats['mosaic'] += time.perf_counter() - t
@@ -267,12 +284,12 @@ class Blurrer:
         fps = win[1] / (now - win[0])
         self._window = [now, 0]
         st = self.stats
-        line = 'fps %.1f  inference %.1f ms  mosaic %.1f ms  hidden %d' % (
-            fps, 1000 * st['inference'] / st['frames'], 1000 * st['mosaic'] / st['frames'], n)
+        line = 'fps %.1f  inference %.1f ms  %s %.1f ms  hidden %d' % (
+            fps, 1000 * st['inference'] / st['frames'], self.DRAWING, 1000 * st['mosaic'] / st['frames'], n)
         if self.args.print:
             print(line, flush=True)
         if self.on_overlay:
-            self.on_overlay(self._overlay('YOLO26n %dx%d object blurrer' % (self.det.size, self.det.size), line))
+            self.on_overlay(self._overlay('YOLO26n %dx%d %s' % (self.det.size, self.det.size, self.TITLE), line))
 
     def _overlay(self, *lines):
         w, h = self.frame_size
@@ -297,9 +314,9 @@ class Blurrer:
     def summary(self):
         st = self.stats
         n = max(st['frames'], 1)
-        return ('frames %d, frames with hidden objects %d, hidden boxes %d, inference %.1f ms, mosaic %.1f ms'
+        return ('frames %d, frames with hidden objects %d, hidden boxes %d, inference %.1f ms, %s %.1f ms'
                 % (st['frames'], st['frames_with_boxes'], st['boxes'], 1000 * st['inference'] / n,
-                   1000 * st['mosaic'] / n))
+                   self.DRAWING, 1000 * st['mosaic'] / n))
 
 
 def init():
@@ -316,11 +333,10 @@ def wait(done):
         pass
 
 
-def main():
+def run(cls, args):
     """No display: --output FILE.mp4 writes the result; a video file source ends at its end."""
     init()
-    args = parse_args()
-    b = Blurrer(args, 'file' if args.output else 'none')
+    b = cls(args, 'file' if args.output else 'none')
     b.start()
     wait(b.done)
     b.stop()
@@ -330,8 +346,8 @@ def main():
 class _Camera:
     """What StreamingServer expects of a camera: start and stop on demand, key frames."""
 
-    def __init__(self, args):
-        self.args = args
+    def __init__(self, cls, args):
+        self.cls, self.args = cls, args
         self.blurrer = None
         self.server = None
         fmt = parse_format(args.source)
@@ -343,8 +359,8 @@ class _Camera:
             self.resolution = (info.get_width(), info.get_height())
 
     def start_recording(self, obj, **_):
-        self.blurrer = Blurrer(self.args, 'h264', on_h264=obj.write,
-                               on_overlay=lambda s: self.server and self.server.send_overlay(s))
+        self.blurrer = self.cls(self.args, 'h264', on_h264=obj.write,
+                                on_overlay=lambda s: self.server and self.server.send_overlay(s))
         self.blurrer.start()
 
     def stop_recording(self):
@@ -359,12 +375,20 @@ class _Camera:
             self.blurrer.request_key_frame()
 
 
-def main_server():
+def serve(cls, args):
     """Stream to a browser: http://<board>:4664/ (the pipelines run while a browser is connected)."""
     import logging
     logging.basicConfig(level=logging.INFO)
     init()
-    camera = _Camera(parse_args())
+    camera = _Camera(cls, args)
     with StreamingServer(camera, camera.args.bitrate) as server:
         camera.server = server
         wait(None)
+
+
+def main():
+    run(Blurrer, make_parser().parse_args())
+
+
+def main_server():
+    serve(Blurrer, make_parser().parse_args())
