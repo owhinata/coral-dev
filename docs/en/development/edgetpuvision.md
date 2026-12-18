@@ -20,11 +20,11 @@ The i.MX 8M Quad has no hardware H.264 encoder, so the stream is 1280x960 encode
 
 ## Layout
 
-The upstream source is not kept in this repository; a pinned commit is fetched and patched.
+The upstream source is not kept in this repository; a pinned commit is fetched and patched. What the board gets (`edgetpuvision/`, `plugins/python/`, `LICENSE`) is also unpacked into `apps/edgetpuvision/src/`, so `src/` has the same layout as `~/work/edgetpuvision/` on the board and the patched code can be read there (ignored by `.gitignore`). It is unpacked again when a patch changes or `src/edgetpuvision/` is removed, which loses any edits made there: make changes as patches.
 
 | File | Contents |
 |---|---|
-| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/CMakeLists.txt) | Fetches upstream (commit `d17d7fdf`), applies the patch, downloads the models, deploys |
+| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/41e69d32c95c732ba484d68e20385872525d70c0/apps/edgetpuvision/CMakeLists.txt) | Fetches upstream (commit `d17d7fdf`), applies the patch, downloads the models, deploys |
 | [patches/0001-port-to-debian-13.patch](https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/patches/0001-port-to-debian-13.patch) | The changes made for the port |
 | [src/edgetpuvision.sh](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/edgetpuvision/src/edgetpuvision.sh) | Launcher on the board. Sets up the camera (`media-ctl`) and the environment |
 | [src/run_app.py](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/edgetpuvision/src/run_app.py) | Starts an app from the PyCoral venv with the system GStreamer (`gi`) and friends also importable |
