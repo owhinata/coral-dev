@@ -21,6 +21,7 @@ YOLO26n has two attention blocks. Edge TPU Compiler 16.0 maps the attention's op
 | [src/detect.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/detect.py) | Detect objects in one image on the board |
 | [src/edgetpuvision_detect.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_detect.py) | App for detecting in the camera image with [edgetpuvision](edgetpuvision.md) |
 | [src/edgetpuvision_counter.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_counter.py) / [tracker.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py) / [counter.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py) | App that counts objects crossing a line ([Counting objects](#counter)) |
+| [src/object_blurrer.py](https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py) | App that streams the video with people hidden by a mosaic ([Hiding people](#blur)) |
 | [src/board_eval.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/board_eval.py) | Run the detector over the evaluation images on the board |
 | [src/evaluate.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/evaluate.py) / [coco.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/coco.py) | mAP measurement (PC) |
 | [src/qat.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/qat.py) | Quantization-aware training (optional, on a machine with a GPU) |
@@ -322,6 +323,57 @@ scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/edgetpu
 | `run-counter-server` | stream 30 fps, CPU about 260 % (`run-edgetpuvision-server`, detection only: about 250 %) |
 
 Tracking and counting add about 10 points of CPU.
+
+### Hiding people {#blur}
+
+Like [Ultralytics' ObjectBlurrer](https://docs.ultralytics.com/guides/object-blurring/), this hides the people in the camera image with a mosaic and streams the result.
+
+```bash
+cmake --build build/edgetpuvision --target deploy             # first edgetpuvision itself
+cmake --build build/yolo26 --target run-blur-server           # stream to a browser: http://<board IP>:4664/ (Ctrl-C to stop)
+cd build/yolo26 && ctest -R blur                              # checks that the people in the test video are hidden
+```
+
+Unlike the other apps, the mosaic goes into **the pixels of the video before it is encoded**. The edgetpuvision apps stream the video unchanged and let the browser draw the boxes over it as SVG; hiding people that way would still send the original video to the browser. This app sends only the hidden video, so the hidden people never leave the board.
+
+The pipelines are therefore this app's own, not edgetpuvision's ([object_blurrer.py](https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py#L96)). Of edgetpuvision, only the streaming server (`StreamingServer`) is used, as a library and unchanged.
+
+```
+camera → (queue that drops old frames) → tee ─┬→ I420 (full size) ─────────────────────→ appsink "full"
+                                              └→ GPU scaling, RGB (model input size) → appsink "small"
+scaled frame: YOLO26n on the Edge TPU → boxes
+full-size frame with the same timestamp: mosaic inside the boxes → appsrc → x264 → browser / file
+```
+
+- **The same frame**: the mosaic goes into the very frame the boxes were found in, so it does not lag behind people who move. Frames are dropped before the tee only, so both branches always get the same frames.
+- **Two threads**: detection on the Edge TPU ([`_on_small`](https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py#L185)) and the mosaic with the hand-off to the encoder ([`_mosaic_loop`](https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py#L221)) run in separate threads, so the mosaic of one frame overlaps with the detection of the next.
+- **Mosaic**: the box is enlarged by 5 % on each side and filled with cells of 1/10 of its shorter side (at least 8 pixels) ([`pixelate`](https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py#L61)). Frames with nothing to hide go to the encoder as they are, without a copy.
+- **Threshold 0.1 by default**: missing a person matters more than an extra mosaic. In the test video (many people seen from above) it hid 12 people per frame at 0.25 and 21 at 0.1. Small people far away and groups of overlapping people are still missed.
+
+| Option | Meaning |
+|---|---|
+| `--filter` | Classes to hide (comma-separated, default `person`, `all` for every class) |
+| `--threshold` | Detection score to hide (default 0.1) |
+| `--margin` | Fraction by which the box is enlarged (default 0.05) |
+| `--block` | Mosaic cell size as a fraction of the box's shorter side (default 0.1) |
+| `--output` | With `main`, write the result to an mp4 file |
+
+For other uses, call the launcher directly. `main` neither shows nor streams; `--output` writes the result to a file (there is no HDMI display).
+
+```bash
+scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/object_blurrer.py main \
+    --model ~/work/yolo26/yolo26n_480 --source ~/work/yolo26/counter_demo.mp4 --output ~/work/yolo26/blur_result.mp4 --print'
+```
+
+- **Test** ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/CMakeLists.txt#L266)): hides the people in the counter test's video and writes `~/work/yolo26/blur_result.mp4` on the board. It checks that people were hidden in all 62 frames.
+
+| How (1280x960, camera) | Measured |
+|---|---|
+| No display (`main`, up to the encoder) | 480 input: 29.7–29.8 fps (detection 26.8 ms, mosaic 3.8 ms); 320 input: 30 fps |
+| `run-blur-server`, 480 input | stream about 28 fps (nothing to hide), about 26 fps (all classes hidden), CPU about 240 % |
+| `run-blur-server`, 320 input (`build/yolo26-320`) | stream 30 fps (with or without objects to hide), CPU about 200–220 % |
+
+At 480 input, detecting one frame (about 27 ms) comes close to a camera frame (33.3 ms), and the stream does not reach 30 fps: unlike the edgetpuvision apps, where detection and video are separate, a frame whose detection is late is also missing from the stream. Use 320 input for 30 fps ([Input size](#size)); in the test video, though, 320 hid about 60 % of the people 480 hid (12 per frame at threshold 0.1).
 
 ## Limitations
 
