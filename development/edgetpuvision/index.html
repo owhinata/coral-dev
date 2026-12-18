@@ -1301,7 +1301,7 @@
 </table>
 <p>i.MX 8M Quad にはハードウェアの H.264 エンコーダがないので、配信は 1280x960 を x264 でソフトウェアエンコードします。30 fps で配信するには、キャプチャバッファをキャッシュ付きのメモリにするカーネルパッチ（<code>kernel/patches/0020</code>）が必要です。このパッチがないカーネルでは、配信は約 15 fps にとどまります（<a href="../../technical/edgetpuvision/#30-fps">理由</a>）。</p>
 <h2 id="_1">構成<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
-<p>上流のソースはリポジトリに含めず、固定したコミットを取得してパッチを当てます。</p>
+<p>上流のソースはリポジトリに含めず、固定したコミットを取得してパッチを当てます。ボードに送る部分（<code>edgetpuvision/</code>、<code>plugins/python/</code>、<code>LICENSE</code>）は <code>apps/edgetpuvision/src/</code> にも展開するので、<code>src/</code> はボードの <code>~/work/edgetpuvision/</code> と同じ構成になり、パッチを当てた後のコードをそこで読めます（<code>.gitignore</code> で除外）。パッチが変わるか <code>src/edgetpuvision/</code> を消すと展開し直すため、そこでの変更は消えます。変更はパッチにしてください。</p>
 <table>
 <thead>
 <tr>
@@ -1311,7 +1311,7 @@
 </thead>
 <tbody>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/CMakeLists.txt">CMakeLists.txt</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/41e69d32c95c732ba484d68e20385872525d70c0/apps/edgetpuvision/CMakeLists.txt">CMakeLists.txt</a></td>
 <td>上流（コミット <code>d17d7fdf</code>）の取得、パッチ適用、モデルのダウンロード、デプロイ</td>
 </tr>
 <tr>
