@@ -44,7 +44,7 @@ if(NOT EXISTS "${WORK}/${SAMPLE}")
     file(DOWNLOAD "${TEST_DATA_URL}/${SAMPLE}" "${WORK}/${SAMPLE}")
 endif()
 
-# A 2-second clip of people walking (Ultralytics' Solutions test video), for the counter's test
+# A 2-second clip of people walking (Ultralytics' Solutions test video), for the counter's and blurrer's tests
 set(COUNTER_VIDEO counter_demo.mp4)
 if(NOT EXISTS "${WORK}/${COUNTER_VIDEO}")
     message(STATUS "Downloading ${COUNTER_VIDEO} ...")
@@ -154,6 +154,7 @@ coral_add_deploy_target(
           "${SRC}/edgetpuvision_counter.py:edgetpuvision_counter.py"
           "${SRC}/tracker.py:tracker.py"
           "${SRC}/counter.py:counter.py"
+          "${SRC}/object_blurrer.py:object_blurrer.py"
           "${WORK}/${COUNTER_VIDEO}:${COUNTER_VIDEO}"
 )
 
@@ -206,6 +207,16 @@ add_custom_target(run-counter-server
     COMMENT "Running the YOLO26n object counter's streaming server on Coral Dev Board")
 add_dependencies(run-counter-server deploy)
 
+# Hiding people with a mosaic before the video is encoded (like Ultralytics' ObjectBlurrer):
+# its own pipelines, with edgetpuvision's streaming server only. Browser: http://<board>:4664/
+set(BLUR "bash /home/mendel/work/edgetpuvision/edgetpuvision.sh ${DEPLOY_DIR}/object_blurrer.py")
+add_custom_target(run-blur-server
+    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
+            ${_CORAL_SCRIPTS_DIR}/run.sh "${BLUR} main_server --model ${ETV_MODEL}"
+    USES_TERMINAL
+    COMMENT "Running the YOLO26n object blurrer's streaming server on Coral Dev Board")
+add_dependencies(run-blur-server deploy)
+
 # mAP of the Edge TPU: the board prints its detections, the PC scores them. Needs deploy-eval.
 set(BOARD_EVAL "${BOARD_PYTHON} ${DEPLOY_DIR}/board_eval.py")
 set(BOARD_COMMANDS
@@ -250,6 +261,14 @@ add_test(NAME counter
 set_tests_properties(counter PROPERTIES
     LABELS "edgetpu;gpu"
     PASS_REGULAR_EXPRESSION "(IN|OUT) #[0-9]+ person")
+
+# Mosaics the people in the same video and writes ~/work/yolo26/blur_result.mp4 on the board.
+add_test(NAME blur
+    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
+            "${BLUR} main --model ${ETV_MODEL} --source ${DEPLOY_DIR}/${COUNTER_VIDEO} --output ${DEPLOY_DIR}/blur_result.mp4")
+set_tests_properties(blur PROPERTIES
+    LABELS "edgetpu;gpu"
+    PASS_REGULAR_EXPRESSION "frames 62, frames with hidden objects [1-9]")
 
 if(QAT_WEIGHTS)
     add_test(NAME detect-qat-edgetpu
