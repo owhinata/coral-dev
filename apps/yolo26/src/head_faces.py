@@ -108,13 +108,16 @@ class FaceReplacer(Blurrer):
             if not hasattr(t, 'face'):
                 t.face = self.faces[self.seen % len(self.faces)]
                 self.seen += 1
-            x1, y1, x2, y2 = t.predicted_box()      # filtered, so the face does not jitter
+            # The size is filtered, so that the face does not pulsate. The position is not: the filter
+            # falls behind a head that speeds up or turns round.
+            x1, y1, x2, y2 = t.predicted_box()
             side = max(x2 - x1, y2 - y1) / GROW * s * (1 + 2 * self.args.margin) * t.face.scale
             step = max(int(side / 64) * 2, 2)           # about 3 %: the scaled faces can be used again
             side = max(int(round(side / step)), 1) * step
             if side > 2 * max(self.frame_size):
                 continue
-            cx, cy = (x1 + x2) / 2 * s - x0, (y1 + y2) / 2 * s - y0
+            cx, cy = ((x1 + x2) / 2, (y1 + y2) / 2) if t.missed else t.center
+            cx, cy = cx * s - x0, cy * s - y0
             out.append((t.face, side, int(cx - side / 2) // 2 * 2, int(cy - side * t.face.center) // 2 * 2))
         return sorted(out, key=lambda f: f[1])
 
