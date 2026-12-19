@@ -26,6 +26,7 @@ YOLO26n には注意機構（attention）が 2 か所あります。Edge TPU コ
 | [src/board_eval.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/board_eval.py) | ボード上で評価用の画像をまとめて検出 |
 | [src/evaluate.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/evaluate.py) / [coco.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/coco.py) | mAP の測定（PC） |
 | [src/qat.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/qat.py) | 量子化を考慮した学習（GPU のあるマシンで実行、任意） |
+| [src/fetch_heads.py](https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/fetch_heads.py) / [prepare_heads.py](https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/prepare_heads.py) / [train_head.sh](https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/train_head.sh) | 頭部検出モデルのデータ取得と学習（[頭部検出モデルを学習する](#head)、任意） |
 | [requirements-qat.txt](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/requirements-qat.txt) | QAT 用の学習環境 |
 
 ## 前提条件
@@ -433,10 +434,56 @@ cd build/yolo26 && ctest -R 'gym|pose'                        # テスト用の�
 | 表示なし（`--displaymode none`） | CPU 約 70 % |
 | `run-gym-server` | 配信 30 fps（4 Mbps）、CPU 約 220 % |
 
+## 頭部検出モデルを学習する {#head}
+
+Open Images V7 の「Human head」で、人の頭だけを見つける YOLO26n を学習する手順です。学習は GPU のあるマシンで、変換は PC で行います。学習済みの重みから作るモデルは AGPL-3.0 になるため、このリポジトリにはスクリプトだけを入れています。
+
+- **データ**（[fetch_heads.py](https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/fetch_heads.py)）: 頭の枠が 1 つ以上ある画像を、train 49,308 枚、validation 3,711 枚、test 11,253 枚ダウンロードします。ディスクは約 18 GB 使います。アノテーションは CC BY 4.0、画像は CC BY 2.0 と表示されています。
+- **学習と QAT**（[train_head.sh](https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/train_head.sh)）: COCO で学習済みの YOLO26n から、入力 480、60 エポックで学習し、続けて [QAT](#qat) を 3 エポック行います。QAT の重みは validation の 500 枚で選び、test は使いません。
+- **評価用の配列**（[prepare_heads.py](https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/prepare_heads.py)）: `prepare_data.py` と同じ形式なので、`convert.py`、`evaluate.py`、`board_eval.py` がそのまま使えます。
+
+```bash
+# PC から学習用マシンへ
+scp apps/yolo26/src/{fetch_heads,prepare_heads,qat,model,coco,yolo26}.py apps/yolo26/src/train_head.sh \
+    apps/yolo26/requirements-qat.txt <host>:yolo26/
+
+# 学習用マシンで（先に GPU 用の PyTorch と torchvision を入れておく）
+cd yolo26
+pip install -r requirements-qat.txt
+python fetch_heads.py heads                     # 約 18 GB
+./train_head.sh heads out                       # out/head.pt, out/head_qat.pt
+python prepare_heads.py heads data              # test の評価用と校正用の配列、約 8 GB
+
+# PC に戻して変換、コンパイル、評価（先に「ビルド」を済ませておく）
+mkdir -p build/yolo26/head
+scp -r <host>:yolo26/out/head.pt <host>:yolo26/out/head_qat.pt <host>:yolo26/data build/yolo26/head/
+cd build/yolo26/head
+../venv/bin/python ../../../apps/yolo26/src/convert.py --weights head.pt --qat head_qat.pt \
+    --calib data/calib480_uint8.npy --out yolo26n-head_480
+../../../edgetpu/compiler/usr/bin/edgetpu_compiler -s -o . yolo26n-head_480.tflite
+../venv/bin/python ../../../apps/yolo26/src/evaluate.py yolo26n-head_480 --data data
+
+# ボードへ（CORAL_IP でボードの IP を指定できる）
+CORAL_DEPLOY_DIR=/home/mendel/work/yolo26 ../../../scripts/deploy.sh \
+    yolo26n-head_480.json:yolo26n-head_480.json yolo26n-head_480.tflite:yolo26n-head_480.tflite \
+    yolo26n-head_480_edgetpu.tflite:yolo26n-head_480_edgetpu.tflite
+```
+
+Open Images の test での精度（mAP50-95 / mAP50）と、ボードでの推論時間です。
+
+| モデル | float（PC、11,253 枚） | int8（PC、11,253 枚） | Edge TPU（先頭 500 枚） | 推論時間 |
+|---|---|---|---|---|
+| YOLO26n、60 エポック | 47.38 / 76.50 | 40.97 / 70.64 | 40.05 / 71.36 | 22.1 ms |
+| YOLO26n、60 エポック + QAT | — | **45.02 / 74.70** | **43.03 / 73.98** | 22.0 ms |
+
+- COCO のモデルと違って量子化による低下が約 6.4 ポイントと大きく、QAT で約 2.4 ポイントまで縮みました。
+- 全演算が Edge TPU に載ります。
+- クラスは 1 つ（番号 0 = head）ですが、`detect.py` などは COCO のクラス名を使うため、`person` と表示されます。
+
 ## 制限
 
 - 動作を確認した入力サイズは 320×320、480×480、512×512 です。
 - 対象は検出モデルの YOLO26n だけです。セグメンテーションや姿勢推定のモデル、s 以上の大きさは試していません。
 - Edge TPU と CPU の出力はわずかに違います。mAP の差は 0.3 ポイント以内です。
-- 入力 480 と出力チャネルごとの重みでは、QAT の効果がありませんでした（[結果](#qat-results)）。
+- COCO のモデルでは、入力 480 と出力チャネルごとの重みのとき、QAT の効果がありませんでした（[結果](#qat-results)）。[頭部検出モデル](#head)では効果がありました。
 - バックボーンを MobileNetV4 Conv-S に替える実験は、この YOLO26n に及ばず打ち切りました（[記録](../technical/yolo26_mnv4.md)）。

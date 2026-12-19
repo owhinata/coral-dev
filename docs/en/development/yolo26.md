@@ -26,6 +26,7 @@ YOLO26n has two attention blocks. Edge TPU Compiler 16.0 maps the attention's op
 | [src/board_eval.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/board_eval.py) | Run the detector over the evaluation images on the board |
 | [src/evaluate.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/evaluate.py) / [coco.py](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/src/coco.py) | mAP measurement (PC) |
 | [src/qat.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/qat.py) | Quantization-aware training (optional, on a machine with a GPU) |
+| [src/fetch_heads.py](https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/fetch_heads.py) / [prepare_heads.py](https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/prepare_heads.py) / [train_head.sh](https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/train_head.sh) | Data and training of a head detector ([Training a head detector](#head), optional) |
 | [requirements-qat.txt](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/requirements-qat.txt) | Training environment for QAT |
 
 ## Prerequisites
@@ -433,10 +434,56 @@ The overlay shows the skeletons (joints at least 0.5 likely to be visible), the 
 | No display (`--displaymode none`) | CPU about 70 % |
 | `run-gym-server` | stream 30 fps (4 Mbit/s), CPU about 220 % |
 
+## Training a head detector {#head}
+
+How to train a YOLO26n that finds only people's heads, on the "Human head" class of Open Images V7. The training runs on a machine with a GPU, the conversion on the PC. Models built from the pretrained weights are AGPL-3.0, so this repository contains only the scripts.
+
+- **Data** ([fetch_heads.py](https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/fetch_heads.py)): downloads every image with at least one head box: 49,308 train, 3,711 validation and 11,253 test images, about 18 GB on disk. The annotations are CC BY 4.0, the images are listed as CC BY 2.0.
+- **Training and QAT** ([train_head.sh](https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/train_head.sh)): trains the COCO-pretrained YOLO26n for 60 epochs at input 480, followed by 3 epochs of [QAT](#qat). The QAT checkpoint is picked on 500 validation images; the test split is not used.
+- **Evaluation arrays** ([prepare_heads.py](https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/prepare_heads.py)): the same format as `prepare_data.py`, so `convert.py`, `evaluate.py` and `board_eval.py` work unchanged.
+
+```bash
+# from the PC to the training machine
+scp apps/yolo26/src/{fetch_heads,prepare_heads,qat,model,coco,yolo26}.py apps/yolo26/src/train_head.sh \
+    apps/yolo26/requirements-qat.txt <host>:yolo26/
+
+# on the training machine (install PyTorch and torchvision for your GPU first)
+cd yolo26
+pip install -r requirements-qat.txt
+python fetch_heads.py heads                     # about 18 GB
+./train_head.sh heads out                       # out/head.pt, out/head_qat.pt
+python prepare_heads.py heads data              # test and calibration arrays, about 8 GB
+
+# back on the PC: convert, compile, evaluate (after the steps in "Build")
+mkdir -p build/yolo26/head
+scp -r <host>:yolo26/out/head.pt <host>:yolo26/out/head_qat.pt <host>:yolo26/data build/yolo26/head/
+cd build/yolo26/head
+../venv/bin/python ../../../apps/yolo26/src/convert.py --weights head.pt --qat head_qat.pt \
+    --calib data/calib480_uint8.npy --out yolo26n-head_480
+../../../edgetpu/compiler/usr/bin/edgetpu_compiler -s -o . yolo26n-head_480.tflite
+../venv/bin/python ../../../apps/yolo26/src/evaluate.py yolo26n-head_480 --data data
+
+# to the board (CORAL_IP selects its IP address)
+CORAL_DEPLOY_DIR=/home/mendel/work/yolo26 ../../../scripts/deploy.sh \
+    yolo26n-head_480.json:yolo26n-head_480.json yolo26n-head_480.tflite:yolo26n-head_480.tflite \
+    yolo26n-head_480_edgetpu.tflite:yolo26n-head_480_edgetpu.tflite
+```
+
+Accuracy on the Open Images test split (mAP50-95 / mAP50) and inference time on the board:
+
+| Model | float (PC, 11,253 images) | int8 (PC, 11,253 images) | Edge TPU (first 500 images) | Inference |
+|---|---|---|---|---|
+| YOLO26n, 60 epochs | 47.38 / 76.50 | 40.97 / 70.64 | 40.05 / 71.36 | 22.1 ms |
+| YOLO26n, 60 epochs + QAT | — | **45.02 / 74.70** | **43.03 / 73.98** | 22.0 ms |
+
+- Unlike the COCO model, this one loses a lot to quantization, about 6.4 points; QAT reduces that to about 2.4.
+- All operations run on the Edge TPU.
+- There is one class (number 0 = head), but `detect.py` and the other apps use the COCO class names and show it as `person`.
+
 ## Limitations
 
 - The input sizes 320×320, 480×480 and 512×512 have been verified.
 - Only the detection model YOLO26n is covered. Segmentation and pose models, and the sizes s and up, have not been tried.
 - The Edge TPU and the CPU give slightly different outputs. The mAP differs by 0.3 points at most.
-- With 480 input and weights per output channel, QAT did not help ([Results](#qat-results)).
+- For the COCO model with 480 input and weights per output channel, QAT did not help ([Results](#qat-results)). It did for the [head detector](#head).
 - An experiment replacing the backbone with MobileNetV4 Conv-S fell short of this YOLO26n and was stopped ([record](../technical/yolo26_mnv4.md)).
