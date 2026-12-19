@@ -138,6 +138,17 @@ yolo26_add_model(${NAME_POSE} ${WEIGHTS_POSE})
 
 add_custom_target(model ALL DEPENDS ${MODEL_FILES})
 
+# Optional: the head detector, trained and converted by hand (see the guide, "Training a head detector").
+# When its files are in <build>/head at configure time, they are deployed and tested too.
+set(NAME_HEAD yolo26n-head_${SIZE})
+set(HEAD_MODEL OFF)
+if(EXISTS ${WORK}/head/${NAME_HEAD}_edgetpu.tflite)
+    set(HEAD_MODEL ON)
+    list(APPEND DEPLOY_MODELS "${WORK}/head/${NAME_HEAD}.json:${NAME_HEAD}.json"
+         "${WORK}/head/${NAME_HEAD}.tflite:${NAME_HEAD}.tflite"
+         "${WORK}/head/${NAME_HEAD}_edgetpu.tflite:${NAME_HEAD}_edgetpu.tflite")
+endif()
+
 # --- Accuracy on the PC (all 4952 validation images, a few minutes) ---
 set(EVAL_DATA ${DATA}/val${SIZE}_uint8.npy ${ANNOTATIONS})
 set(EVALUATE_COMMANDS COMMAND ${PY} ${SRC}/evaluate.py ${WORK}/${NAME} --data ${DATA}
@@ -171,6 +182,8 @@ coral_add_deploy_target(
           "${SRC}/tracker.py:tracker.py"
           "${SRC}/counter.py:counter.py"
           "${SRC}/object_blurrer.py:object_blurrer.py"
+          "${SRC}/head_faces.py:head_faces.py"
+          "${SRC}/faces.py:faces.py"
           "${SRC}/edgetpuvision_gym.py:edgetpuvision_gym.py"
           "${SRC}/gym.py:gym.py"
           "${WORK}/${POSE_VIDEO}:${POSE_VIDEO}"
@@ -235,6 +248,17 @@ add_custom_target(run-blur-server
     USES_TERMINAL
     COMMENT "Running the YOLO26n object blurrer's streaming server on Coral Dev Board")
 add_dependencies(run-blur-server deploy)
+
+# Cartoon faces over the heads, with the blurrer's pipelines. Browser: http://<board>:4664/
+set(FACES "bash /home/mendel/work/edgetpuvision/edgetpuvision.sh ${DEPLOY_DIR}/head_faces.py")
+if(HEAD_MODEL)
+    add_custom_target(run-faces-server
+        COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
+                ${_CORAL_SCRIPTS_DIR}/run.sh "${FACES} main_server --model ${DEPLOY_DIR}/${NAME_HEAD}"
+        USES_TERMINAL
+        COMMENT "Running the head faces' streaming server on Coral Dev Board")
+    add_dependencies(run-faces-server deploy)
+endif()
 
 # Counting workout repetitions from the pose (like Ultralytics' AIGym), shown the same two ways.
 # Pass other options by calling edgetpuvision.sh directly, e.g. --kpts 5,7,9 for the left arm.
@@ -321,6 +345,16 @@ add_test(NAME blur
 set_tests_properties(blur PROPERTIES
     LABELS "edgetpu;gpu"
     PASS_REGULAR_EXPRESSION "frames 62, frames with hidden objects [1-9]")
+
+# Faces on the people in the same video; writes ~/work/yolo26/faces_result.mp4 on the board.
+if(HEAD_MODEL)
+    add_test(NAME faces
+        COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
+                "${FACES} main --model ${DEPLOY_DIR}/${NAME_HEAD} --source ${DEPLOY_DIR}/${COUNTER_VIDEO} --output ${DEPLOY_DIR}/faces_result.mp4")
+    set_tests_properties(faces PROPERTIES
+        LABELS "edgetpu;gpu;head"
+        PASS_REGULAR_EXPRESSION "frames 62, frames with hidden objects [1-9]")
+endif()
 
 if(QAT_WEIGHTS)
     add_test(NAME detect-qat-edgetpu
