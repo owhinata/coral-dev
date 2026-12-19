@@ -1173,6 +1173,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#faces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Putting cartoon faces over heads
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#gym" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1588,6 +1599,10 @@
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py">src/object_blurrer.py</a></td>
 <td>App that streams the video with people hidden by a mosaic (<a href="#blur">Hiding people</a>)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/head_faces.py">src/head_faces.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/faces.py">faces.py</a></td>
+<td>App that streams the video with cartoon faces over the heads (<a href="#faces">Putting cartoon faces over heads</a>)</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/edgetpuvision_gym.py">src/edgetpuvision_gym.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/gym.py">gym.py</a></td>
@@ -2091,12 +2106,59 @@
 </tbody>
 </table>
 <p>At 480 input, detecting one frame (about 27 ms) comes close to a camera frame (33.3 ms), and the stream does not reach 30 fps: unlike the edgetpuvision apps, where detection and video are separate, a frame whose detection is late is also missing from the stream. Use 320 input for 30 fps (<a href="#size">Input size</a>); in the test video, though, 320 hid about 60 % of the people 480 hid (12 per frame at threshold 0.1).</p>
+<h3 id="faces">Putting cartoon faces over heads<a class="headerlink" href="#faces" title="Permanent link">&para;</a></h3>
+<p>Finds the heads of the people in the video and streams it with a cartoon face over each one. It uses the <a href="#head">head detector</a>. The model is not part of the repository, so train and convert it first and leave it in <code>build/yolo26/head/</code>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/yolo26<span class="w"> </span>-S<span class="w"> </span>apps/yolo26<span class="w">                          </span><span class="c1"># finds the model in build/yolo26/head/</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">             </span><span class="c1"># edgetpuvision itself first</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-faces-server<span class="w">          </span><span class="c1"># stream to a browser: http://&lt;board IP&gt;:4664/ (Ctrl-C to stop)</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-R<span class="w"> </span>faces<span class="w">                             </span><span class="c1"># puts faces over the heads in a test video</span>
+</code></pre></div>
+<ul>
+<li><strong>Pipelines</strong>: those of <a href="#blur">hiding people</a>, with faces painted instead of the mosaic (<a href="https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/head_faces.py">head_faces.py</a>, <a href="https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/object_blurrer.py#L230"><code>plan</code> and <code>paint</code></a>). The pixels are changed before encoding, so what is under a face never leaves the board.</li>
+<li><strong>The same face for the same person</strong>: the heads are tracked and each person is given a face (<a href="https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/head_faces.py#L56"><code>plan</code></a>). Heads are small and a little movement is enough for the boxes of two frames not to overlap, so the tracker works on boxes enlarged to twice the size. When a track still breaks, the face changes.</li>
+<li><strong>Missed heads</strong>: for 5 frames after its last detection a head keeps its face, at the predicted position. A head that is not detected gets no face. Small heads far away are missed, so do not rely on this app where everybody must be hidden.</li>
+<li><strong>Faces</strong>: three people, a cat, a bear and a robot, drawn with Pillow at start (<a href="https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/faces.py">faces.py</a>). <code>python faces.py sheet.png</code> writes them all to one image.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--face</code></td>
+<td>Use pictures of your own (PNG with a transparent background, one or more). The part that is not transparent covers the head box</td>
+</tr>
+<tr>
+<td><code>--threshold</code></td>
+<td>Score of a detection that gets a new face (default 0.25)</td>
+</tr>
+<tr>
+<td><code>--margin</code></td>
+<td>Fraction by which the head box is enlarged (default 0.1)</td>
+</tr>
+<tr>
+<td><code>--hold</code></td>
+<td>Frames a face stays after the head was last detected (default 5)</td>
+</tr>
+<tr>
+<td><code>--output</code></td>
+<td>With <code>main</code>, write the result to an mp4 file</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>scripts/run.sh<span class="w"> </span><span class="s1">'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/head_faces.py main_server \</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="s1">    --model ~/work/yolo26/yolo26n-head_480 --face ~/work/yolo26/my_face.png'</span>
+</code></pre></div>
+<p>Measured with <code>run-faces-server</code> (1280x960, camera, 0 to 2 heads in view): about 28 to 30 fps streamed, detection 24 ms, drawing the faces 7 to 10 ms, CPU about 280 %.</p>
 <h3 id="gym">Counting workouts<a class="headerlink" href="#gym" title="Permanent link">&para;</a></h3>
 <p>Like <a href="https://docs.ultralytics.com/guides/workouts-monitoring/">Ultralytics' AIGym</a>, this estimates the positions of a person's joints and counts repetitions of push-ups and the like.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">             </span><span class="c1"># first edgetpuvision itself</span>
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-gym<span class="w">                   </span><span class="c1"># full screen on HDMI (Ctrl-C to stop)</span>
-<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-gym-server<span class="w">            </span><span class="c1"># stream to a browser: http://&lt;board IP&gt;:4664/ (Ctrl-C to stop)</span>
-<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-R<span class="w"> </span><span class="s1">'gym|pose'</span><span class="w">                        </span><span class="c1"># counts in the test video, finds the joints in the sample image</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">             </span><span class="c1"># first edgetpuvision itself</span>
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-gym<span class="w">                   </span><span class="c1"># full screen on HDMI (Ctrl-C to stop)</span>
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-gym-server<span class="w">            </span><span class="c1"># stream to a browser: http://&lt;board IP&gt;:4664/ (Ctrl-C to stop)</span>
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-R<span class="w"> </span><span class="s1">'gym|pose'</span><span class="w">                        </span><span class="c1"># counts in the test video, finds the joints in the sample image</span>
 </code></pre></div>
 <h4 id="the-pose-model">The pose model<a class="headerlink" href="#the-pose-model" title="Permanent link">&para;</a></h4>
 <p>The pose comes from Ultralytics' YOLO26n-pose, which finds people only and gives the positions of 17 joints for each. The build converts it along with the detection model (<code>yolo26n-pose_480</code>).</p>
@@ -2199,30 +2261,30 @@
 <li><strong>Training and QAT</strong> (<a href="https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/train_head.sh">train_head.sh</a>): trains the COCO-pretrained YOLO26n for 60 epochs at input 480, followed by 3 epochs of <a href="#qat">QAT</a>. The QAT checkpoint is picked on 500 validation images; the test split is not used.</li>
 <li><strong>Evaluation arrays</strong> (<a href="https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/prepare_heads.py">prepare_heads.py</a>): the same format as <code>prepare_data.py</code>, so <code>convert.py</code>, <code>evaluate.py</code> and <code>board_eval.py</code> work unchanged.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="c1"># from the PC to the training machine</span>
-<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>scp<span class="w"> </span>apps/yolo26/src/<span class="o">{</span>fetch_heads,prepare_heads,qat,model,coco,yolo26<span class="o">}</span>.py<span class="w"> </span>apps/yolo26/src/train_head.sh<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="w">    </span>apps/yolo26/requirements-qat.txt<span class="w"> </span>&lt;host&gt;:yolo26/
-<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>
-<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="c1"># on the training machine (install PyTorch and torchvision for your GPU first)</span>
-<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="nb">cd</span><span class="w"> </span>yolo26
-<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-qat.txt
-<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>python<span class="w"> </span>fetch_heads.py<span class="w"> </span>heads<span class="w">                     </span><span class="c1"># about 18 GB</span>
-<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>./train_head.sh<span class="w"> </span>heads<span class="w"> </span>out<span class="w">                       </span><span class="c1"># out/head.pt, out/head_qat.pt</span>
-<a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>python<span class="w"> </span>prepare_heads.py<span class="w"> </span>heads<span class="w"> </span>data<span class="w">              </span><span class="c1"># test and calibration arrays, about 8 GB</span>
-<a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>
-<a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a><span class="c1"># back on the PC: convert, compile, evaluate (after the steps in "Build")</span>
-<a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>build/yolo26/head
-<a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a>scp<span class="w"> </span>-r<span class="w"> </span>&lt;host&gt;:yolo26/out/head.pt<span class="w"> </span>&lt;host&gt;:yolo26/out/head_qat.pt<span class="w"> </span>&lt;host&gt;:yolo26/data<span class="w"> </span>build/yolo26/head/
-<a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26/head
-<a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a>../venv/bin/python<span class="w"> </span>../../../apps/yolo26/src/convert.py<span class="w"> </span>--weights<span class="w"> </span>head.pt<span class="w"> </span>--qat<span class="w"> </span>head_qat.pt<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a><span class="w">    </span>--calib<span class="w"> </span>data/calib480_uint8.npy<span class="w"> </span>--out<span class="w"> </span>yolo26n-head_480
-<a id="__codelineno-16-18" name="__codelineno-16-18" href="#__codelineno-16-18"></a>../../../edgetpu/compiler/usr/bin/edgetpu_compiler<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>.<span class="w"> </span>yolo26n-head_480.tflite
-<a id="__codelineno-16-19" name="__codelineno-16-19" href="#__codelineno-16-19"></a>../venv/bin/python<span class="w"> </span>../../../apps/yolo26/src/evaluate.py<span class="w"> </span>yolo26n-head_480<span class="w"> </span>--data<span class="w"> </span>data
-<a id="__codelineno-16-20" name="__codelineno-16-20" href="#__codelineno-16-20"></a>
-<a id="__codelineno-16-21" name="__codelineno-16-21" href="#__codelineno-16-21"></a><span class="c1"># to the board (CORAL_IP selects its IP address)</span>
-<a id="__codelineno-16-22" name="__codelineno-16-22" href="#__codelineno-16-22"></a><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/work/yolo26<span class="w"> </span>../../../scripts/deploy.sh<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-16-23" name="__codelineno-16-23" href="#__codelineno-16-23"></a><span class="w">    </span>yolo26n-head_480.json:yolo26n-head_480.json<span class="w"> </span>yolo26n-head_480.tflite:yolo26n-head_480.tflite<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-16-24" name="__codelineno-16-24" href="#__codelineno-16-24"></a><span class="w">    </span>yolo26n-head_480_edgetpu.tflite:yolo26n-head_480_edgetpu.tflite
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="c1"># from the PC to the training machine</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>scp<span class="w"> </span>apps/yolo26/src/<span class="o">{</span>fetch_heads,prepare_heads,qat,model,coco,yolo26<span class="o">}</span>.py<span class="w"> </span>apps/yolo26/src/train_head.sh<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="w">    </span>apps/yolo26/requirements-qat.txt<span class="w"> </span>&lt;host&gt;:yolo26/
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>
+<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="c1"># on the training machine (install PyTorch and torchvision for your GPU first)</span>
+<a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a><span class="nb">cd</span><span class="w"> </span>yolo26
+<a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-qat.txt
+<a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>python<span class="w"> </span>fetch_heads.py<span class="w"> </span>heads<span class="w">                     </span><span class="c1"># about 18 GB</span>
+<a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>./train_head.sh<span class="w"> </span>heads<span class="w"> </span>out<span class="w">                       </span><span class="c1"># out/head.pt, out/head_qat.pt</span>
+<a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a>python<span class="w"> </span>prepare_heads.py<span class="w"> </span>heads<span class="w"> </span>data<span class="w">              </span><span class="c1"># test and calibration arrays, about 8 GB</span>
+<a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a>
+<a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a><span class="c1"># back on the PC: convert, compile, evaluate (after the steps in "Build")</span>
+<a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>build/yolo26/head
+<a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a>scp<span class="w"> </span>-r<span class="w"> </span>&lt;host&gt;:yolo26/out/head.pt<span class="w"> </span>&lt;host&gt;:yolo26/out/head_qat.pt<span class="w"> </span>&lt;host&gt;:yolo26/data<span class="w"> </span>build/yolo26/head/
+<a id="__codelineno-18-15" name="__codelineno-18-15" href="#__codelineno-18-15"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26/head
+<a id="__codelineno-18-16" name="__codelineno-18-16" href="#__codelineno-18-16"></a>../venv/bin/python<span class="w"> </span>../../../apps/yolo26/src/convert.py<span class="w"> </span>--weights<span class="w"> </span>head.pt<span class="w"> </span>--qat<span class="w"> </span>head_qat.pt<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-18-17" name="__codelineno-18-17" href="#__codelineno-18-17"></a><span class="w">    </span>--calib<span class="w"> </span>data/calib480_uint8.npy<span class="w"> </span>--out<span class="w"> </span>yolo26n-head_480
+<a id="__codelineno-18-18" name="__codelineno-18-18" href="#__codelineno-18-18"></a>../../../edgetpu/compiler/usr/bin/edgetpu_compiler<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>.<span class="w"> </span>yolo26n-head_480.tflite
+<a id="__codelineno-18-19" name="__codelineno-18-19" href="#__codelineno-18-19"></a>../venv/bin/python<span class="w"> </span>../../../apps/yolo26/src/evaluate.py<span class="w"> </span>yolo26n-head_480<span class="w"> </span>--data<span class="w"> </span>data
+<a id="__codelineno-18-20" name="__codelineno-18-20" href="#__codelineno-18-20"></a>
+<a id="__codelineno-18-21" name="__codelineno-18-21" href="#__codelineno-18-21"></a><span class="c1"># to the board, together with the model in build/yolo26/head/</span>
+<a id="__codelineno-18-22" name="__codelineno-18-22" href="#__codelineno-18-22"></a><span class="nb">cd</span><span class="w"> </span>../../..
+<a id="__codelineno-18-23" name="__codelineno-18-23" href="#__codelineno-18-23"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/yolo26<span class="w"> </span>-S<span class="w"> </span>apps/yolo26
+<a id="__codelineno-18-24" name="__codelineno-18-24" href="#__codelineno-18-24"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>deploy
 </code></pre></div>
 <p>Accuracy on the Open Images test split (mAP50-95 / mAP50) and inference time on the board:</p>
 <table>

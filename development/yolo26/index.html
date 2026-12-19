@@ -1173,6 +1173,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#faces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        頭を顔のイラストに置き換える
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#gym" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1588,6 +1599,10 @@
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/src/object_blurrer.py">src/object_blurrer.py</a></td>
 <td>映像の中の人をモザイクで隠して配信するアプリ（<a href="#blur">人を隠す</a>）</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/head_faces.py">src/head_faces.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/faces.py">faces.py</a></td>
+<td>頭を顔のイラストに置き換えて配信するアプリ（<a href="#faces">頭を顔のイラストに置き換える</a>）</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/edgetpuvision_gym.py">src/edgetpuvision_gym.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/src/gym.py">gym.py</a></td>
@@ -2091,12 +2106,59 @@
 </tbody>
 </table>
 <p>入力 480 では、1 フレームの検出（約 27 ms）がカメラの 1 フレーム（33.3 ms）に近く、配信は 30 fps に届きません。検出と映像が別々の edgetpuvision のアプリと違い、検出が間に合わないフレームは配信からも抜けるためです。30 fps が必要なら入力 320 を使います（<a href="#size">入力サイズ</a>）。ただし 320 は、テスト用の動画で隠せた人が 480 の 6 割ほど（しきい値 0.1 で 1 フレームあたり 12 人）でした。</p>
+<h3 id="faces">頭を顔のイラストに置き換える<a class="headerlink" href="#faces" title="Permanent link">&para;</a></h3>
+<p>映像に映った人の頭を見つけて、顔のイラストを重ねて配信します。検出には<a href="#head">頭部検出モデル</a>を使います。モデルはリポジトリに入っていないので、先に学習と変換を済ませて <code>build/yolo26/head/</code> に置きます。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/yolo26<span class="w"> </span>-S<span class="w"> </span>apps/yolo26<span class="w">                          </span><span class="c1"># build/yolo26/head/ のモデルを見つける</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">             </span><span class="c1"># 先に edgetpuvision 本体を</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-faces-server<span class="w">          </span><span class="c1"># ブラウザへ配信: http://&lt;ボードの IP&gt;:4664/（Ctrl-C で終了）</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-R<span class="w"> </span>faces<span class="w">                             </span><span class="c1"># テスト用の動画の頭に顔を重ねられることを確かめる</span>
+</code></pre></div>
+<ul>
+<li><strong>パイプライン</strong>: <a href="#blur">人を隠す</a>と同じものを使い、モザイクの代わりに顔を描きます（<a href="https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/head_faces.py">head_faces.py</a>、<a href="https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/object_blurrer.py#L230"><code>plan</code> と <code>paint</code></a>）。エンコードする前の画素を書き換えるので、重ねた顔の下はボードの外に出ません。</li>
+<li><strong>同じ人には同じ顔</strong>: 頭を追跡し、人ごとに顔を割り当てます（<a href="https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/head_faces.py#L56"><code>plan</code></a>）。頭は小さく、少し動くだけで前後の枠が重ならなくなるため、追跡には 2 倍に広げた枠を使います。それでも追跡が切れると、途中で顔が変わります。</li>
+<li><strong>見失ったとき</strong>: 最後に検出してから 5 フレームは、動きを予測した位置に顔を描き続けます。検出できない頭には顔が付きません。遠くの小さな頭は見落とすので、確実に隠したい用途には向きません。</li>
+<li><strong>イラスト</strong>: 人 3 種類、ネコ、クマ、ロボットの 6 種類を、起動時に Pillow で描きます（<a href="https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/faces.py">faces.py</a>）。<code>python faces.py sheet.png</code> で一覧を画像にできます。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>オプション</th>
+<th>意味</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--face</code></td>
+<td>自分で用意した画像を使う（背景が透明な PNG、複数可）。透明でない部分が頭の枠に重なります</td>
+</tr>
+<tr>
+<td><code>--threshold</code></td>
+<td>新しく顔を付ける検出のスコア（既定 0.25）</td>
+</tr>
+<tr>
+<td><code>--margin</code></td>
+<td>頭の枠を広げる割合（既定 0.1）</td>
+</tr>
+<tr>
+<td><code>--hold</code></td>
+<td>見失ってから顔を残すフレーム数（既定 5）</td>
+</tr>
+<tr>
+<td><code>--output</code></td>
+<td><code>main</code> のとき、結果を mp4 に書く</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>scripts/run.sh<span class="w"> </span><span class="s1">'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/head_faces.py main_server \</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="s1">    --model ~/work/yolo26/yolo26n-head_480 --face ~/work/yolo26/my_face.png'</span>
+</code></pre></div>
+<p><code>run-faces-server</code>（1280x960、カメラ、映った頭は 0〜2 人）の実測は、配信 約 28〜30 fps、検出 24 ms、顔の描画 7〜10 ms、CPU 約 280 % です。</p>
 <h3 id="gym">運動の回数を数える<a class="headerlink" href="#gym" title="Permanent link">&para;</a></h3>
 <p><a href="https://docs.ultralytics.com/guides/workouts-monitoring/">Ultralytics の AIGym</a> のように、姿勢推定で人の関節の位置を求め、腕立て伏せなどの回数を数えます。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">             </span><span class="c1"># 先に edgetpuvision 本体を</span>
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-gym<span class="w">                   </span><span class="c1"># HDMI に全画面で表示（Ctrl-C で終了）</span>
-<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-gym-server<span class="w">            </span><span class="c1"># ブラウザへ配信: http://&lt;ボードの IP&gt;:4664/（Ctrl-C で終了）</span>
-<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-R<span class="w"> </span><span class="s1">'gym|pose'</span><span class="w">                        </span><span class="c1"># テスト用の動画で回数を数える、サンプル画像で関節を求める</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">             </span><span class="c1"># 先に edgetpuvision 本体を</span>
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-gym<span class="w">                   </span><span class="c1"># HDMI に全画面で表示（Ctrl-C で終了）</span>
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>run-gym-server<span class="w">            </span><span class="c1"># ブラウザへ配信: http://&lt;ボードの IP&gt;:4664/（Ctrl-C で終了）</span>
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-R<span class="w"> </span><span class="s1">'gym|pose'</span><span class="w">                        </span><span class="c1"># テスト用の動画で回数を数える、サンプル画像で関節を求める</span>
 </code></pre></div>
 <h4 id="_9">姿勢推定モデル<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h4>
 <p>姿勢推定には、Ultralytics の YOLO26n-pose（人だけを見つけ、それぞれの 17 個の関節の位置を出すモデル）を使います。ビルドで検出モデルと一緒に変換されます（<code>yolo26n-pose_480</code>）。</p>
@@ -2199,30 +2261,30 @@
 <li><strong>学習と QAT</strong>（<a href="https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/train_head.sh">train_head.sh</a>）: COCO で学習済みの YOLO26n から、入力 480、60 エポックで学習し、続けて <a href="#qat">QAT</a> を 3 エポック行います。QAT の重みは validation の 500 枚で選び、test は使いません。</li>
 <li><strong>評価用の配列</strong>（<a href="https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/prepare_heads.py">prepare_heads.py</a>）: <code>prepare_data.py</code> と同じ形式なので、<code>convert.py</code>、<code>evaluate.py</code>、<code>board_eval.py</code> がそのまま使えます。</li>
 </ul>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="c1"># PC から学習用マシンへ</span>
-<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>scp<span class="w"> </span>apps/yolo26/src/<span class="o">{</span>fetch_heads,prepare_heads,qat,model,coco,yolo26<span class="o">}</span>.py<span class="w"> </span>apps/yolo26/src/train_head.sh<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="w">    </span>apps/yolo26/requirements-qat.txt<span class="w"> </span>&lt;host&gt;:yolo26/
-<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>
-<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="c1"># 学習用マシンで（先に GPU 用の PyTorch と torchvision を入れておく）</span>
-<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="nb">cd</span><span class="w"> </span>yolo26
-<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-qat.txt
-<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>python<span class="w"> </span>fetch_heads.py<span class="w"> </span>heads<span class="w">                     </span><span class="c1"># 約 18 GB</span>
-<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>./train_head.sh<span class="w"> </span>heads<span class="w"> </span>out<span class="w">                       </span><span class="c1"># out/head.pt, out/head_qat.pt</span>
-<a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>python<span class="w"> </span>prepare_heads.py<span class="w"> </span>heads<span class="w"> </span>data<span class="w">              </span><span class="c1"># test の評価用と校正用の配列、約 8 GB</span>
-<a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>
-<a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a><span class="c1"># PC に戻して変換、コンパイル、評価（先に「ビルド」を済ませておく）</span>
-<a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>build/yolo26/head
-<a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a>scp<span class="w"> </span>-r<span class="w"> </span>&lt;host&gt;:yolo26/out/head.pt<span class="w"> </span>&lt;host&gt;:yolo26/out/head_qat.pt<span class="w"> </span>&lt;host&gt;:yolo26/data<span class="w"> </span>build/yolo26/head/
-<a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26/head
-<a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a>../venv/bin/python<span class="w"> </span>../../../apps/yolo26/src/convert.py<span class="w"> </span>--weights<span class="w"> </span>head.pt<span class="w"> </span>--qat<span class="w"> </span>head_qat.pt<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a><span class="w">    </span>--calib<span class="w"> </span>data/calib480_uint8.npy<span class="w"> </span>--out<span class="w"> </span>yolo26n-head_480
-<a id="__codelineno-16-18" name="__codelineno-16-18" href="#__codelineno-16-18"></a>../../../edgetpu/compiler/usr/bin/edgetpu_compiler<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>.<span class="w"> </span>yolo26n-head_480.tflite
-<a id="__codelineno-16-19" name="__codelineno-16-19" href="#__codelineno-16-19"></a>../venv/bin/python<span class="w"> </span>../../../apps/yolo26/src/evaluate.py<span class="w"> </span>yolo26n-head_480<span class="w"> </span>--data<span class="w"> </span>data
-<a id="__codelineno-16-20" name="__codelineno-16-20" href="#__codelineno-16-20"></a>
-<a id="__codelineno-16-21" name="__codelineno-16-21" href="#__codelineno-16-21"></a><span class="c1"># ボードへ（CORAL_IP でボードの IP を指定できる）</span>
-<a id="__codelineno-16-22" name="__codelineno-16-22" href="#__codelineno-16-22"></a><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/work/yolo26<span class="w"> </span>../../../scripts/deploy.sh<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-16-23" name="__codelineno-16-23" href="#__codelineno-16-23"></a><span class="w">    </span>yolo26n-head_480.json:yolo26n-head_480.json<span class="w"> </span>yolo26n-head_480.tflite:yolo26n-head_480.tflite<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-16-24" name="__codelineno-16-24" href="#__codelineno-16-24"></a><span class="w">    </span>yolo26n-head_480_edgetpu.tflite:yolo26n-head_480_edgetpu.tflite
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="c1"># PC から学習用マシンへ</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>scp<span class="w"> </span>apps/yolo26/src/<span class="o">{</span>fetch_heads,prepare_heads,qat,model,coco,yolo26<span class="o">}</span>.py<span class="w"> </span>apps/yolo26/src/train_head.sh<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="w">    </span>apps/yolo26/requirements-qat.txt<span class="w"> </span>&lt;host&gt;:yolo26/
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>
+<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="c1"># 学習用マシンで（先に GPU 用の PyTorch と torchvision を入れておく）</span>
+<a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a><span class="nb">cd</span><span class="w"> </span>yolo26
+<a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-qat.txt
+<a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>python<span class="w"> </span>fetch_heads.py<span class="w"> </span>heads<span class="w">                     </span><span class="c1"># 約 18 GB</span>
+<a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>./train_head.sh<span class="w"> </span>heads<span class="w"> </span>out<span class="w">                       </span><span class="c1"># out/head.pt, out/head_qat.pt</span>
+<a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a>python<span class="w"> </span>prepare_heads.py<span class="w"> </span>heads<span class="w"> </span>data<span class="w">              </span><span class="c1"># test の評価用と校正用の配列、約 8 GB</span>
+<a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a>
+<a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a><span class="c1"># PC に戻して変換、コンパイル、評価（先に「ビルド」を済ませておく）</span>
+<a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>build/yolo26/head
+<a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a>scp<span class="w"> </span>-r<span class="w"> </span>&lt;host&gt;:yolo26/out/head.pt<span class="w"> </span>&lt;host&gt;:yolo26/out/head_qat.pt<span class="w"> </span>&lt;host&gt;:yolo26/data<span class="w"> </span>build/yolo26/head/
+<a id="__codelineno-18-15" name="__codelineno-18-15" href="#__codelineno-18-15"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26/head
+<a id="__codelineno-18-16" name="__codelineno-18-16" href="#__codelineno-18-16"></a>../venv/bin/python<span class="w"> </span>../../../apps/yolo26/src/convert.py<span class="w"> </span>--weights<span class="w"> </span>head.pt<span class="w"> </span>--qat<span class="w"> </span>head_qat.pt<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-18-17" name="__codelineno-18-17" href="#__codelineno-18-17"></a><span class="w">    </span>--calib<span class="w"> </span>data/calib480_uint8.npy<span class="w"> </span>--out<span class="w"> </span>yolo26n-head_480
+<a id="__codelineno-18-18" name="__codelineno-18-18" href="#__codelineno-18-18"></a>../../../edgetpu/compiler/usr/bin/edgetpu_compiler<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>.<span class="w"> </span>yolo26n-head_480.tflite
+<a id="__codelineno-18-19" name="__codelineno-18-19" href="#__codelineno-18-19"></a>../venv/bin/python<span class="w"> </span>../../../apps/yolo26/src/evaluate.py<span class="w"> </span>yolo26n-head_480<span class="w"> </span>--data<span class="w"> </span>data
+<a id="__codelineno-18-20" name="__codelineno-18-20" href="#__codelineno-18-20"></a>
+<a id="__codelineno-18-21" name="__codelineno-18-21" href="#__codelineno-18-21"></a><span class="c1"># ボードへ（build/yolo26/head/ のモデルも一緒に転送される）</span>
+<a id="__codelineno-18-22" name="__codelineno-18-22" href="#__codelineno-18-22"></a><span class="nb">cd</span><span class="w"> </span>../../..
+<a id="__codelineno-18-23" name="__codelineno-18-23" href="#__codelineno-18-23"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/yolo26<span class="w"> </span>-S<span class="w"> </span>apps/yolo26
+<a id="__codelineno-18-24" name="__codelineno-18-24" href="#__codelineno-18-24"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/yolo26<span class="w"> </span>--target<span class="w"> </span>deploy
 </code></pre></div>
 <p>Open Images の test での精度（mAP50-95 / mAP50）と、ボードでの推論時間です。</p>
 <table>
