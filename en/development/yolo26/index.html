@@ -1217,6 +1217,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#head" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Training a head detector
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#limitations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1593,6 +1604,10 @@
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/qat.py">src/qat.py</a></td>
 <td>Quantization-aware training (optional, on a machine with a GPU)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/fetch_heads.py">src/fetch_heads.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/prepare_heads.py">prepare_heads.py</a> / <a href="https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/train_head.sh">train_head.sh</a></td>
+<td>Data and training of a head detector (<a href="#head">Training a head detector</a>, optional)</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/requirements-qat.txt">requirements-qat.txt</a></td>
@@ -2177,12 +2192,77 @@
 </tr>
 </tbody>
 </table>
+<h2 id="head">Training a head detector<a class="headerlink" href="#head" title="Permanent link">&para;</a></h2>
+<p>How to train a YOLO26n that finds only people's heads, on the "Human head" class of Open Images V7. The training runs on a machine with a GPU, the conversion on the PC. Models built from the pretrained weights are AGPL-3.0, so this repository contains only the scripts.</p>
+<ul>
+<li><strong>Data</strong> (<a href="https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/fetch_heads.py">fetch_heads.py</a>): downloads every image with at least one head box: 49,308 train, 3,711 validation and 11,253 test images, about 18 GB on disk. The annotations are CC BY 4.0, the images are listed as CC BY 2.0.</li>
+<li><strong>Training and QAT</strong> (<a href="https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/train_head.sh">train_head.sh</a>): trains the COCO-pretrained YOLO26n for 60 epochs at input 480, followed by 3 epochs of <a href="#qat">QAT</a>. The QAT checkpoint is picked on 500 validation images; the test split is not used.</li>
+<li><strong>Evaluation arrays</strong> (<a href="https://github.com/owhinata/coral-dev/blob/2f2a89b09939f4398ebacde938d371ea8044ffbd/apps/yolo26/src/prepare_heads.py">prepare_heads.py</a>): the same format as <code>prepare_data.py</code>, so <code>convert.py</code>, <code>evaluate.py</code> and <code>board_eval.py</code> work unchanged.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="c1"># from the PC to the training machine</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>scp<span class="w"> </span>apps/yolo26/src/<span class="o">{</span>fetch_heads,prepare_heads,qat,model,coco,yolo26<span class="o">}</span>.py<span class="w"> </span>apps/yolo26/src/train_head.sh<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="w">    </span>apps/yolo26/requirements-qat.txt<span class="w"> </span>&lt;host&gt;:yolo26/
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="c1"># on the training machine (install PyTorch and torchvision for your GPU first)</span>
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="nb">cd</span><span class="w"> </span>yolo26
+<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-qat.txt
+<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>python<span class="w"> </span>fetch_heads.py<span class="w"> </span>heads<span class="w">                     </span><span class="c1"># about 18 GB</span>
+<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>./train_head.sh<span class="w"> </span>heads<span class="w"> </span>out<span class="w">                       </span><span class="c1"># out/head.pt, out/head_qat.pt</span>
+<a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>python<span class="w"> </span>prepare_heads.py<span class="w"> </span>heads<span class="w"> </span>data<span class="w">              </span><span class="c1"># test and calibration arrays, about 8 GB</span>
+<a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>
+<a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a><span class="c1"># back on the PC: convert, compile, evaluate (after the steps in "Build")</span>
+<a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>build/yolo26/head
+<a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a>scp<span class="w"> </span>-r<span class="w"> </span>&lt;host&gt;:yolo26/out/head.pt<span class="w"> </span>&lt;host&gt;:yolo26/out/head_qat.pt<span class="w"> </span>&lt;host&gt;:yolo26/data<span class="w"> </span>build/yolo26/head/
+<a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a><span class="nb">cd</span><span class="w"> </span>build/yolo26/head
+<a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a>../venv/bin/python<span class="w"> </span>../../../apps/yolo26/src/convert.py<span class="w"> </span>--weights<span class="w"> </span>head.pt<span class="w"> </span>--qat<span class="w"> </span>head_qat.pt<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a><span class="w">    </span>--calib<span class="w"> </span>data/calib480_uint8.npy<span class="w"> </span>--out<span class="w"> </span>yolo26n-head_480
+<a id="__codelineno-16-18" name="__codelineno-16-18" href="#__codelineno-16-18"></a>../../../edgetpu/compiler/usr/bin/edgetpu_compiler<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>.<span class="w"> </span>yolo26n-head_480.tflite
+<a id="__codelineno-16-19" name="__codelineno-16-19" href="#__codelineno-16-19"></a>../venv/bin/python<span class="w"> </span>../../../apps/yolo26/src/evaluate.py<span class="w"> </span>yolo26n-head_480<span class="w"> </span>--data<span class="w"> </span>data
+<a id="__codelineno-16-20" name="__codelineno-16-20" href="#__codelineno-16-20"></a>
+<a id="__codelineno-16-21" name="__codelineno-16-21" href="#__codelineno-16-21"></a><span class="c1"># to the board (CORAL_IP selects its IP address)</span>
+<a id="__codelineno-16-22" name="__codelineno-16-22" href="#__codelineno-16-22"></a><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/work/yolo26<span class="w"> </span>../../../scripts/deploy.sh<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-23" name="__codelineno-16-23" href="#__codelineno-16-23"></a><span class="w">    </span>yolo26n-head_480.json:yolo26n-head_480.json<span class="w"> </span>yolo26n-head_480.tflite:yolo26n-head_480.tflite<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-24" name="__codelineno-16-24" href="#__codelineno-16-24"></a><span class="w">    </span>yolo26n-head_480_edgetpu.tflite:yolo26n-head_480_edgetpu.tflite
+</code></pre></div>
+<p>Accuracy on the Open Images test split (mAP50-95 / mAP50) and inference time on the board:</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>float (PC, 11,253 images)</th>
+<th>int8 (PC, 11,253 images)</th>
+<th>Edge TPU (first 500 images)</th>
+<th>Inference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>YOLO26n, 60 epochs</td>
+<td>47.38 / 76.50</td>
+<td>40.97 / 70.64</td>
+<td>40.05 / 71.36</td>
+<td>22.1 ms</td>
+</tr>
+<tr>
+<td>YOLO26n, 60 epochs + QAT</td>
+<td>—</td>
+<td><strong>45.02 / 74.70</strong></td>
+<td><strong>43.03 / 73.98</strong></td>
+<td>22.0 ms</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Unlike the COCO model, this one loses a lot to quantization, about 6.4 points; QAT reduces that to about 2.4.</li>
+<li>All operations run on the Edge TPU.</li>
+<li>There is one class (number 0 = head), but <code>detect.py</code> and the other apps use the COCO class names and show it as <code>person</code>.</li>
+</ul>
 <h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">&para;</a></h2>
 <ul>
 <li>The input sizes 320×320, 480×480 and 512×512 have been verified.</li>
 <li>Only the detection model YOLO26n is covered. Segmentation and pose models, and the sizes s and up, have not been tried.</li>
 <li>The Edge TPU and the CPU give slightly different outputs. The mAP differs by 0.3 points at most.</li>
-<li>With 480 input and weights per output channel, QAT did not help (<a href="#qat-results">Results</a>).</li>
+<li>For the COCO model with 480 input and weights per output channel, QAT did not help (<a href="#qat-results">Results</a>). It did for the <a href="#head">head detector</a>.</li>
 <li>An experiment replacing the backbone with MobileNetV4 Conv-S fell short of this YOLO26n and was stopped (<a href="../../technical/yolo26_mnv4/">record</a>).</li>
 </ul>
 
