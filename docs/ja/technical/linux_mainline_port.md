@@ -163,7 +163,7 @@ Mainline の DTS にはカメラの記述がなく、`/dev/video*` には VPU �
 - **画素クロック**: `imx8mq.dtsi` の既定では、MIPI CSI-2 レシーバーの画素出力側のクロック（`ui`、`CSI1_PHY_REF`）が 333 MHz です。この設定では、およそ 3 回に 1 回の起動で、カメラから 1 フレームも届きませんでした。ボードの DTS で、Google 版カーネルと同じ 100 MHz に下げています（`patches/0021`）。詳細は、下の「起動によってフレームが届かない」を参照してください。
 - **CMA**: 既定の 32 MiB では、2592 × 1944（1 フレーム約 10 MiB）のバッファーを確保できず、`dma alloc of size 10080256 failed` のエラーになりました。DTS の `reserved-memory` で 128 MiB に増やしています。
 
-Mainline のドライバーはメディアコントローラー方式なので、キャプチャの前に、センサー、MIPI CSI-2 レシーバー、CSI ブリッジのそれぞれに、同じフォーマットを設定します。この手順には `v4l-utils` が必要で、ユーザーは `video` グループに属している必要があります（どちらも `prepare-rootfs.sh` が設定します）。
+Mainline のドライバーはメディアコントローラー方式なので、キャプチャの前に、センサー、MIPI CSI-2 レシーバー、CSI ブリッジのそれぞれに、同じフォーマットを設定します。この手順には `v4l-utils` が必要で、ユーザーは `video` グループに属している必要があります（どちらも `rootfs/build.sh` が設定します）。
 
 ```bash
 M=/dev/media0
@@ -238,7 +238,7 @@ GPU がバッファーを直接インポートする経路（`io-mode=dmabuf` �
 
 **モニターの電源が切れているとき**: 電源が切れているモニターは、接続（HPD）を示しますが、EDID の読み出しに応答しません。対策をしないと、フォールバックの解像度（720 × 480）でテキストコンソールが作成されます。fbdev のコンソールは、作成した後に画面サイズを拡大できません。そのため、モニターの電源を入れた後も 720 × 480 のままになります。さらに、このボードでは 720 × 480（ピクセルクロック 27 MHz）の出力がちらつきます。そこで、EDID を読み出せるまでは接続済みとして通知せず、2 秒ごとに読み出しを再試行するようにしました（`0018`）。この変更の副作用として、EDID を返さない表示デバイスには出力しません。
 
-**ユーザー空間**: Mesa が必要です。`prepare-rootfs.sh` は、`libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube` をインストールし、`mendel` を `render` グループに追加します。既存のボードでは、次のコマンドを実行します。
+**ユーザー空間**: Mesa が必要です。`rootfs/build.sh` は、`libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube` をインストールし、`mendel` を `render` グループに追加します。既存のボードでは、次のコマンドを実行します。
 
 ```bash
 sudo apt-get install -y --no-install-recommends libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube
@@ -260,7 +260,7 @@ kmscube -D /dev/dri/card1 -v 1280x720  # 解像度を指定
 - 1280 × 720 は正常に表示され、720 × 480 はちらつきました（EDID を読み出せている状態でも同じでした）。
 - ケーブルの抜き挿し、モニターを接続せずに起動した後の接続、モニターの電源を切った状態で起動した後の電源投入の、どの場合も 1920 × 1080 で表示されました。
 
-**Weston**: Wayland コンポジターの Weston（Debian 13 の 14.0.2）が動作します。レンダラーは GPU（`Vivante GC7000`）で、`weston-simple-egl` は 1920 × 1080 で 60 fps でした。`prepare-rootfs.sh` は、`weston` と `seatd` をインストールし、ボードの起動時に Weston が自動で起動するように設定します。
+**Weston**: Wayland コンポジターの Weston（Debian 13 の 14.0.2）が動作します。レンダラーは GPU（`Vivante GC7000`）で、`weston-simple-egl` は 1920 × 1080 で 60 fps でした。`rootfs/build.sh` は、`weston` と `seatd` をインストールし、ボードの起動時に Weston が自動で起動するように設定します。
 
 | ファイル | 内容 |
 |---|---|
@@ -278,7 +278,7 @@ XDG_RUNTIME_DIR=/run/weston WAYLAND_DISPLAY=wayland-1 weston-simple-egl
 
 USB マウスとキーボードでの操作と、モニターの電源を切った状態で起動した後の電源投入も、確認済みです。
 
-既存のボードでは、`apt-get install weston seatd` を実行した後、上の 3 つのファイルを `prepare-rootfs.sh` と同じ内容で作成し、`systemctl enable --now seatd weston` を実行します。自動起動を無効にするには、`sudo systemctl disable --now weston` を実行します（テキストコンソールに戻ります）。Weston の実行中は、Weston がディスプレイを占有するので、`kmscube` を直接実行できません。
+既存のボードでは、`apt-get install weston seatd` を実行した後、上の 3 つのファイルを `rootfs/files/etc/` と同じ内容で作成し、`systemctl enable --now seatd weston` を実行します。自動起動を無効にするには、`sudo systemctl disable --now weston` を実行します（テキストコンソールに戻ります）。Weston の実行中は、Weston がディスプレイを占有するので、`kmscube` を直接実行できません。
 
 **720 × 480 のちらつき（未解決）**: 試したモードのうち、720 × 480（27 MHz）だけがちらつきました。次の項目を調べ、どれも原因ではないことを確認しました。
 

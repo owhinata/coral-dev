@@ -26,18 +26,18 @@ The upstream source is not kept in this repository. The build fetches a pinned c
 
 | File | Contents |
 |---|---|
-| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/41e69d32c95c732ba484d68e20385872525d70c0/apps/edgetpuvision/CMakeLists.txt) | Fetches upstream (commit `d17d7fdf`), applies the patch, downloads the models, deploys |
+| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/edgetpuvision/CMakeLists.txt) | Fetches upstream (commit `d17d7fdf`), applies the patch, downloads the models, deploys |
 | [patches/0001-port-to-debian-13.patch](https://github.com/owhinata/coral-dev/blob/d6354ce67feb39260927f28718fc88ecf896fa3a/apps/edgetpuvision/patches/0001-port-to-debian-13.patch) | The changes made for the port |
-| [src/edgetpuvision.sh](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/edgetpuvision/src/edgetpuvision.sh) | Launcher script that runs on the board. Sets up the camera (`media-ctl`) and the environment variables |
+| [src/edgetpuvision.sh](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/edgetpuvision/src/edgetpuvision.sh) | Launcher script that runs on the board. Sets up the camera (`media-ctl`) and the environment variables |
 | [src/run_app.py](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/edgetpuvision/src/run_app.py) | Starts an app with the Python of the PyCoral venv, with the system GStreamer (`gi`) and other system packages also importable. It can also start apps kept outside edgetpuvision |
 | [src/setup-board.sh](https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/src/setup-board.sh) | Installs the required packages on the board |
 
 ## Prerequisites
 
-- CMake 3.16 or later, git, and internet access (for the first fetch and the model download)
+- Docker usable on the PC (CMake, Ninja and git are in the container; see [App Build Environment](../setup/getting_started.md#cross-compiler)), and internet access (for the first fetch and the model download)
 - The board booted with a kernel that supports the GPU, HDMI and the camera, and Weston running ([Porting to mainline Linux 7.3](../technical/linux_mainline_port.md)). Even when only streaming to a browser is used, downscaling on the GPU uses Weston's display
 - `~/.litert` (PyCoral) on the board
-- GStreamer and related packages installed on the board. A rootfs created by `prepare-rootfs.sh` already has them. On a rootfs created before these packages were added to `prepare-rootfs.sh`, run the following commands once after deploying:
+- GStreamer and related packages installed on the board. A rootfs created by `rootfs/build.sh` or by the earlier `prepare-rootfs.sh` already has them. On a rootfs created before these packages were added to `prepare-rootfs.sh`, run the following commands once after deploying:
 
     ```bash
     mdt shell
@@ -47,10 +47,11 @@ The upstream source is not kept in this repository. The build fetches a pinned c
 ## Build, deploy, run
 
 ```bash
-cmake -B build/edgetpuvision -S apps/edgetpuvision            # download the models and labels
-cmake --build build/edgetpuvision --target deploy            # fetch, patch, transfer to the board
-cmake --build build/edgetpuvision --target run               # object detection full screen on HDMI (Ctrl-C to stop)
-cmake --build build/edgetpuvision --target run-server        # object detection streamed to a browser (Ctrl-C to stop)
+source apps/coral.sh                                                # once per shell
+coral cmake -G Ninja -S apps/edgetpuvision -B build/edgetpuvision   # download the models and labels
+coral cmake --build build/edgetpuvision --target deploy             # fetch, patch, transfer to the board
+coral cmake --build build/edgetpuvision --target run                # object detection full screen on HDMI (Ctrl-C to stop)
+coral cmake --build build/edgetpuvision --target run-server         # object detection streamed to a browser (Ctrl-C to stop)
 ```
 
 After running `run-server`, open `http://<board IP>:4664/` in a browser on the PC.
@@ -70,15 +71,15 @@ scripts/run.sh 'ETV_DURATION=10 bash ~/work/edgetpuvision/edgetpuvision.sh detec
 | `--model`, `--labels` | Default to the model and labels deployed with the app (SSD MobileNet V2 for detection, MobileNet V2 for classification) |
 | `--print` | Print the inference frame rate and the results to standard output |
 | `--bitrate` | Streaming bitrate (an argument of `*_server`; the default is 4000000 bit/s). Upstream defaults to 1000000 bit/s, which shows noticeable block noise at 1280 × 960. In the measurement, x264 used about 160 % CPU at 1 Mbit/s and about 175 % at 4 Mbit/s, which is almost the same |
-| `ETV_DURATION` | Exit after this many seconds |
+| `ETV_DURATION` | Exit after this many seconds; the exit status is then 0 |
 
 ## Test
 
 ```bash
-cd build/edgetpuvision && ctest
+coral ctest --test-dir build/edgetpuvision
 ```
 
-ctest runs object detection without a display for 10 seconds and checks that inference ran.
+ctest transfers the files to the board, runs object detection without a display for 10 seconds, and checks that inference ran and that the exit status is 0.
 
 ## Running apps kept outside edgetpuvision {#external-app}
 

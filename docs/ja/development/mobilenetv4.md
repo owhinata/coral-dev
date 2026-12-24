@@ -8,7 +8,7 @@
 
 | ファイル | 内容 |
 |---|---|
-| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/CMakeLists.txt) | 変換環境の作成、データの取得、変換、コンパイル、デプロイ、ctest |
+| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/mobilenetv4/CMakeLists.txt) | 変換環境の作成、データの取得、変換、コンパイル、デプロイ、ctest |
 | [requirements.txt](https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/requirements.txt) | PC 上の変換環境（PyTorch、timm、onnx2tf、TensorFlow） |
 | [src/convert.py](https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/convert.py) | 学習済みモデル → int8 の TFLite モデル |
 | [src/prepare_data.py](https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/prepare_data.py) | ImageNetV2 → キャリブレーション用と評価用の配列 |
@@ -44,6 +44,8 @@ cmake --build build/mobilenetv4 --target run               # サンプル画像�
 - インターネット接続。初回のビルドで、PyTorch / TensorFlow（数 GB）と ImageNetV2（1.2 GB）をダウンロードします
 - ボードに `~/.litert`（`ai-edge-litert` + PyCoral）がインストールされていること（[LiteRT + PyCoral](../technical/litert_pycoral.md) を参照）
 
+このアプリは、モデルの変換を PC の Python で行います。そのため、`coral` コマンド（[アプリのビルド環境](../setup/getting_started.md#cross-compiler)）を使わずに、PC の `cmake` で設定してビルドします。`deploy`、`run`、ctest は、PC から mdt の SSH 鍵でボードに接続します。
+
 変換に GPU は不要です。変換は PC の CPU で実行し、数分で完了します。GPU が必要なのは、任意の手順である [QAT](#qat) だけです。
 
 ## ビルド
@@ -68,6 +70,8 @@ cmake --build build/mobilenetv4 --target deploy    # モデルとスクリプト
 cmake --build build/mobilenetv4 --target run       # サンプル画像を Edge TPU で分類
 cd build/mobilenetv4 && ctest -V -E accuracy       # Edge TPU と CPU で分類
 ```
+
+ctest は、最初にテスト `deploy`（`deploy` ターゲットの実行）でファイルを転送してから、各テストを実行します。各テストは、出力のほかに、コマンドの終了ステータスが 0 であることも確認します。
 
 `run` の出力例です。先頭の 5 行は、推論（`invoke()`）1 回ごとの時間です。1 回目の推論は、重みを Edge TPU に書き込む処理を含むため、2 回目以降より長くなります。最後の 3 行は、確率が高い順に並べた 3 つのクラスと、その確率です。
 

@@ -1,7 +1,7 @@
 # edgetpu — LiteRT 向け Edge TPU ユーザー空間スタック
 
 Debian 13 (arm64) / Python 3.13 の Coral Dev Board で、LiteRT (`ai-edge-litert`) と
-PyCoral を使うためのビルド一式です。PC 上の Docker でクロスビルドします。
+PyCoral を使うためのビルド一式です。PC 上のコンテナ（`apps/coral.sh` の `coral` コマンド）でクロスビルドします。
 
 | 部品 | 元 | 内容 |
 |---|---|---|
@@ -14,15 +14,16 @@ PyCoral を使うためのビルド一式です。PC 上の Docker でクロス�
 ## 使い方
 
 ```bash
-cmake -G Ninja -B build/edgetpu -S edgetpu -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
-cmake --build build/edgetpu                     # .deb と wheel を build/edgetpu/dist/ に
-cmake --build build/edgetpu --target benchmark  # LiteRT の benchmark_model を build/edgetpu/tools/ に（apps/litert-benchmark のビルドでも実行）
+source apps/coral.sh                                  # シェルごとに 1 回
+coral cmake -G Ninja -S edgetpu -B build/edgetpu
+coral cmake --build build/edgetpu                     # .deb と wheel を build/edgetpu/dist/ に
+coral cmake --build build/edgetpu --target benchmark  # LiteRT の benchmark_model を build/edgetpu/tools/ に（apps/litert-benchmark のビルドでも実行）
 edgetpu/install-board.sh    # .deb をシステムに、PyCoral を ~/.litert にインストール
 edgetpu/install-board.sh --variant max --accept-max-warning   # max 版に切り替え（std に戻すときは引数なし）
 ```
 
 ソースは設定時に `versions.env` のコミットで `edgetpu/src/` に取得し、`patches/` を当てます。
-コンパイラや flatc、パッケージ作成はビルド用のコンテナで実行します（`cmake/docker/`）。
+CMake、コンパイラ、flatc、パッケージ作成は、すべて `coral` コマンドのコンテナ（`rootfs/Dockerfile`）の中で実行します。
 成果物は `build/edgetpu/dist/` に出力されます。`benchmark_model` の使い方は
 `docs/ja/development/litert_benchmark.md` を参照してください。
 

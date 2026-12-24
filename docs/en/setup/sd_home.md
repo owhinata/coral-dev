@@ -272,8 +272,8 @@ Verify the mdt connection, and that an app can be deployed and run.
 ```bash
 # Run from the host PC
 mdt devices
-cmake --build build/<app> --target deploy
-cmake --build build/<app> --target run
+coral cmake --build build/<app> --target deploy
+coral cmake --build build/<app> --target run
 ```
 
 !!! note "Hostname Change"

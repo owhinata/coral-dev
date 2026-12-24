@@ -19,10 +19,9 @@ Google Coral Dev Board 向けの組み込み AI 開発環境です。
 
 ### 前提条件
 
-- CMake 3.16 以上（モデルを変換するアプリは 3.19 以上、`edgetpu/` のビルドは 3.25 以上）
-- Ninja（下のコマンド例の `-G Ninja` と、`edgetpu/` のビルドで使用）
-- Python 3（venv 用）
-- Docker（クロスコンパイラーは Docker イメージの中で実行されます。イメージは、初回の `cmake` の実行時に自動で作成されます）
+- Docker（`sudo` なしで `docker` を実行できること）。アプリは、クロスコンパイラー、CMake、Ninja を含むコンテナの中でビルドします。イメージは、初回の `coral` コマンドの実行時に自動で作成されます
+- Python 3（mdt と mkdocs の venv 用）
+- モデルを変換するアプリ（`mobilenetv4`、`yolo26`）では、PC に CMake 3.19 以上と Python 3.12。この 2 つは、`coral` を付けずに、PC の `cmake` で設定します
 
 ### セットアップ
 
@@ -35,17 +34,19 @@ python3 -m venv .venv
 ### ビルドとデプロイ
 
 ```bash
-# ビルド
-cmake -G Ninja -B build/<app> -S apps/<app> \
-    -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
-cmake --build build/<app>
+# ビルド（コンテナの中で実行する。source は、シェルごとに 1 回）
+source apps/coral.sh
+coral cmake -G Ninja -S apps/<app> -B build/<app>
+coral cmake --build build/<app>
 
 # デプロイ（ボードに転送）
-cmake --build build/<app> --target deploy
+coral cmake --build build/<app> --target deploy
 
 # リモート実行
-cmake --build build/<app> --target run
+coral cmake --build build/<app> --target run
 ```
+
+ボードの Debian 13 のルートファイルシステムも、同じイメージを使って PC で作成します（[rootfs/README.md](rootfs/README.md)）。
 
 ### ドキュメントのローカルビルド
 

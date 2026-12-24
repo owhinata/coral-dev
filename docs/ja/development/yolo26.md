@@ -11,7 +11,7 @@ YOLO26n には注意機構（attention）が 2 か所あります。Edge TPU コ
 
 | ファイル | 内容 |
 |---|---|
-| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/CMakeLists.txt) | 環境の作成、データの取得、変換、コンパイル、デプロイ、ctest |
+| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/yolo26/CMakeLists.txt) | 環境の作成、データの取得、変換、コンパイル、デプロイ、ctest |
 | [requirements.txt](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/requirements.txt) | PC 側の変換環境（PyTorch、Ultralytics、TensorFlow） |
 | [src/model.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/model.py) | モデルの再構成（畳み込みだけの区間 + 注意機構）と、擬似量子化 |
 | [src/onnx_tf.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/onnx_tf.py) | ONNX → TensorFlow の変換（畳み込みだけのグラフ用） |
@@ -36,6 +36,8 @@ YOLO26n には注意機構（attention）が 2 か所あります。Edge TPU コ
 - CMake 3.19 以上、Python 3.12、git、curl、unzip
 - インターネット接続。初回のビルドで、PyTorch / TensorFlow（数 GB）、COCO 2017 の一部（1.5 GB）、アノテーション（250 MB）、YOLO26n の重みをダウンロードします
 - ボードに `~/.litert`（`ai-edge-litert` + PyCoral）がインストールされていること（[LiteRT + PyCoral](../technical/litert_pycoral.md) 参照）
+
+このアプリは、モデルの変換を PC の Python で行います。そのため、`coral` コマンド（[アプリのビルド環境](../setup/getting_started.md#cross-compiler)）を使わずに、PC の `cmake` で設定してビルドします。`deploy`、`run`、ctest は、PC から mdt の SSH 鍵でボードに接続します。このページのコマンドのうち、`coral` で始まるもの（[edgetpuvision](edgetpuvision.md) のデプロイ）は、コンテナの中で実行します（シェルごとに 1 回、`source apps/coral.sh` を実行しておきます）。
 
 変換に GPU は不要で、PC の CPU で数分かかります（GPU が必要なのは、任意の [QAT](#qat) だけです）。
 
@@ -63,6 +65,8 @@ cmake --build build/yolo26 --target deploy    # モデルとスクリプトを�
 cmake --build build/yolo26 --target run       # サンプル画像に対して Edge TPU で検出を実行
 cd build/yolo26 && ctest -V                   # Edge TPU と CPU で検出を実行
 ```
+
+ctest は、最初にテスト `deploy`（`deploy` ターゲットの実行）でファイルを転送してから、各テストを実行します。各テストは、出力のほかに、コマンドの終了ステータスが 0 であることも確認します。
 
 `run` の出力例です。1 回目は、重みを Edge TPU に書き込む時間が加わるため、遅くなります。各行の先頭の値は検出処理時間（推論 + 後処理）で、括弧内はその内訳です（`inference` が推論、`decode` が後処理）。
 
@@ -280,7 +284,7 @@ cmake --build build/yolo26-320 --target deploy      # ボードの ~/work/yolo26
 [edgetpuvision](edgetpuvision.md) を使い、カメラの映像に対して YOLO26n で物体検出を実行し、結果を HDMI またはブラウザーに表示します。edgetpuvision の SSD MobileNet V2 の代わりに、このアプリのモデルを使います。
 
 ```bash
-cmake --build build/edgetpuvision --target deploy                # 先に edgetpuvision をボードへデプロイ
+coral cmake --build build/edgetpuvision --target deploy          # 先に edgetpuvision をボードへデプロイ
 cmake --build build/yolo26 --target run-edgetpuvision            # HDMI に全画面表示（Ctrl-C で停止）
 cmake --build build/yolo26 --target run-edgetpuvision-server     # ブラウザーに配信: http://<ボードの IP>:4664/（Ctrl-C で停止）
 cd build/yolo26 && ctest -R edgetpuvision                        # 表示なしで 10 秒間実行し、推論が行われたことを確認
@@ -288,7 +292,7 @@ cd build/yolo26 && ctest -R edgetpuvision                        # 表示なし�
 
 - edgetpuvision の起動スクリプトが、[src/edgetpuvision_detect.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_detect.py) を実行します（[edgetpuvision の外のアプリを実行する](edgetpuvision.md#external-app)）。edgetpuvision は、フレームごとに、モデルの入力サイズに縮小した画像を [`render_gen`](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_detect.py#L26) に渡します。`render_gen` は、`yolo26.py` で検出を実行し、SSD と同じオーバーレイで結果を描画します。edgetpuvision 本体は変更していません。
 - `run-edgetpuvision` で始まるターゲットは、先にこのアプリの `deploy` を実行します。edgetpuvision は別のプロジェクトなので、自動ではデプロイされません。
-- 使うモデルは、QAT 版をビルドした場合（`-DQAT_WEIGHTS=...`）は `yolo26n_480_qat`、それ以外は `yolo26n_480` です（[CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/CMakeLists.txt#L174-L191)）。
+- 使うモデルは、QAT 版をビルドした場合（`-DQAT_WEIGHTS=...`）は `yolo26n_480_qat`、それ以外は `yolo26n_480` です（[CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/yolo26/CMakeLists.txt#L201-L208)）。
 - `--threshold`（スコアのしきい値）の既定は 0.25 です。ラベルはモデルに合わせてスクリプトに組み込んであるので、`--labels` は不要です。ほかの引数を指定するときは、起動スクリプトを直接呼び出します（[例](edgetpuvision.md#external-app)）。
 
 | 実行方法 | 測定値（1280 × 960） |
@@ -303,7 +307,7 @@ cd build/yolo26 && ctest -R edgetpuvision                        # 表示なし�
 [Ultralytics の ObjectCounter](https://docs.ultralytics.com/guides/object-counting/) と同じように、カメラの映像の中で線を横切った物体を数えます。検出した物体をトラッキングし、同じ物体には同じトラック ID を割り当て続けます。
 
 ```bash
-cmake --build build/edgetpuvision --target deploy             # 先に edgetpuvision をボードへデプロイ
+coral cmake --build build/edgetpuvision --target deploy       # 先に edgetpuvision をボードへデプロイ
 cmake --build build/yolo26 --target run-counter               # HDMI に全画面表示（Ctrl-C で停止）
 cmake --build build/yolo26 --target run-counter-server        # ブラウザーに配信: http://<ボードの IP>:4664/（Ctrl-C で停止）
 cd build/yolo26 && ctest -R counter                           # テスト用の動画で、物体を数えられることを確認
@@ -325,7 +329,7 @@ scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/edgetpu
 
 - **トラッキング**（[tracker.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py#L88)）: ByteTrack と同じ方式のトラッキングを、NumPy だけで実装したものです。物体ごとに、カルマンフィルター（等速度モデル）で次の位置を予測し、検出枠の重なり（IoU）で検出と対応付けます。最初にスコア 0.25 以上の検出を、次に 0.1〜0.25 のスコアの低い検出を対応付けます。そのため、一部が隠れてスコアが下がった物体でも、トラッキングが途切れにくくなります。新しいトラックには、次のフレームでも検出と対応付けられたときに、トラック ID を割り当てます。30 フレームを超えて検出と対応付けられなかったトラックは、削除します。
 - **数え方**（[counter.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py#L21)）: 前のフレームから現在のフレームへの物体の中心の移動が線と交差したとき、その物体を 1 回だけ数えます。横長の線を下向きに、または縦長の線を右向きに横切ったときは IN、逆向きのときは OUT です。Ultralytics の ObjectCounter（線の場合）と同じ規則です。
-- **テスト**: Ultralytics が Solutions のテストに使っている 2 秒の動画（人が歩く様子、640 × 360）を、CMake の設定時にダウンロードし、ボードへ転送します（[CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/CMakeLists.txt#L47-L54)）。この動画では人が画面の上下方向に歩くので、テストでは線を中央の横線（`--line 0,0.5,1,0.5`）にします。動画を `--source` に指定して表示なしで実行し、人を数えたことを確認します。実行結果は、IN 2、OUT 2 でした。
+- **テスト**: Ultralytics が Solutions のテストに使っている 2 秒の動画（人が歩く様子、640 × 360）を、CMake の設定時にダウンロードし、ボードへ転送します（[CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/yolo26/CMakeLists.txt#L50-L57)）。この動画では人が画面の上下方向に歩くので、テストでは線を中央の横線（`--line 0,0.5,1,0.5`）にします。動画を `--source` に指定して表示なしで実行し、人を数えたことを確認します。実行結果は、IN 2、OUT 2 でした。
 
 | 実行方法 | 測定値（1280 × 960、カメラ） |
 |---|---|
@@ -338,7 +342,7 @@ scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/edgetpu
 [Ultralytics の ObjectBlurrer](https://docs.ultralytics.com/guides/object-blurring/) のように、カメラ映像に映った人をモザイクで隠して配信します。
 
 ```bash
-cmake --build build/edgetpuvision --target deploy             # 先に edgetpuvision 本体をデプロイ
+coral cmake --build build/edgetpuvision --target deploy       # 先に edgetpuvision 本体をデプロイ
 cmake --build build/yolo26 --target run-blur-server           # ブラウザーへ配信: http://<ボードの IP>:4664/（Ctrl-C で終了）
 cd build/yolo26 && ctest -R blur                              # テスト用の動画の人を隠せることを確認
 ```
@@ -374,7 +378,7 @@ scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/object_
     --model ~/work/yolo26/yolo26n_480 --source ~/work/yolo26/counter_demo.mp4 --output ~/work/yolo26/blur_result.mp4 --print'
 ```
 
-- **テスト**（[CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/CMakeLists.txt#L266)）: 物体を数えるテストと同じ動画の人を隠し、結果をボードの `~/work/yolo26/blur_result.mp4` に書き込みます。全 62 フレームが処理されたことと、人を隠したフレームが 1 フレーム以上あることを確認します。
+- **テスト**（[CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/yolo26/CMakeLists.txt#L284)）: 物体を数えるテストと同じ動画の人を隠し、結果をボードの `~/work/yolo26/blur_result.mp4` に書き込みます。全 62 フレームが処理されたことと、人を隠したフレームが 1 フレーム以上あることを確認します。
 
 | 実行方法（1280 × 960、カメラ） | 測定値 |
 |---|---|
@@ -390,7 +394,7 @@ scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/object_
 
 ```bash
 cmake -B build/yolo26 -S apps/yolo26                          # build/yolo26/head/ のモデルを認識する
-cmake --build build/edgetpuvision --target deploy             # 先に edgetpuvision 本体をデプロイ
+coral cmake --build build/edgetpuvision --target deploy       # 先に edgetpuvision 本体をデプロイ
 cmake --build build/yolo26 --target run-faces-server          # ブラウザーへ配信: http://<ボードの IP>:4664/（Ctrl-C で終了）
 cd build/yolo26 && ctest -R faces                             # テスト用の動画の頭に顔を重ねられることを確認
 ```
@@ -420,7 +424,7 @@ scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/head_fa
 [Ultralytics の AIGym](https://docs.ultralytics.com/guides/workouts-monitoring/) のように、姿勢推定で人の関節の位置を求め、腕立て伏せなどの回数を数えます。
 
 ```bash
-cmake --build build/edgetpuvision --target deploy             # 先に edgetpuvision 本体をデプロイ
+coral cmake --build build/edgetpuvision --target deploy       # 先に edgetpuvision 本体をデプロイ
 cmake --build build/yolo26 --target run-gym                   # HDMI に全画面で表示（Ctrl-C で終了）
 cmake --build build/yolo26 --target run-gym-server            # ブラウザーへ配信: http://<ボードの IP>:4664/（Ctrl-C で終了）
 cd build/yolo26 && ctest -R 'gym|pose'                        # テスト用の動画で回数を数え、サンプル画像で関節を求める
@@ -463,7 +467,7 @@ cd build/yolo26 && ctest -R 'gym|pose'                        # テスト用の�
 | `--up_angle` / `--down_angle` | 「up」の判定と、1 回の判定に使う角度（既定 145 / 90） |
 | `--print` | 1 回数えるごとに 1 行出力する |
 
-- **テスト**（[CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/CMakeLists.txt#L310)）: Ultralytics が AIGym のテストに使っている 2 秒の動画（腕立て伏せ 1 回、横から撮影、640 × 360）を、CMake の設定時にダウンロードし、デプロイします。テストは、この動画で 1 回と数えることを確認します。Ultralytics の AIGym（PC、PyTorch）でも、結果は 1 回でした。
+- **テスト**（[CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/yolo26/CMakeLists.txt#L278)）: Ultralytics が AIGym のテストに使っている 2 秒の動画（腕立て伏せ 1 回、横から撮影、640 × 360）を、CMake の設定時にダウンロードし、デプロイします。テストは、この動画で 1 回と数えることを確認します。Ultralytics の AIGym（PC、PyTorch）でも、結果は 1 回でした。
 - 関節の番号には、カメラに近い側の腕を選びます。この動画で奥側の左腕（`5,7,9`）を使うと、Ultralytics の AIGym でも角度が安定せず、回数を数えられませんでした。
 
 | 実行方法（1280 × 960、カメラ） | 測定値 |

@@ -21,7 +21,7 @@ The inference benchmark script imports `pycoral` only in Edge TPU mode (`--devic
 
 ### Benchmark management with ctest
 
-The app registers the benchmarks as ctest tests with `enable_testing()` and `add_test()`, and classifies them with labels. With the `ctest` filters, you can run only the Edge TPU benchmarks or only the CPU benchmarks. To add a benchmark, add `add_test()` and `set_tests_properties()` calls.
+The app registers the benchmarks as ctest tests and classifies them with labels. Benchmarks that run on the board are registered with `coral_add_board_test()` (`cmake/coral-board.cmake`), and benchmarks that run on the development PC with `add_test()`. With the `ctest` filters, you can run only the Edge TPU benchmarks or only the CPU benchmarks. A test that runs on the board passes when the exit status of its command is 0. Before it, the test `deploy` transfers the files.
 
 ## CMakeLists.txt
 
@@ -68,55 +68,35 @@ foreach(model ${MODELS})
     endif()
 endforeach()
 
-# --- Deploy ---
-include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/coral-deploy.cmake)
-
-set(DEPLOY_DIR /home/mendel/work/pycoral-benchmark)
-
-# Collect deploy file mappings (flat: all files go to DEPLOY_DIR root)
-set(DEPLOY_FILES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/inference_benchmark.py:inference_benchmark.py"
-)
+# What the target deploy copies to the board
+install(FILES src/inference_benchmark.py DESTINATION .)
 foreach(model ${MODELS})
-    list(APPEND DEPLOY_FILES
-        "${MODEL_DIR}/${model}.tflite:${model}.tflite"
-        "${MODEL_DIR}/${model}_edgetpu.tflite:${model}_edgetpu.tflite"
-    )
+    install(FILES "${MODEL_DIR}/${model}.tflite" "${MODEL_DIR}/${model}_edgetpu.tflite"
+            DESTINATION .)
 endforeach()
 
-coral_add_deploy_target(
-    DEPLOY_DIR ${DEPLOY_DIR}
-    FILES ${DEPLOY_FILES}
-)
+# --- Deploy ---
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/coral-board.cmake)
+coral_add_board_targets()
 
 # --- Tests (ctest) ---
-enable_testing()
-
-# PyCoral lives in the venv, not in the system python3.
-set(BOARD_PYTHON /home/mendel/.litert/bin/python CACHE STRING
-    "Python interpreter on the board (venv with PyCoral)")
-
-add_test(NAME inference-edgetpu
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} inference_benchmark.py --device edgetpu"
-)
-set_tests_properties(inference-edgetpu PROPERTIES LABELS "edgetpu;inference")
-
-add_test(NAME inference-cpu
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} inference_benchmark.py --device cpu"
-)
-set_tests_properties(inference-cpu PROPERTIES LABELS "cpu;inference")
+coral_add_board_test(inference-edgetpu
+    "${BOARD_PYTHON} inference_benchmark.py --device edgetpu" ""
+    LABELS edgetpu inference)
+coral_add_board_test(inference-cpu
+    "${BOARD_PYTHON} inference_benchmark.py --device cpu" ""
+    LABELS cpu inference)
 ```
 
-`project(pycoral-benchmark NONE)` skips compiler detection, so CMake can configure the project without a toolchain file. `file(DOWNLOAD ...)` automatically downloads 12 model files (the CPU and Edge TPU versions of 6 models) from google-coral/test_data. The actual `CMakeLists.txt` also downloads the model for imprinting (Edge TPU version only) and defines the other tests in the [ctest list](#ctest-list).
+`project(pycoral-benchmark NONE)` skips compiler detection (this app consists of Python scripts only). The third argument of `coral_add_board_test()` is the pattern to match against the output. With an empty string, only the exit status is checked. `BOARD_PYTHON` is the Python of the venv on the board (`/home/mendel/.litert/bin/python`); `coral-board.cmake` defines it as a cache variable. `file(DOWNLOAD ...)` automatically downloads 12 model files (the CPU and Edge TPU versions of 6 models) from google-coral/test_data. The actual `CMakeLists.txt` also downloads the model for imprinting (Edge TPU version only) and defines the other tests in the [ctest list](#ctest-list).
 
 ## Model Download
 
-Run the following command from the repository root directory. It does not need a toolchain file.
+Run the following commands from the repository root directory (for the `coral` command, see [App Build Environment](../setup/getting_started.md#cross-compiler)).
 
 ```bash
-cmake -B build/pycoral-benchmark -S apps/pycoral-benchmark
+source apps/coral.sh    # once per shell
+coral cmake -G Ninja -S apps/pycoral-benchmark -B build/pycoral-benchmark
 ```
 
 CMake saves the downloaded models to `build/pycoral-benchmark/models/`.
@@ -137,7 +117,7 @@ CMake saves the downloaded models to `build/pycoral-benchmark/models/`.
 ### Deploy to Board
 
 ```bash
-cmake --build build/pycoral-benchmark --target deploy
+coral cmake --build build/pycoral-benchmark --target deploy
 ```
 
 The `deploy` target transfers the scripts and the model files to `/home/mendel/work/pycoral-benchmark/` on the board.
@@ -146,31 +126,31 @@ The `deploy` target transfers the scripts and the model files to `/home/mendel/w
 
 ```bash
 # Run all benchmarks
-ctest --test-dir build/pycoral-benchmark -V
+coral ctest --test-dir build/pycoral-benchmark -V
 
 # Edge TPU only
-ctest --test-dir build/pycoral-benchmark -V -L edgetpu
+coral ctest --test-dir build/pycoral-benchmark -V -L edgetpu
 
 # CPU only
-ctest --test-dir build/pycoral-benchmark -V -L cpu
+coral ctest --test-dir build/pycoral-benchmark -V -L cpu
 
 # inference only (filter by name)
-ctest --test-dir build/pycoral-benchmark -V -R inference
+coral ctest --test-dir build/pycoral-benchmark -V -R inference
 ```
 
 ## Running on Development PC
 
-On the development PC, activate the venv and run the CPU inference benchmark with ctest.
+The test `inference-cpu-local` runs the inference benchmark on the CPU of the development PC. It uses the Python of the venv in the container (`/opt/litert`). This venv has the same version of `ai-edge-litert` (2.4.1) as the venv on the board. This test does not use the board.
+
+```bash
+coral ctest --test-dir build/pycoral-benchmark -V -L local
+```
+
+You can also run the script directly. The following example uses the venv of the repository (`.venv`).
 
 ```bash
 source .venv/bin/activate
 pip install -r requirements.txt
-ctest --test-dir build/pycoral-benchmark -V -L local
-```
-
-You can also run the script directly:
-
-```bash
 python3 apps/pycoral-benchmark/src/inference_benchmark.py \
     --device cpu --model-dir build/pycoral-benchmark/models
 ```
@@ -182,19 +162,20 @@ python3 apps/pycoral-benchmark/src/inference_benchmark.py \
 ### Configuration
 
 ```bash
-cmake -B build/pycoral-benchmark -S apps/pycoral-benchmark
+coral cmake -G Ninja -S apps/pycoral-benchmark -B build/pycoral-benchmark
 ```
 
 ### Target List
 
 | Target | Command | Description |
 |--------|---------|-------------|
-| `deploy` | `cmake --build build/pycoral-benchmark --target deploy` | Transfer the scripts and models to the board |
+| `deploy` | `coral cmake --build build/pycoral-benchmark --target deploy` | Transfer the scripts and models to the board |
 
 ### ctest List { #ctest-list }
 
 | Test Name | Labels | Description |
 |-----------|--------|-------------|
+| `deploy` | `board` | Transfers the scripts and models to the board (runs automatically before the tests that use the board) |
 | `inference-edgetpu` | `edgetpu`, `inference` | Inference benchmark on the Edge TPU |
 | `inference-cpu` | `cpu`, `inference` | Inference benchmark on the board CPU |
 | `inference-cpu-local` | `cpu`, `inference`, `local` | Inference benchmark on the development PC CPU |
@@ -202,13 +183,15 @@ cmake -B build/pycoral-benchmark -S apps/pycoral-benchmark
 | `imprinting` | `edgetpu`, `imprinting` | Weight imprinting training benchmark |
 | `online-imprinting` | `edgetpu`, `imprinting` | Online imprinting inference benchmark |
 
+All tests except `inference-cpu-local` also have the label `board`. With `-LE board`, only the tests that do not use the board run.
+
 ### Connection Settings
 
 Change the connection target with CMake cache variables.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `CORAL_IP` | empty (auto-detected with mdt) | IP address of the Coral Dev Board |
+| `CORAL_IP` | empty (the environment variable, or auto-detected with mdt) | IP address of the Coral Dev Board |
 
 ## Benchmark Results
 

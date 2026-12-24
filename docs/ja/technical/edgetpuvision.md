@@ -65,7 +65,7 @@ v4l2src → videoconvert → x264enc (ultrafast, zerolatency, key-int-max=5) →
 
 - **OpenGL ES 3 が必要**: `glsvgoverlaysink` は、頂点配列オブジェクトなど、ES 3 の機能を使います。etnaviv（GC7000）が対応しているのは ES 2.0 までです。また、`glsvgoverlaysink` は、クエリの参照カウントを直接書き換えるなど、PyGObject の内部動作に依存しています。そのため、現在の PyGObject では動作しません。表示は、GStreamer 標準の `overlaycomposition` と `glimagesink` に置き換えました。
 - **RGB での読み出しができない**: 推論側は、GPU のテクスチャを RGB で読み出します。etnaviv で読み出せる形式は RGBA だけです。そのため、RGBA で読み出し、`videoconvert` でアルファチャネルを削除します。
-- **依存パッケージがインストールされていない**: GStreamer 一式（`gstreamer1.0-gl`、`-plugins-good` / `-bad` / `-ugly`、`python3-gst-1.0`、Python プラグインローダー）、`python3-gi`、`python3-opengl`、`python3-cairo`、`gir1.2-gtk-3.0`、`gir1.2-rsvg-2.0` が必要です。これらのパッケージを `prepare-rootfs.sh` に追加しました。これらは、システムの `python3` 用のパッケージです。PyCoral の venv からは、システムのパッケージのパスをモジュールの検索パスの末尾に追加して使います。
+- **依存パッケージがインストールされていない**: GStreamer 一式（`gstreamer1.0-gl`、`-plugins-good` / `-bad` / `-ugly`、`python3-gst-1.0`、Python プラグインローダー）、`python3-gi`、`python3-opengl`、`python3-cairo`、`gir1.2-gtk-3.0`、`gir1.2-rsvg-2.0` が必要です。これらのパッケージは、rootfs のパッケージの一覧（`rootfs/packages`）に含まれています。これらは、システムの `python3` 用のパッケージです。PyCoral の venv からは、システムのパッケージのパスをモジュールの検索パスの末尾に追加して使います。
 - **カメラの形式が違う**: 既定の `--source` は、YUY2 の 640 × 480 または 1280 × 720 です。Mainline の ov5645 ドライバーが出力する形式は UYVY で、解像度は 1280 × 960、1920 × 1080、2592 × 1944 の 3 つだけです。また、キャプチャの前に、`media-ctl` で各エンティティに形式を設定する必要があります。
 - **API の変更**: `GstVideo.VideoInfo.from_caps()`、`collections.Sequence` など、GStreamer 1.26 と Python 3.13 では使えなくなった API を使っています。Protocol Buffers の生成済みファイルも、現在の protobuf では読み込めません。
 

@@ -14,7 +14,7 @@ This application is a self-contained port of the [examples](https://github.com/g
 
 ## Prerequisites { #prerequisites }
 
-- CMake 3.16 or later
+- Docker usable on the PC. CMake and Ninja are in the container (see [App Build Environment](../setup/getting_started.md#cross-compiler))
 - Internet access. The PC uses it for the first download of the models and test data. For the transfer learning examples, the board downloads the training data, so the board must also be able to reach the internet
 - A PyCoral runtime environment on the board. When this page was written, the examples ran with the pycoral and tflite-runtime packages preinstalled on Mendel Linux. The current setup (Debian 13) uses the venv `~/.litert` (`ai-edge-litert`, PyCoral, OpenCV) ([PyCoral on LiteRT and Python 3.13](../technical/litert_pycoral.md)). ctest runs the examples with `BOARD_PYTHON` (default: `/home/mendel/.litert/bin/python`).
 - With the setup at the time this page was written, using `--display` with the examples that output an image required `python3-opencv` to be installed on the board. The OpenCV in the current venv `~/.litert` is `opencv-python-headless`. `--display` has not been tested on this setup.
@@ -24,7 +24,8 @@ This application is a self-contained port of the [examples](https://github.com/g
 ### Download Models and Test Data
 
 ```bash
-cmake -B build/pycoral-examples -S apps/pycoral-examples
+source apps/coral.sh    # once per shell
+coral cmake -G Ninja -S apps/pycoral-examples -B build/pycoral-examples
 ```
 
 This command (the CMake configure step) downloads the models and test data to `build/pycoral-examples/data/`.
@@ -32,7 +33,7 @@ This command (the CMake configure step) downloads the models and test data to `b
 ### Deploy to Board
 
 ```bash
-cmake --build build/pycoral-examples --target deploy
+coral cmake --build build/pycoral-examples --target deploy
 ```
 
 This target transfers the scripts and data to `/home/mendel/work/pycoral-examples/` on the board.
@@ -41,13 +42,13 @@ This target transfers the scripts and data to `/home/mendel/work/pycoral-example
 
 ```bash
 # Run all examples (except transfer learning)
-ctest --test-dir build/pycoral-examples -V -E "(backprop|imprinting)"
+coral ctest --test-dir build/pycoral-examples -V -E "(backprop|imprinting)"
 
 # Classification only
-ctest --test-dir build/pycoral-examples -V -R classify
+coral ctest --test-dir build/pycoral-examples -V -R classify
 
 # Detection examples only
-ctest --test-dir build/pycoral-examples -V -L detect
+coral ctest --test-dir build/pycoral-examples -V -L detect
 ```
 
 ### Running Transfer Learning
@@ -56,12 +57,12 @@ Before running a transfer learning example, download its training data on the bo
 
 ```bash
 # For backprop_last_layer
-cmake --build build/pycoral-examples --target download-flower-photos
-ctest --test-dir build/pycoral-examples -V -R backprop
+coral cmake --build build/pycoral-examples --target download-flower-photos
+coral ctest --test-dir build/pycoral-examples -V -R backprop
 
 # For imprinting_learning
-cmake --build build/pycoral-examples --target download-imprinting-data
-ctest --test-dir build/pycoral-examples -V -R imprinting
+coral cmake --build build/pycoral-examples --target download-imprinting-data
+coral ctest --test-dir build/pycoral-examples -V -R imprinting
 ```
 
 ---
@@ -506,16 +507,16 @@ ctest --test-dir build/pycoral-examples -V -R imprinting
 ### Configuration
 
 ```bash
-cmake -B build/pycoral-examples -S apps/pycoral-examples
+coral cmake -G Ninja -S apps/pycoral-examples -B build/pycoral-examples
 ```
 
 ### Target List
 
 | Target | Command | Description |
 |--------|---------|-------------|
-| `deploy` | `cmake --build build/pycoral-examples --target deploy` | Transfer the scripts and data to the board |
-| `download-flower-photos` | `cmake --build build/pycoral-examples --target download-flower-photos` | Download the flower_photos dataset on the board |
-| `download-imprinting-data` | `cmake --build build/pycoral-examples --target download-imprinting-data` | Download the imprinting dataset on the board |
+| `deploy` | `coral cmake --build build/pycoral-examples --target deploy` | Transfer the scripts and data to the board |
+| `download-flower-photos` | `coral cmake --build build/pycoral-examples --target download-flower-photos` | Download the flower_photos dataset on the board |
+| `download-imprinting-data` | `coral cmake --build build/pycoral-examples --target download-imprinting-data` | Download the imprinting dataset on the board |
 
 ### ctest List
 
@@ -528,12 +529,15 @@ cmake -B build/pycoral-examples -S apps/pycoral-examples
 | `small-object-detection` | `edgetpu`, `detect` | Tile-based small object detection |
 | `backprop-last-layer` | `edgetpu`, `transfer-learning` | Transfer learning (backpropagation) |
 | `imprinting-learning` | `edgetpu`, `transfer-learning` | Transfer learning (imprinting) |
+| `deploy` | `board` | Transfers the scripts and data to the board (runs automatically before the other tests) |
+
+All tests also have the label `board`. Each test passes when the exit status of the example is 0.
 
 ### Connection Settings
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `CORAL_IP` | empty (auto-detected with mdt) | IP address of the Coral Dev Board |
+| `CORAL_IP` | empty (the environment variable, or auto-detected with mdt) | IP address of the Coral Dev Board |
 
 ## Results
 

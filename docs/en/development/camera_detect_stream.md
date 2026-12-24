@@ -33,17 +33,18 @@ As described in [Porting to mainline Linux 7.3](../technical/linux_mainline_port
 
 ## Prerequisites
 
-- CMake 3.16 or later
+- Docker usable on the PC. CMake and Ninja are in the container (see [App Build Environment](../setup/getting_started.md#cross-compiler))
 - Internet access (only for the first download of the model and the label file)
 - The board booted with a kernel and device tree that support the camera (`/dev/video0` is `csi capture`)
-- `~/.litert` (PyCoral, OpenCV) and `v4l-utils` on the board, and the user in the `video` group (already set up in a rootfs created by `prepare-rootfs.sh`)
+- `~/.litert` (PyCoral, OpenCV) and `v4l-utils` on the board, and the user in the `video` group (already set up in a rootfs created by `rootfs/build.sh` or by the earlier `prepare-rootfs.sh`)
 
 ## Build, deploy, run
 
 ```bash
-cmake -B build/camera-detect-stream -S apps/camera-detect-stream   # download the model and labels
-cmake --build build/camera-detect-stream --target deploy           # transfer to the board
-cmake --build build/camera-detect-stream --target run              # run (Ctrl-C to stop)
+source apps/coral.sh                                                              # once per shell
+coral cmake -G Ninja -S apps/camera-detect-stream -B build/camera-detect-stream   # download the model and labels
+coral cmake --build build/camera-detect-stream --target deploy                    # transfer to the board
+coral cmake --build build/camera-detect-stream --target run                       # run (Ctrl-C to stop)
 ```
 
 On start, it prints the following. Open `http://<board IP>:8080/` in a browser on the PC.
@@ -75,10 +76,10 @@ Main options:
 | `--port` | `8080` | listening port |
 | `--duration` | `0` | exit after this many seconds (0: no limit) |
 
-ctest runs the application for 10 seconds and checks that frames were processed.
+ctest transfers the files to the board, runs the application for 10 seconds, and checks that frames were processed and that the exit status of the application is 0.
 
 ```bash
-cd build/camera-detect-stream && ctest
+coral ctest --test-dir build/camera-detect-stream
 ```
 
 ## Measurements { #results }

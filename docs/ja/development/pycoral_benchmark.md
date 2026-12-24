@@ -21,7 +21,7 @@ pycoral リポジトリのベンチマークを実行するには、リポジト
 
 ### ctest によるベンチマークの管理
 
-ベンチマークは、`enable_testing()` と `add_test()` で ctest のテストとして登録し、ラベルで分類しています。`ctest` のフィルター機能を使うと、Edge TPU のベンチマークと CPU のベンチマークを選択して実行できます。ベンチマークを追加するときは、`add_test()` と `set_tests_properties()` を追加します。
+ベンチマークは、ctest のテストとして登録し、ラベルで分類しています。ボードで実行するベンチマークは `coral_add_board_test()`（`cmake/coral-board.cmake`）で、開発 PC で実行するベンチマークは `add_test()` で登録します。`ctest` のフィルター機能を使うと、Edge TPU のベンチマークと CPU のベンチマークを選択して実行できます。ボードで実行するテストは、コマンドの終了ステータスが 0 のときに成功です。その前に、テスト `deploy` がファイルを転送します。
 
 ## CMakeLists.txt
 
@@ -68,55 +68,35 @@ foreach(model ${MODELS})
     endif()
 endforeach()
 
-# --- Deploy ---
-include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/coral-deploy.cmake)
-
-set(DEPLOY_DIR /home/mendel/work/pycoral-benchmark)
-
-# Collect deploy file mappings (flat: all files go to DEPLOY_DIR root)
-set(DEPLOY_FILES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/inference_benchmark.py:inference_benchmark.py"
-)
+# What the target deploy copies to the board
+install(FILES src/inference_benchmark.py DESTINATION .)
 foreach(model ${MODELS})
-    list(APPEND DEPLOY_FILES
-        "${MODEL_DIR}/${model}.tflite:${model}.tflite"
-        "${MODEL_DIR}/${model}_edgetpu.tflite:${model}_edgetpu.tflite"
-    )
+    install(FILES "${MODEL_DIR}/${model}.tflite" "${MODEL_DIR}/${model}_edgetpu.tflite"
+            DESTINATION .)
 endforeach()
 
-coral_add_deploy_target(
-    DEPLOY_DIR ${DEPLOY_DIR}
-    FILES ${DEPLOY_FILES}
-)
+# --- Deploy ---
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/coral-board.cmake)
+coral_add_board_targets()
 
 # --- Tests (ctest) ---
-enable_testing()
-
-# PyCoral lives in the venv, not in the system python3.
-set(BOARD_PYTHON /home/mendel/.litert/bin/python CACHE STRING
-    "Python interpreter on the board (venv with PyCoral)")
-
-add_test(NAME inference-edgetpu
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} inference_benchmark.py --device edgetpu"
-)
-set_tests_properties(inference-edgetpu PROPERTIES LABELS "edgetpu;inference")
-
-add_test(NAME inference-cpu
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} inference_benchmark.py --device cpu"
-)
-set_tests_properties(inference-cpu PROPERTIES LABELS "cpu;inference")
+coral_add_board_test(inference-edgetpu
+    "${BOARD_PYTHON} inference_benchmark.py --device edgetpu" ""
+    LABELS edgetpu inference)
+coral_add_board_test(inference-cpu
+    "${BOARD_PYTHON} inference_benchmark.py --device cpu" ""
+    LABELS cpu inference)
 ```
 
-`project(pycoral-benchmark NONE)` は、コンパイラーの検出をスキップします。そのため、ツールチェーンファイルを指定せずに、CMake の設定（configure）を実行できます。`file(DOWNLOAD ...)` は、google-coral/test_data から 12 個のモデルファイル（6 モデルの CPU 版と Edge TPU 版）を自動でダウンロードします。実際の `CMakeLists.txt` は、このほかに、imprinting 用のモデル（Edge TPU 版のみ）のダウンロードと、[ctest 一覧](#ctest-list) にあるほかのテストも定義しています。
+`project(pycoral-benchmark NONE)` は、コンパイラーの検出をスキップします（このアプリは、Python のスクリプトだけで構成されています）。`coral_add_board_test()` の 3 番目の引数は、出力と照合するパターンです。空の文字列を指定すると、終了ステータスだけを確認します。`BOARD_PYTHON` は、ボードの venv の Python（`/home/mendel/.litert/bin/python`）で、`coral-board.cmake` がキャッシュ変数として定義します。`file(DOWNLOAD ...)` は、google-coral/test_data から 12 個のモデルファイル（6 モデルの CPU 版と Edge TPU 版）を自動でダウンロードします。実際の `CMakeLists.txt` は、このほかに、imprinting 用のモデル（Edge TPU 版のみ）のダウンロードと、[ctest 一覧](#ctest-list) にあるほかのテストも定義しています。
 
 ## モデルのダウンロード
 
-次のコマンドを、リポジトリのルートディレクトリで実行します。ツールチェーンファイルの指定は不要です。
+次のコマンドを、リポジトリのルートディレクトリで実行します（`coral` コマンドは、[アプリのビルド環境](../setup/getting_started.md#cross-compiler) を参照）。
 
 ```bash
-cmake -B build/pycoral-benchmark -S apps/pycoral-benchmark
+source apps/coral.sh    # シェルごとに 1 回
+coral cmake -G Ninja -S apps/pycoral-benchmark -B build/pycoral-benchmark
 ```
 
 ダウンロードしたモデルは、`build/pycoral-benchmark/models/` に保存されます。
@@ -137,7 +117,7 @@ cmake -B build/pycoral-benchmark -S apps/pycoral-benchmark
 ### ボードへのデプロイ
 
 ```bash
-cmake --build build/pycoral-benchmark --target deploy
+coral cmake --build build/pycoral-benchmark --target deploy
 ```
 
 `deploy` ターゲットは、スクリプトとモデルファイルを、ボードの `/home/mendel/work/pycoral-benchmark/` に転送します。
@@ -146,31 +126,31 @@ cmake --build build/pycoral-benchmark --target deploy
 
 ```bash
 # すべてのベンチマークを実行
-ctest --test-dir build/pycoral-benchmark -V
+coral ctest --test-dir build/pycoral-benchmark -V
 
 # Edge TPU のみ
-ctest --test-dir build/pycoral-benchmark -V -L edgetpu
+coral ctest --test-dir build/pycoral-benchmark -V -L edgetpu
 
 # CPU のみ
-ctest --test-dir build/pycoral-benchmark -V -L cpu
+coral ctest --test-dir build/pycoral-benchmark -V -L cpu
 
 # inference のみ（名前でフィルター）
-ctest --test-dir build/pycoral-benchmark -V -R inference
+coral ctest --test-dir build/pycoral-benchmark -V -R inference
 ```
 
 ## 開発 PC での実行
 
-開発 PC では、venv を有効にして、ctest から CPU の推論ベンチマークを実行できます。
+テスト `inference-cpu-local` は、開発 PC の CPU で推論ベンチマークを実行します。Python は、コンテナに含まれる venv（`/opt/litert`）のものです。この venv には、ボードの venv と同じバージョンの `ai-edge-litert`（2.4.1）がインストールされています。このテストは、ボードを使いません。
+
+```bash
+coral ctest --test-dir build/pycoral-benchmark -V -L local
+```
+
+スクリプトを直接実行することもできます。次の例は、リポジトリの venv（`.venv`）を使います。
 
 ```bash
 source .venv/bin/activate
 pip install -r requirements.txt
-ctest --test-dir build/pycoral-benchmark -V -L local
-```
-
-スクリプトを直接実行することもできます。
-
-```bash
 python3 apps/pycoral-benchmark/src/inference_benchmark.py \
     --device cpu --model-dir build/pycoral-benchmark/models
 ```
@@ -182,19 +162,20 @@ python3 apps/pycoral-benchmark/src/inference_benchmark.py \
 ### 設定
 
 ```bash
-cmake -B build/pycoral-benchmark -S apps/pycoral-benchmark
+coral cmake -G Ninja -S apps/pycoral-benchmark -B build/pycoral-benchmark
 ```
 
 ### ターゲット一覧
 
 | ターゲット | コマンド | 説明 |
 |-----------|---------|------|
-| `deploy` | `cmake --build build/pycoral-benchmark --target deploy` | スクリプトとモデルをボードへ転送 |
+| `deploy` | `coral cmake --build build/pycoral-benchmark --target deploy` | スクリプトとモデルをボードへ転送 |
 
 ### ctest 一覧 { #ctest-list }
 
 | テスト名 | ラベル | 説明 |
 |---------|--------|------|
+| `deploy` | `board` | スクリプトとモデルをボードへ転送（ボードを使うテストの前に、自動で実行される） |
 | `inference-edgetpu` | `edgetpu`, `inference` | Edge TPU の推論ベンチマーク |
 | `inference-cpu` | `cpu`, `inference` | ボードの CPU の推論ベンチマーク |
 | `inference-cpu-local` | `cpu`, `inference`, `local` | 開発 PC の CPU の推論ベンチマーク |
@@ -202,13 +183,15 @@ cmake -B build/pycoral-benchmark -S apps/pycoral-benchmark
 | `imprinting` | `edgetpu`, `imprinting` | Weight imprinting の学習ベンチマーク |
 | `online-imprinting` | `edgetpu`, `imprinting` | オンライン imprinting の推論ベンチマーク |
 
+`inference-cpu-local` 以外のテストには、ラベル `board` も付きます。`-LE board` を指定すると、ボードを使わないテストだけを実行します。
+
 ### 接続設定
 
 接続先は、CMake のキャッシュ変数で変更できます。
 
 | 変数 | 既定値 | 説明 |
 |------|-----------|------|
-| `CORAL_IP` | 空（mdt で自動検出） | Coral Dev Board の IP アドレス |
+| `CORAL_IP` | 空（環境変数、なければ mdt で自動検出） | Coral Dev Board の IP アドレス |
 
 ## 測定結果
 

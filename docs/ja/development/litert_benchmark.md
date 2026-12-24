@@ -8,8 +8,8 @@
 
 | ファイル | 内容 |
 |---|---|
-| [edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L314-L322) | `benchmark` ターゲットで `benchmark_model` をクロスビルド |
-| [apps/litert-benchmark/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/5118c053c51ae7063fff235b9d833c42d29e5c2c/apps/litert-benchmark/CMakeLists.txt) | `benchmark_model` のビルド、モデルのダウンロード、デプロイ、ctest |
+| [edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/edgetpu/CMakeLists.txt#L313-L321) | `benchmark` ターゲットで `benchmark_model` をクロスビルド |
+| [apps/litert-benchmark/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/litert-benchmark/CMakeLists.txt) | `benchmark_model` のビルド、モデルのダウンロード、デプロイ、ctest |
 | [apps/litert-benchmark/src/litert-benchmark.sh](https://github.com/owhinata/coral-dev/blob/fcfd2bf99ba25c524cbbf6d5caa677b9708923f9/apps/litert-benchmark/src/litert-benchmark.sh) | 複数のモデルを続けて測定し、結果を表の形で出力するスクリプト |
 
 `benchmark_model` は、libedgetpu と PyCoral のビルドに使う LiteRT のビルド（XNNPACK 付き）から生成します。`apps/litert-benchmark` をビルドすると、`build/edgetpu` の `benchmark` ターゲットがビルドされます。初回のビルドには、十数分かかります。`build/edgetpu` が未設定のときは、`apps/litert-benchmark` の設定時に `build/edgetpu` も設定します。Edge TPU は、外部デリゲートとして使います。`--external_delegate_path` に `libedgetpu.so.1` を指定します。
@@ -17,15 +17,16 @@
 ## 前提条件
 
 - ボードに `libedgetpu1-std` または `libedgetpu1-max` がインストールされていること（[LiteRT + PyCoral](../technical/litert_pycoral.md) を参照）
-- PC に Docker、git、CMake 3.25 以上、Ninja がインストールされていること。アプリの設定時に、`cmake/edgetpu-build.cmake` が、`benchmark_model` をビルドする `edgetpu/` のプロジェクトを `-G Ninja` で設定します。このプロジェクトは CMake 3.25 以上を要求し、ソースを git で取得して、Docker イメージの中のクロスコンパイラーでビルドします
+- PC で Docker を使えること。クロスコンパイラー、CMake、Ninja、git は、コンテナに含まれています（[アプリのビルド環境](../setup/getting_started.md#cross-compiler) を参照）。アプリの設定時に、`cmake/edgetpu-build.cmake` が、`benchmark_model` をビルドする `edgetpu/` のプロジェクトを、同じコンテナの中で設定します。このプロジェクトは、ソースを git で取得します
 - インターネット接続。初回の設定とビルドでは、モデルのダウンロードのほかに、Docker イメージの作成と、`edgetpu/` のビルドに使うソース（LiteRT など）の取得に使います
 
 ## ビルドとデプロイ
 
 ```bash
-cmake -B build/litert-benchmark -S apps/litert-benchmark # モデルをダウンロード
-cmake --build build/litert-benchmark                     # benchmark_model をビルド
-cmake --build build/litert-benchmark --target deploy     # ボードの ~/work/litert-benchmark/ へ転送
+source apps/coral.sh                                                      # シェルごとに 1 回
+coral cmake -G Ninja -S apps/litert-benchmark -B build/litert-benchmark   # モデルをダウンロード
+coral cmake --build build/litert-benchmark                                # benchmark_model をビルド
+coral cmake --build build/litert-benchmark --target deploy                # ボードの ~/work/litert-benchmark/ へ転送
 ```
 
 モデルは、pycoral ベンチマークと同じ 6 種類です。それぞれに、CPU 版と Edge TPU 版があります。
@@ -33,9 +34,9 @@ cmake --build build/litert-benchmark --target deploy     # ボードの ~/work/l
 ## 実行
 
 ```bash
-cmake --build build/litert-benchmark --target run        # Edge TPU ですべてのモデルを実行
-cd build/litert-benchmark && ctest -V                    # Edge TPU と CPU の両方
-ctest -V -L edgetpu                                      # Edge TPU のみ
+coral cmake --build build/litert-benchmark --target run         # Edge TPU ですべてのモデルを実行
+coral ctest --test-dir build/litert-benchmark -V                # Edge TPU と CPU の両方
+coral ctest --test-dir build/litert-benchmark -V -L edgetpu     # Edge TPU のみ
 ```
 
 スクリプトを、ボード上で直接実行することもできます。

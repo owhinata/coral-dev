@@ -26,18 +26,18 @@ i.MX 8M Quad にはハードウェアの H.264 エンコーダーがないため
 
 | ファイル | 内容 |
 |---|---|
-| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/41e69d32c95c732ba484d68e20385872525d70c0/apps/edgetpuvision/CMakeLists.txt) | 上流（コミット `d17d7fdf`）の取得、パッチの適用、モデルのダウンロード、デプロイ |
+| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/edgetpuvision/CMakeLists.txt) | 上流（コミット `d17d7fdf`）の取得、パッチの適用、モデルのダウンロード、デプロイ |
 | [patches/0001-port-to-debian-13.patch](https://github.com/owhinata/coral-dev/blob/d6354ce67feb39260927f28718fc88ecf896fa3a/apps/edgetpuvision/patches/0001-port-to-debian-13.patch) | 移植のための変更 |
-| [src/edgetpuvision.sh](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/edgetpuvision/src/edgetpuvision.sh) | ボード上で実行する起動スクリプト。カメラ（`media-ctl`）と環境変数を設定する |
+| [src/edgetpuvision.sh](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/edgetpuvision/src/edgetpuvision.sh) | ボード上で実行する起動スクリプト。カメラ（`media-ctl`）と環境変数を設定する |
 | [src/run_app.py](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/edgetpuvision/src/run_app.py) | PyCoral の venv の Python で、システムの GStreamer（`gi`）なども使えるようにしてアプリを起動する。edgetpuvision の外のアプリも起動できる |
 | [src/setup-board.sh](https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/src/setup-board.sh) | 必要なパッケージをボードにインストールする |
 
 ## 前提条件
 
-- CMake 3.16 以上、git、インターネット接続（初回の取得とモデルのダウンロード時）
+- PC で Docker を使えること（CMake、Ninja、git はコンテナに含まれています。[アプリのビルド環境](../setup/getting_started.md#cross-compiler) を参照）と、インターネット接続（初回の取得とモデルのダウンロード時）
 - ボードが、GPU、HDMI、カメラに対応したカーネルで起動し、Weston が実行中であること（[Mainline Linux 7.3 への移植](../technical/linux_mainline_port.md)）。ブラウザーへの配信だけを使う場合も、GPU での縮小に Weston の画面を使います
 - ボードに `~/.litert`（PyCoral）があること
-- GStreamer などのパッケージがボードにインストールされていること。`prepare-rootfs.sh` で作成した rootfs には、インストール済みです。これらのパッケージを `prepare-rootfs.sh` に追加する前に作成した rootfs では、デプロイ後に 1 回だけ次のコマンドを実行します
+- GStreamer などのパッケージがボードにインストールされていること。`rootfs/build.sh` または以前の `prepare-rootfs.sh` で作成した rootfs には、インストール済みです。これらのパッケージを `prepare-rootfs.sh` に追加する前に作成した rootfs では、デプロイ後に 1 回だけ次のコマンドを実行します
 
     ```bash
     mdt shell
@@ -47,10 +47,11 @@ i.MX 8M Quad にはハードウェアの H.264 エンコーダーがないため
 ## ビルド・デプロイ・実行
 
 ```bash
-cmake -B build/edgetpuvision -S apps/edgetpuvision            # モデルとラベルをダウンロード
-cmake --build build/edgetpuvision --target deploy            # 取得、パッチ適用、ボードへ転送
-cmake --build build/edgetpuvision --target run               # 物体検出を HDMI に全画面表示（Ctrl-C で停止）
-cmake --build build/edgetpuvision --target run-server        # 物体検出をブラウザーに配信（Ctrl-C で停止）
+source apps/coral.sh                                                # シェルごとに 1 回
+coral cmake -G Ninja -S apps/edgetpuvision -B build/edgetpuvision   # モデルとラベルをダウンロード
+coral cmake --build build/edgetpuvision --target deploy             # 取得、パッチ適用、ボードへ転送
+coral cmake --build build/edgetpuvision --target run                # 物体検出を HDMI に全画面表示（Ctrl-C で停止）
+coral cmake --build build/edgetpuvision --target run-server         # 物体検出をブラウザーに配信（Ctrl-C で停止）
 ```
 
 `run-server` を実行したときは、PC のブラウザーで `http://<ボードの IP>:4664/` を開きます。
@@ -70,15 +71,15 @@ scripts/run.sh 'ETV_DURATION=10 bash ~/work/edgetpuvision/edgetpuvision.sh detec
 | `--model`、`--labels` | 既定は、アプリと一緒にデプロイしたモデルとラベル（検出は SSD MobileNet V2、分類は MobileNet V2） |
 | `--print` | 推論のフレームレートと結果を標準出力に出力する |
 | `--bitrate` | 配信のビットレート（`*_server` の引数。既定は 4000000 bit/s）。上流の既定は 1000000 bit/s で、1280 × 960 ではブロックノイズが目立つ。測定では、x264 の CPU 使用率は 1 Mbit/s で約 160 %、4 Mbit/s で約 175 % で、ほぼ変わらなかった |
-| `ETV_DURATION` | 指定した秒数の経過後に終了する |
+| `ETV_DURATION` | 指定した秒数の経過後に終了する。このときの終了ステータスは 0 |
 
 ## テスト
 
 ```bash
-cd build/edgetpuvision && ctest
+coral ctest --test-dir build/edgetpuvision
 ```
 
-ctest は、表示なしで物体検出を 10 秒間実行し、推論が実行されたことを確認します。
+ctest は、ファイルをボードへ転送した後に、表示なしで物体検出を 10 秒間実行し、推論が実行されたことと、終了ステータスが 0 であることを確認します。
 
 ## edgetpuvision の外のアプリを実行する {#external-app}
 

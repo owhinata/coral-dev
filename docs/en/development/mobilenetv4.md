@@ -8,7 +8,7 @@ In the measurements, the Edge TPU inference time was 1.74 ms, which is about 1.7
 
 | File | Content |
 |---|---|
-| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/CMakeLists.txt) | Conversion environment, data download, conversion, compilation, deployment, ctest |
+| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/mobilenetv4/CMakeLists.txt) | Conversion environment, data download, conversion, compilation, deployment, ctest |
 | [requirements.txt](https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/requirements.txt) | Conversion environment on the PC (PyTorch, timm, onnx2tf, TensorFlow) |
 | [src/convert.py](https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/convert.py) | Pretrained model → int8 TFLite model |
 | [src/prepare_data.py](https://github.com/owhinata/coral-dev/blob/fcda8f00759199e9d182ba67d6e7898ff2044b54/apps/mobilenetv4/src/prepare_data.py) | ImageNetV2 → calibration and evaluation arrays |
@@ -44,6 +44,8 @@ The original weights are timm's `mobilenetv4_conv_small.e2400_r224_in1k` (Apache
 - Internet access. The first build downloads PyTorch / TensorFlow (several GB) and ImageNetV2 (1.2 GB)
 - `~/.litert` (`ai-edge-litert` + PyCoral) installed on the board (see [LiteRT + PyCoral](../technical/litert_pycoral.md))
 
+This app converts the model with Python on the PC. Therefore, it is configured and built with `cmake` on the PC, without the `coral` command ([App Build Environment](../setup/getting_started.md#cross-compiler)). `deploy`, `run` and ctest connect from the PC to the board with mdt's SSH key.
+
 The conversion does not need a GPU. It runs on the PC's CPU and finishes in a few minutes. Only [QAT](#qat), which is optional, needs a GPU.
 
 ## Build
@@ -68,6 +70,8 @@ cmake --build build/mobilenetv4 --target deploy    # transfer the models and scr
 cmake --build build/mobilenetv4 --target run       # classify the sample image on the Edge TPU
 cd build/mobilenetv4 && ctest -V -E accuracy       # classify on the Edge TPU and the CPU
 ```
+
+ctest first transfers the files with the test `deploy` (which runs the `deploy` target) and then runs each test. Besides the output, each test also checks that the exit status of the command is 0.
 
 The following is an example of the output of `run`. The first 5 lines are the times of the individual inferences (`invoke()`). The first inference includes writing the weights to the Edge TPU, so it takes longer than the later ones. The last 3 lines are the 3 most probable classes and their probabilities.
 

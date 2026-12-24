@@ -4,9 +4,8 @@
 
 ## Prerequisites
 
-- Docker (the cross-compiler runs inside a Docker image; see [Cross-Compiler](../setup/getting_started.md#cross-compiler))
+- Docker. CMake, Ninja, git (to fetch the CoreMark source) and the cross-compiler are in the container (see [App Build Environment](../setup/getting_started.md#cross-compiler))
 - Host OS: x86_64 Linux
-- CMake 3.16 or later, git (to fetch the CoreMark source) and Ninja (used by the build commands on this page) installed on the host PC
 - Internet access (used the first time, when FetchContent downloads the source and when the Docker image is created)
 
 ## Design
@@ -77,18 +76,11 @@ target_compile_options(coremark PRIVATE -Wno-error)
 # FLAGS_STR: required by posix/core_portme.h for benchmark report output
 target_compile_definitions(coremark PRIVATE "FLAGS_STR=\"-O2\"")
 
-# Deploy / Run
-include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/coral-deploy.cmake)
+# What the target deploy copies to the board
+install(TARGETS coremark DESTINATION .)
 
-coral_add_deploy_target(
-    DEPLOY_DIR /home/mendel/work/coremark
-    DEPENDS coremark
-    FILES "$<TARGET_FILE:coremark>:coremark"
-)
-
-coral_add_run_target(
-    COMMAND /home/mendel/work/coremark/coremark
-)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/coral-board.cmake)
+coral_add_board_targets(RUN "./coremark")
 ```
 
 FetchContent downloads the CoreMark source automatically when CMake configures the project, so you do not need to place the source manually. The build compiles the 5 core files and `posix/core_portme.c` from the source extracted into `coremark_src_SOURCE_DIR`.
@@ -98,9 +90,9 @@ FetchContent downloads the CoreMark source automatically when CMake configures t
 Run the following commands from the repository root directory.
 
 ```bash
-cmake -G Ninja -B build/coremark -S apps/coremark \
-    -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
-cmake --build build/coremark
+source apps/coral.sh    # once per shell
+coral cmake -G Ninja -S apps/coremark -B build/coremark
+coral cmake --build build/coremark
 ```
 
 ### Verify the generated ELF
@@ -120,8 +112,8 @@ coremark: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamica
 Use the CMake `deploy` and `run` targets to transfer the binary to the board and run it.
 
 ```bash
-cmake --build build/coremark --target deploy
-cmake --build build/coremark --target run
+coral cmake --build build/coremark --target deploy
+coral cmake --build build/coremark --target run
 ```
 
 Example output from a run on the board:
@@ -172,26 +164,25 @@ scripts/run.sh '/home/mendel/work/coremark/coremark 0 0 0x66 50000'
 ### Configuration
 
 ```bash
-cmake -G Ninja -B build/coremark -S apps/coremark \
-    -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
+coral cmake -G Ninja -S apps/coremark -B build/coremark
 ```
 
 ### Target List
 
 | Target | Command | Description |
 |--------|---------|-------------|
-| (default target) | `cmake --build build/coremark` | Build the C binary |
-| `deploy` | `cmake --build build/coremark --target deploy` | Build, then transfer to the board (only the files that differ from the board's copy) |
-| `deploy-force` | `cmake --build build/coremark --target deploy-force` | Build, then transfer every file |
-| `run` | `cmake --build build/coremark --target run` | Run `deploy`, then run the binary on the board |
+| (default target) | `coral cmake --build build/coremark` | Build the C binary |
+| `deploy` | `coral cmake --build build/coremark --target deploy` | Build, then transfer to the board (only the files that differ from the board's copy) |
+| `deploy-force` | `coral cmake --build build/coremark --target deploy-force` | Build, then transfer every file |
+| `run` | `coral cmake --build build/coremark --target run` | Run `deploy`, then run the binary on the board |
 
 ### Connection Settings
 
-Change the connection target with CMake cache variables.
+Change the connection target with CMake cache variables. When the variable is empty, the value of the environment variable `CORAL_IP` is used.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `CORAL_IP` | empty (auto-detected with mdt) | IP address of the Coral Dev Board |
+| `CORAL_IP` | empty (the environment variable, or auto-detected with mdt) | IP address of the Coral Dev Board |
 
 ## Future Extensions
 

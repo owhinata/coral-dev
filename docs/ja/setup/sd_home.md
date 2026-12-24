@@ -272,8 +272,8 @@ mdt での接続と、アプリのデプロイと実行を確認します。
 ```bash
 # ホスト PC から実行
 mdt devices
-cmake --build build/<app> --target deploy
-cmake --build build/<app> --target run
+coral cmake --build build/<app> --target deploy
+coral cmake --build build/<app> --target run
 ```
 
 !!! note "ホスト名の変更"

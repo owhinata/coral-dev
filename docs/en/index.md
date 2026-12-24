@@ -25,12 +25,12 @@ This repository provides a development environment for the Coral Dev Board.
 2. Cross-compile an application and deploy it to the board.
 
 ```bash
-# Build
-cmake -G Ninja -B build/<app> -S apps/<app> \
-    -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
-cmake --build build/<app>
+# Build (runs in a container; source once per shell)
+source apps/coral.sh
+coral cmake -G Ninja -S apps/<app> -B build/<app>
+coral cmake --build build/<app>
 
 # Deploy and run (run deploys first; only changed files are transferred)
-cmake --build build/<app> --target deploy
-cmake --build build/<app> --target run
+coral cmake --build build/<app> --target deploy
+coral cmake --build build/<app> --target run
 ```

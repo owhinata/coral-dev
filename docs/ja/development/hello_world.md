@@ -2,7 +2,7 @@
 
 Coral Dev Board で実行する最小限のアプリケーションです。
 このページの手順で、クロスコンパイル、デプロイ、実行の一連の流れを確認できます。
-前提として、[セットアップガイド](../setup/getting_started.md) の手順が完了していて、ホスト PC に Docker、CMake 3.16 以上、Ninja がインストールされている必要があります。
+前提として、[セットアップガイド](../setup/getting_started.md) の手順が完了していて、ホスト PC で Docker を使える必要があります。コンパイラー、CMake、Ninja はコンテナに含まれています（[アプリのビルド環境](../setup/getting_started.md#cross-compiler)）。
 
 ## ソースコード
 
@@ -21,7 +21,7 @@ int main(void) {
 
 ### CMakeLists.txt
 
-[`apps/hello_world/CMakeLists.txt`](https://github.com/owhinata/coral-dev/blob/50423880db86633992f88bc05697fc655503a119/apps/hello_world/CMakeLists.txt)
+[`apps/hello_world/CMakeLists.txt`](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/hello_world/CMakeLists.txt)
 
 ```cmake
 cmake_minimum_required(VERSION 3.16)
@@ -29,35 +29,33 @@ project(hello_world C)
 
 add_executable(hello_world src/main.c)
 
-# Deploy / Run
-include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/coral-deploy.cmake)
+# What the target deploy copies to the board
+install(TARGETS hello_world DESTINATION .)
 
-coral_add_deploy_target(
-    DEPLOY_DIR /home/mendel/work/hello_world
-    DEPENDS hello_world
-    FILES "$<TARGET_FILE:hello_world>:hello_world"
-)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/coral-board.cmake)
+coral_add_board_targets(RUN "./hello_world")
 
-coral_add_run_target(
-    COMMAND /home/mendel/work/hello_world/hello_world
-)
+# On the computer, in QEMU
+add_test(NAME hello COMMAND hello_world)
+set_tests_properties(hello PROPERTIES PASS_REGULAR_EXPRESSION "Hello")
+coral_add_board_test(hello-board "./hello_world" "Hello")
 ```
 
-`coral-deploy.cmake` をインクルードし、CMake のヘルパー関数 `coral_add_deploy_target()` と `coral_add_run_target()` を呼び出すと、`deploy` / `run` ターゲットが追加されます。引数の意味は、次のとおりです。
+`install()` で、ボードへ転送するファイルを指定します。[`cmake/coral-board.cmake`](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/cmake/coral-board.cmake) をインクルードして `coral_add_board_targets()` を呼び出すと、`deploy`、`deploy-force`、`run` の各ターゲットと、テスト `deploy` が追加されます。
 
-- **`DEPLOY_DIR`**: ボード上の転送先ディレクトリ
-- **`DEPENDS`**: デプロイの前にビルドするターゲット
-- **`FILES`**: 転送するファイル（`ローカルパス:リモートファイル名` の形式）
-- **`COMMAND`**: ボード上で実行するコマンド
+- **`install(... DESTINATION .)`**: `deploy` が転送するファイル。転送先は、ボードの `/home/mendel/work/<プロジェクト名>/` です
+- **`RUN`**: `run` ターゲットが、転送先のディレクトリで実行するコマンド。設定時に `-DRUN_COMMAND='コマンド'` を指定すると、変更できます
+- **`coral_add_board_test(名前 "コマンド" "パターン")`**: 転送先のディレクトリでコマンドを実行するテスト。終了ステータスが 0 で、出力がパターン（`grep -E` の正規表現）に一致すると、成功です。ラベル `board` が付きます
+- **`add_test()`**: ホスト PC で実行するテスト。arm64 のプログラムは、コンテナの QEMU（ユーザーモードエミュレーション）で実行されます
 
 ## ビルド
 
 次のコマンドを、リポジトリのルートで実行します。
 
 ```bash
-cmake -G Ninja -B build/hello_world -S apps/hello_world \
-    -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
-cmake --build build/hello_world
+source apps/coral.sh    # シェルごとに 1 回
+coral cmake -G Ninja -S apps/hello_world -B build/hello_world
+coral cmake --build build/hello_world
 ```
 
 ## デプロイ
@@ -65,17 +63,17 @@ cmake --build build/hello_world
 ビルドしたバイナリを Coral Dev Board に転送します。
 
 ```bash
-cmake --build build/hello_world --target deploy
+coral cmake --build build/hello_world --target deploy
 ```
 
-`deploy` は、ボード上のファイルと内容（SHA-256）が異なるファイルだけを転送します。変更がなければ、何も転送しません。すべてのファイルを転送し直すときは、`--target deploy-force` を指定します（[scripts/deploy.sh](https://github.com/owhinata/coral-dev/blob/62a8a2a89d6ca6187b0bd5611b0c1d7a2a26cfc8/scripts/deploy.sh) を直接実行する場合は `--force`）。
+`deploy` は、ボード上のファイルと内容（SHA-256）が異なるファイルだけを転送します。変更がなければ、何も転送しません。すべてのファイルを転送し直すときは、`--target deploy-force` を指定します（[scripts/deploy.sh](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/scripts/deploy.sh) を直接実行する場合は `--force`）。
 
 ## 実行
 
 `run` ターゲットは、ビルドしたプログラムをボード上で実行します。`run` は先に `deploy` を実行するため、ビルドと転送の後にプログラムを実行します。
 
 ```bash
-cmake --build build/hello_world --target run
+coral cmake --build build/hello_world --target run
 ```
 
 Ctrl-C を押すと、ボード上のプログラムも終了します。
@@ -85,3 +83,12 @@ Ctrl-C を押すと、ボード上のプログラムも終了します。
 ```
 Hello from Coral Dev Board!
 ```
+
+## テスト
+
+```bash
+coral ctest --test-dir build/hello_world             # すべてのテスト
+coral ctest --test-dir build/hello_world -LE board   # ボードを使わないテストだけ
+```
+
+テストは 3 つです。`hello` は、ホスト PC の QEMU でプログラムを実行します。`hello-board` は、ボードでプログラムを実行します。`deploy` は、ボードを使うテストの前に実行され、ファイルを転送します。
