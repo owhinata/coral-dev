@@ -2,6 +2,7 @@
 
 This is a minimal application that runs on the Coral Dev Board.
 Use the steps on this page to verify the workflow of cross-compiling, deploying and running an application.
+As a prerequisite, the steps in the [Getting Started guide](../setup/getting_started.md) must be complete, and the host PC must have Docker, CMake 3.16 or later and Ninja installed.
 
 ## Source Code
 

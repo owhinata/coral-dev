@@ -15,7 +15,7 @@
 ## 前提条件 { #prerequisites }
 
 - CMake 3.16 以上
-- インターネット接続（初回の、モデルとテストデータのダウンロード時のみ）
+- インターネット接続。PC は、初回のモデルとテストデータのダウンロードに使います。転移学習の example では、ボードが訓練データをダウンロードするので、ボードからもインターネットに接続できる必要があります
 - ボードに PyCoral の実行環境があること。このページを作成した時点では、Mendel Linux にプリインストールされた pycoral と tflite-runtime で example を実行しました。現在の構成（Debian 13）では、venv `~/.litert`（`ai-edge-litert`、PyCoral、OpenCV）を使います（[LiteRT + Python 3.13 で PyCoral を使う](../technical/litert_pycoral.md)）。ctest は、`BOARD_PYTHON`（既定値は `/home/mendel/.litert/bin/python`）で example を実行します。
 - 作成した時点の構成では、画像を出力する example で `--display` を使う場合に、ボードに `python3-opencv` をインストールする必要がありました。現在の venv `~/.litert` の OpenCV は `opencv-python-headless` です。この構成での `--display` の動作は未確認です。
 

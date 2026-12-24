@@ -34,7 +34,7 @@ Coral 公式の [examples-camera](https://github.com/google-coral/examples-camer
 ## 前提条件
 
 - CMake 3.16 以上
-- インターネット接続（初回のモデルのダウンロード時のみ）
+- インターネット接続（初回の、モデルとラベルファイルのダウンロード時のみ）
 - ボードが、カメラに対応したカーネルとデバイスツリーで起動していること（`/dev/video0` が `csi capture`）
 - ボードに `~/.litert`（PyCoral、OpenCV）と `v4l-utils` があり、ユーザーが `video` グループに属していること（`prepare-rootfs.sh` で作成した rootfs では設定済み）
 

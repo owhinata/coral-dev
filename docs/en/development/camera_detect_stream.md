@@ -34,7 +34,7 @@ As described in [Porting to mainline Linux 7.3](../technical/linux_mainline_port
 ## Prerequisites
 
 - CMake 3.16 or later
-- Internet access (only for the first model download)
+- Internet access (only for the first download of the model and the label file)
 - The board booted with a kernel and device tree that support the camera (`/dev/video0` is `csi capture`)
 - `~/.litert` (PyCoral, OpenCV) and `v4l-utils` on the board, and the user in the `video` group (already set up in a rootfs created by `prepare-rootfs.sh`)
 

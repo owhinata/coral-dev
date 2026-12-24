@@ -6,7 +6,7 @@
 
 - Docker (the cross-compiler runs inside a Docker image; see [Cross-Compiler](../setup/getting_started.md#cross-compiler))
 - Host OS: x86_64 Linux
-- CMake 3.16 or later
+- CMake 3.16 or later, git (to fetch the CoreMark source) and Ninja (used by the build commands on this page) installed on the host PC
 - Internet access (used the first time, when FetchContent downloads the source and when the Docker image is created)
 
 ## Design
