@@ -1582,7 +1582,7 @@
 <a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>coral<span class="w"> </span>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build/pycoral-examples<span class="w"> </span>-V<span class="w"> </span>-L<span class="w"> </span>detect
 </code></pre></div>
 <h3 id="running-transfer-learning">Running Transfer Learning<a class="headerlink" href="#running-transfer-learning" title="Permanent link">&para;</a></h3>
-<p>Before running a transfer learning example, download its training data on the board.</p>
+<p>Before running a transfer learning example, download its training data on the board. The download targets run <code>curl</code> and <code>wget</code> on the board. <code>rootfs/build.sh</code> installs both into the rootfs (<code>rootfs/packages</code>). As of 2026-12-24, neither was installed on a board whose rootfs was created by the earlier method (<code>prepare-rootfs.sh</code>). In that case, first run <code>sudo apt-get install curl wget</code> on the board.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># For backprop_last_layer</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>coral<span class="w"> </span>cmake<span class="w"> </span>--build<span class="w"> </span>build/pycoral-examples<span class="w"> </span>--target<span class="w"> </span>download-flower-photos
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>coral<span class="w"> </span>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build/pycoral-examples<span class="w"> </span>-V<span class="w"> </span>-R<span class="w"> </span>backprop

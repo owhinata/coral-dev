@@ -1355,7 +1355,7 @@
 <li><strong>XWayland</strong> が有効で、X11 のアプリもそのまま実行できます。</li>
 <li><code>/dev/fb0</code> は存在します。ただし、i.MX 8M の表示は DRM/KMS を使うため、<code>/dev/fb0</code> に直接書き込むには Weston を停止する必要があります。</li>
 </ul>
-<p>現在の構成（Mainline カーネル、Debian 13）でも、Weston は起動時に実行されます。ただし、環境変数は <code>XDG_RUNTIME_DIR=/run/weston</code> と <code>WAYLAND_DISPLAY=wayland-1</code> で、rootfs の <code>weston.ini</code>（<code>rootfs/files/etc/xdg/weston/weston.ini</code>）に、XWayland を有効にする設定はありません（<a href="../linux_mainline_port/">Mainline Linux 7.3 への移植</a>）。このページのコマンドと <code>/dev/fb0</code> の記述が現在の構成に当てはまるかは、未確認です。</p>
+<p>現在の構成（Mainline カーネル、Debian 13）でも、Weston は起動時に実行されます。ただし、Weston のソケットは <code>/run/weston/wayland-1</code> です。ログインシェルでは、<code>/etc/profile.d/weston.sh</code> が、未設定または空の <code>WAYLAND_DISPLAY</code> に絶対パス <code>/run/weston/wayland-1</code> を設定します。非ログインシェルでは、<code>XDG_RUNTIME_DIR=/run/weston</code> と <code>WAYLAND_DISPLAY=wayland-1</code> を指定します。また、rootfs の <code>weston.ini</code>（<code>rootfs/files/etc/xdg/weston/weston.ini</code>）に、XWayland を有効にする設定はありません（<a href="../linux_mainline_port/">Mainline Linux 7.3 への移植</a>）。このページのコマンドと <code>/dev/fb0</code> の記述が現在の構成に当てはまるかは、未確認です。</p>
 <h2 id="1-gstreamer">方法 1: GStreamer（推奨）<a class="headerlink" href="#1-gstreamer" title="Permanent link">&para;</a></h2>
 <p>画像を Wayland のウィンドウとして表示します。Weston を停止する必要はありません。</p>
 <h3 id="_2">インストール<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h3>

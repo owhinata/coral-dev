@@ -1815,11 +1815,11 @@ The mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator 
 </tr>
 <tr>
 <td><code>/etc/profile.d/weston.sh</code></td>
-<td>Sets <code>XDG_RUNTIME_DIR=/run/weston</code> and <code>WAYLAND_DISPLAY</code> in login shells</td>
+<td>In login shells, when the socket of Weston exists and the user owns <code>/run/weston</code>, sets an unset or empty <code>XDG_RUNTIME_DIR</code> to <code>/run/weston</code> and an unset or empty <code>WAYLAND_DISPLAY</code> to <code>/run/weston/wayland-1</code> (an absolute path)</td>
 </tr>
 </tbody>
 </table>
-<p>In this setup, <code>XDG_RUNTIME_DIR</code> is not created on SSH login, so the service creates <code>/run/weston</code>. The following is an example of starting Wayland applications over SSH.</p>
+<p>Weston starts as a system service, not in a login session. For this reason, the service creates <code>/run/weston</code> (<code>RuntimeDirectory=weston</code>), and the socket is <code>/run/weston/wayland-1</code>. In a check on the board on 2026-12-24, <code>XDG_RUNTIME_DIR</code> of an SSH session was <code>/run/user/1000</code>, and <code>WAYLAND_DISPLAY</code> of a login shell was <code>/run/weston/wayland-1</code>. In a non-login shell, <code>WAYLAND_DISPLAY</code> was not set. <code>/etc/profile.d/weston.sh</code> on the board had the same contents as <code>rootfs/files/etc/profile.d/weston.sh</code>. The following is an example of starting Wayland applications over SSH.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>weston-terminal<span class="w"> </span><span class="p">&amp;</span><span class="w">          </span><span class="c1"># in a login shell (logged in with ssh), it runs as is</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># in non-login shells and scripts, set the environment variables explicitly</span>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nv">XDG_RUNTIME_DIR</span><span class="o">=</span>/run/weston<span class="w"> </span><span class="nv">WAYLAND_DISPLAY</span><span class="o">=</span>wayland-1<span class="w"> </span>weston-simple-egl

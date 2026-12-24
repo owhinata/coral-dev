@@ -1582,7 +1582,7 @@
 <a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>coral<span class="w"> </span>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build/pycoral-examples<span class="w"> </span>-V<span class="w"> </span>-L<span class="w"> </span>detect
 </code></pre></div>
 <h3 id="_4">転移学習の実行<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
-<p>転移学習の example は、訓練データをボード上にダウンロードしてから実行します。</p>
+<p>転移学習の example は、訓練データをボード上にダウンロードしてから実行します。ダウンロードのターゲットは、ボード上で <code>curl</code> と <code>wget</code> を実行します。<code>rootfs/build.sh</code> は、この 2 つを rootfs にインストールします（<code>rootfs/packages</code>）。2026-12-24 の時点で、以前の方法（<code>prepare-rootfs.sh</code>）で作成した rootfs のボードには、どちらもインストールされていませんでした。その場合は、先にボード上で <code>sudo apt-get install curl wget</code> を実行します。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># backprop_last_layer 用</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>coral<span class="w"> </span>cmake<span class="w"> </span>--build<span class="w"> </span>build/pycoral-examples<span class="w"> </span>--target<span class="w"> </span>download-flower-photos
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>coral<span class="w"> </span>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build/pycoral-examples<span class="w"> </span>-V<span class="w"> </span>-R<span class="w"> </span>backprop

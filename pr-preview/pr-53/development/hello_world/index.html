@@ -1300,10 +1300,10 @@
 <a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="nb">set_tests_properties</span><span class="p">(</span><span class="s">hello</span><span class="w"> </span><span class="s">PROPERTIES</span><span class="w"> </span><span class="s">PASS_REGULAR_EXPRESSION</span><span class="w"> </span><span class="s2">"Hello"</span><span class="p">)</span>
 <a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="nb">coral_add_board_test</span><span class="p">(</span><span class="s">hello-board</span><span class="w"> </span><span class="s2">"./hello_world"</span><span class="w"> </span><span class="s2">"Hello"</span><span class="p">)</span>
 </code></pre></div>
-<p><code>install()</code> で、ボードへ転送するファイルを指定します。<a href="https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/cmake/coral-board.cmake"><code>cmake/coral-board.cmake</code></a> をインクルードして <code>coral_add_board_targets()</code> を呼び出すと、<code>deploy</code>、<code>deploy-force</code>、<code>run</code> の各ターゲットと、テスト <code>deploy</code> が追加されます。</p>
+<p><code>install()</code> で、ボードへ転送するファイルを指定します。<a href="https://github.com/owhinata/coral-dev/blob/caf909fba20a4143578515695097b47d565634a1/cmake/coral-board.cmake"><code>cmake/coral-board.cmake</code></a> をインクルードして <code>coral_add_board_targets()</code> を呼び出すと、<code>deploy</code>、<code>deploy-force</code>、<code>run</code> の各ターゲットと、テスト <code>deploy</code> が追加されます。</p>
 <ul>
 <li><strong><code>install(... DESTINATION .)</code></strong>: <code>deploy</code> が転送するファイル。転送先は、ボードの <code>/home/mendel/work/&lt;プロジェクト名&gt;/</code> です</li>
-<li><strong><code>RUN</code></strong>: <code>run</code> ターゲットが、転送先のディレクトリで実行するコマンド。設定時に <code>-DRUN_COMMAND='コマンド'</code> を指定すると、変更できます</li>
+<li><strong><code>RUN</code></strong>: <code>run</code> ターゲットが、転送先のディレクトリで実行するコマンド。設定時に <code>-DRUN_COMMAND='コマンド'</code> を指定すると、別のコマンドを実行します。指定した値はビルドディレクトリのキャッシュに残り、<code>-URUN_COMMAND</code> を指定して設定し直すと、アプリのコマンドに戻ります</li>
 <li><strong><code>coral_add_board_test(名前 "コマンド" "パターン")</code></strong>: 転送先のディレクトリでコマンドを実行するテスト。終了ステータスが 0 で、出力がパターン（<code>grep -E</code> の正規表現）に一致すると、成功です。ラベル <code>board</code> が付きます</li>
 <li><strong><code>add_test()</code></strong>: ホスト PC で実行するテスト。arm64 のプログラムは、コンテナの QEMU（ユーザーモードエミュレーション）で実行されます</li>
 </ul>

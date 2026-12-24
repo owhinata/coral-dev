@@ -1320,7 +1320,7 @@
 <a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>coral<span class="w"> </span>cmake<span class="w"> </span>--build<span class="w"> </span>build/hello_world<span class="w"> </span>--target<span class="w"> </span>run<span class="w">      </span><span class="c1"># deploy の後に、ボードで実行（Ctrl-C で停止）</span>
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>coral<span class="w"> </span>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build/hello_world<span class="w">                </span><span class="c1"># テスト。-LE board を指定すると、ボードを使わないテストだけ</span>
 </code></pre></div>
-<p><code>coral</code> は、引数に指定したコマンドをコンテナの中で実行します（<a href="https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/coral.sh">apps/coral.sh</a>）。</p>
+<p><code>coral</code> は、引数に指定したコマンドをコンテナの中で実行します（<a href="https://github.com/owhinata/coral-dev/blob/9a7f5221d72537a1aa16709b74c58fd907efde7a/apps/coral.sh">apps/coral.sh</a>）。</p>
 <ul>
 <li>リポジトリの中であれば、どのディレクトリでも実行できます。コンテナは、リポジトリをホスト PC と同じパスでマウントします。そのため、ソースとビルドディレクトリは、リポジトリの中に置いてください（<code>build/</code> など）。</li>
 <li>CMake のツールチェーンファイル（<code>cmake/aarch64-toolchain.cmake</code>）は、環境変数 <code>CMAKE_TOOLCHAIN_FILE</code> で自動的に指定されます。</li>
@@ -1331,7 +1331,7 @@
 </ul>
 <div class="admonition note">
 <p class="admonition-title">以前の方法で作成したビルドディレクトリ</p>
-<p>ホスト PC の <code>cmake</code> とツールチェーンファイル <code>cmake/toolchain-coral-aarch64.cmake</code> で作成したアプリのビルドディレクトリは、<code>--fresh</code> を指定して設定し直してください（例: <code>coral cmake --fresh -G Ninja -S apps/hello_world -B build/hello_world</code>）。Edge TPU ランタイムのビルドディレクトリ（<code>build/edgetpu</code>）は、<code>--fresh</code> では設定し直せません。設定がエラーで終了するので、ディレクトリを削除して（<code>rm -rf build/edgetpu</code>）、ビルドし直してください。</p>
+<p>ホスト PC の <code>cmake</code> とツールチェーンファイル <code>cmake/toolchain-coral-aarch64.cmake</code> で作成したアプリのビルドディレクトリは、<code>--fresh</code> を指定して設定し直してください（例: <code>coral cmake --fresh -G Ninja -S apps/hello_world -B build/hello_world</code>）。Edge TPU ランタイムのビルドディレクトリ（<code>build/edgetpu</code>）は、<code>--fresh</code> では設定し直せません。設定がエラーで終了するので、ディレクトリを削除して（<code>rm -rf build/edgetpu</code>）、ビルドし直してください。MobileNetV4 と YOLO26 のビルドディレクトリは、<code>-URUN_COMMAND</code> を指定して設定し直してください（例: <code>cmake -URUN_COMMAND -S apps/yolo26 -B build/yolo26</code>）。以前のキャッシュには <code>run</code> ターゲットのコマンドが保存されていて、そのままでは、入力サイズなどのオプションを変更しても、<code>run</code> が実行するコマンドが変わりません。</p>
 </div>
 <h2 id="_3">次のステップ<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
 <p>環境の準備ができたら、<a href="../../development/hello_world/">Hello World</a> でビルドとデプロイを試してください。</p>

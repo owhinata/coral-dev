@@ -1815,11 +1815,11 @@ Mainline の <code>imx8mq_pcie_init_phy()</code> は、外部オシレーター�
 </tr>
 <tr>
 <td><code>/etc/profile.d/weston.sh</code></td>
-<td>ログインシェルで <code>XDG_RUNTIME_DIR=/run/weston</code> と <code>WAYLAND_DISPLAY</code> を設定する</td>
+<td>ログインシェルで、Weston のソケットがあり、<code>/run/weston</code> の所有者がそのユーザーの場合に、未設定または空の <code>XDG_RUNTIME_DIR</code> に <code>/run/weston</code> を、<code>WAYLAND_DISPLAY</code> に <code>/run/weston/wayland-1</code>（絶対パス）を設定する</td>
 </tr>
 </tbody>
 </table>
-<p>この環境では、SSH でログインしたときに <code>XDG_RUNTIME_DIR</code> が作成されません。そのため、サービスが <code>/run/weston</code> を作成します。SSH から Wayland のアプリを起動する例です。</p>
+<p>Weston は、ログインのセッションではなく、システムのサービスとして起動します。そのため、サービスが <code>/run/weston</code> を作成し（<code>RuntimeDirectory=weston</code>）、ソケットは <code>/run/weston/wayland-1</code> になります。2026-12-24 にボードで確認したところ、SSH のセッションの <code>XDG_RUNTIME_DIR</code> は <code>/run/user/1000</code> で、ログインシェルの <code>WAYLAND_DISPLAY</code> は <code>/run/weston/wayland-1</code> でした。非ログインシェルでは、<code>WAYLAND_DISPLAY</code> は設定されていませんでした。ボードの <code>/etc/profile.d/weston.sh</code> は、<code>rootfs/files/etc/profile.d/weston.sh</code> と同じ内容でした。SSH から Wayland のアプリを起動する例です。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>weston-terminal<span class="w"> </span><span class="p">&amp;</span><span class="w">          </span><span class="c1"># ログインシェル（ssh でログインした状態）では、そのまま実行できる</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># 非ログインシェルとスクリプトでは、環境変数を明示的に指定する</span>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nv">XDG_RUNTIME_DIR</span><span class="o">=</span>/run/weston<span class="w"> </span><span class="nv">WAYLAND_DISPLAY</span><span class="o">=</span>wayland-1<span class="w"> </span>weston-simple-egl

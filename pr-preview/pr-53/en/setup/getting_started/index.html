@@ -1320,7 +1320,7 @@ The deploy scripts also use this key, so you do not need to set up an SSH key ma
 <a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>coral<span class="w"> </span>cmake<span class="w"> </span>--build<span class="w"> </span>build/hello_world<span class="w"> </span>--target<span class="w"> </span>run<span class="w">      </span><span class="c1"># deploy, then run on the board (Ctrl-C to stop)</span>
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>coral<span class="w"> </span>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build/hello_world<span class="w">                </span><span class="c1"># tests; add -LE board for only the tests that do not use the board</span>
 </code></pre></div>
-<p><code>coral</code> runs the command given as its arguments inside the container (<a href="https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/coral.sh">apps/coral.sh</a>).</p>
+<p><code>coral</code> runs the command given as its arguments inside the container (<a href="https://github.com/owhinata/coral-dev/blob/9a7f5221d72537a1aa16709b74c58fd907efde7a/apps/coral.sh">apps/coral.sh</a>).</p>
 <ul>
 <li>It works in any directory inside the repository. The container mounts the repository at the same path as on the host PC. Therefore, keep the source and build directories inside the repository (for example, <code>build/</code>).</li>
 <li>The CMake toolchain file (<code>cmake/aarch64-toolchain.cmake</code>) is set automatically through the environment variable <code>CMAKE_TOOLCHAIN_FILE</code>.</li>
@@ -1331,7 +1331,7 @@ The deploy scripts also use this key, so you do not need to set up an SSH key ma
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Build directories created with the previous method</p>
-<p>Configure the app build directories that were created with <code>cmake</code> on the host PC and the toolchain file <code>cmake/toolchain-coral-aarch64.cmake</code> again with <code>--fresh</code> (for example: <code>coral cmake --fresh -G Ninja -S apps/hello_world -B build/hello_world</code>). The build directory of the Edge TPU runtime (<code>build/edgetpu</code>) cannot be configured again with <code>--fresh</code>. Its configuration exits with an error, so remove the directory (<code>rm -rf build/edgetpu</code>) and build it again.</p>
+<p>Configure the app build directories that were created with <code>cmake</code> on the host PC and the toolchain file <code>cmake/toolchain-coral-aarch64.cmake</code> again with <code>--fresh</code> (for example: <code>coral cmake --fresh -G Ninja -S apps/hello_world -B build/hello_world</code>). The build directory of the Edge TPU runtime (<code>build/edgetpu</code>) cannot be configured again with <code>--fresh</code>. Its configuration exits with an error, so remove the directory (<code>rm -rf build/edgetpu</code>) and build it again. Configure the build directories of MobileNetV4 and YOLO26 again with <code>-URUN_COMMAND</code> (for example: <code>cmake -URUN_COMMAND -S apps/yolo26 -B build/yolo26</code>). The old cache holds the command of the <code>run</code> target, and with it the command that <code>run</code> runs does not change when you change an option such as the input size.</p>
 </div>
 <h2 id="next-steps">Next Steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <p>Once the environment is ready, try building and deploying with <a href="../../development/hello_world/">Hello World</a>.</p>

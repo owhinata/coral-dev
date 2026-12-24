@@ -1374,7 +1374,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>rootfs/build.sh
 </code></pre></div>
 <p>For the max variant of libedgetpu, run <code>rootfs/build.sh max --accept-max-warning</code>. The max variant makes a USB Accelerator run hot, so read the <a href="../litert_pycoral/#std-max">warning</a> before specifying it. The default is the std variant.</p>
-<p>The script (<a href="https://github.com/owhinata/coral-dev/blob/06a894ddb7d2391c8b8126f0ff432c9a953c03ac/rootfs/build.sh">rootfs/build.sh</a>) does the following.</p>
+<p>The script (<a href="https://github.com/owhinata/coral-dev/blob/7185dbe802b62f730eb0dd670de7b8184ed246a9/rootfs/build.sh">rootfs/build.sh</a>) does the following.</p>
 <table>
 <thead>
 <tr>
@@ -1393,11 +1393,11 @@
 </tr>
 <tr>
 <td>Install the packages</td>
-<td>Runs mmdebstrap in a Docker container and installs the packages of <a href="https://github.com/owhinata/coral-dev/blob/06a894ddb7d2391c8b8126f0ff432c9a953c03ac/rootfs/packages">rootfs/packages</a> from the Debian 13 repositories (including the updates and security updates). The arm64 programs run in QEMU inside the container</td>
+<td>Runs mmdebstrap in a Docker container and installs the packages of <a href="https://github.com/owhinata/coral-dev/blob/f3bbea26b99b4f8c564f84f81f7e5dc1a7fa6a1c/rootfs/packages">rootfs/packages</a> from the Debian 13 repositories (including the updates and security updates). The arm64 programs run in QEMU inside the container</td>
 </tr>
 <tr>
 <td>Configure</td>
-<td>Places the kernel modules and the files of <a href="https://github.com/owhinata/coral-dev/blob/06a894ddb7d2391c8b8126f0ff432c9a953c03ac/rootfs/files">rootfs/files/</a>, and creates the <code>mendel</code> user (the password you entered, the public key of the PC's mdt). Installs the <code>.deb</code> packages of libedgetpu and LiteRT's C API, creates the PyCoral venv (<code>/home/mendel/.litert</code>), and enables the services (<a href="https://github.com/owhinata/coral-dev/blob/06a894ddb7d2391c8b8126f0ff432c9a953c03ac/rootfs/in-container.sh">rootfs/in-container.sh</a>)</td>
+<td>Places the kernel modules and the files of <a href="https://github.com/owhinata/coral-dev/blob/06a894ddb7d2391c8b8126f0ff432c9a953c03ac/rootfs/files">rootfs/files/</a>, and creates the <code>mendel</code> user (the password you entered, the public key of the PC's mdt). Installs the <code>.deb</code> packages of libedgetpu and LiteRT's C API, creates the PyCoral venv (<code>/home/mendel/.litert</code>), and enables the services (<a href="https://github.com/owhinata/coral-dev/blob/7185dbe802b62f730eb0dd670de7b8184ed246a9/rootfs/in-container.sh">rootfs/in-container.sh</a>)</td>
 </tr>
 </tbody>
 </table>
@@ -1428,7 +1428,7 @@
 <ul>
 <li>This rootfs contains no Wi-Fi connection settings. After boot, log in on the serial console and connect with <code>nmcli</code> ("Network Configuration" in the <a href="../../setup/getting_started/">Getting Started guide</a>).</li>
 <li>The rootfs contains no SSH host keys. They are generated when the board starts <code>ssh.service</code>.</li>
-<li>To run without the password question, set the environment variable <code>MENDEL_PASSWORD_HASH</code> to the hash of the password (for example, the output of <code>openssl passwd -6</code>). To register another public key instead of mdt's key, set <code>SSH_KEY</code> to the public key file.</li>
+<li>To run without the password question, set the environment variable <code>MENDEL_PASSWORD_HASH</code> to the hash of the password (for example, the output of <code>openssl passwd -6</code>). To register another public key instead of mdt's key, set <code>SSH_KEY</code> to a file that contains exactly one public key.</li>
 </ul>
 <div class="admonition warning">
 <p class="admonition-title">Verified scope (2026-12-24)</p>
@@ -1503,7 +1503,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/debian13-build<span class="w"> </span>scripts/deploy.sh<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span>kernel/debian13/restore-home.sh:restore-home.sh
 </code></pre></div>
-<p>Log in to the board and run the following commands. The script does not overwrite existing files on the SD card. It copies only the files that exist only in the eMMC <code>/home</code> to the SD card. If a PyCoral venv (<code>~/.litert</code>) already exists on the SD card, the script does not merge the eMMC venv into it and keeps the venv on the SD card as it is. If the SSH keys (<code>authorized_keys</code>) differ between the eMMC and the SD card, the script exits with an error. Review the contents, and then merge them manually. The comparison ignores differences in line endings and empty lines.</p>
+<p>Log in to the board and run the following commands. The script does not overwrite existing files on the SD card. It copies only the files that exist only in the eMMC <code>/home</code> to the SD card. If a PyCoral venv (<code>~/.litert</code>) already exists on the SD card, the script does not merge the eMMC venv into it and keeps the venv on the SD card as it is. If the SSH keys (<code>authorized_keys</code>) differ between the eMMC and the SD card, the script exits with an error. Review the contents, and then merge them manually. The comparison ignores differences in line endings and empty lines. The script also exits with an error when either file cannot be read or contains no key.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>sudo<span class="w"> </span>bash<span class="w"> </span>/home/mendel/debian13-build/restore-home.sh<span class="w"> </span>--mount-home
 <a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>sudo<span class="w"> </span>reboot
 </code></pre></div>
