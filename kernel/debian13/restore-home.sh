@@ -13,7 +13,13 @@ mount /dev/mmcblk1p1 /mnt/home-inspect
 cleanup() { if mountpoint -q /mnt/home-inspect; then umount /mnt/home-inspect || true; fi; }
 trap cleanup EXIT
 test "$(stat -c '%u:%g' /mnt/home-inspect/mendel)" = 1000:1000
-cmp /home/mendel/.ssh/authorized_keys /mnt/home-inspect/mendel/.ssh/authorized_keys
+# The keys must be the same. mdt writes its key with CR LF and rootfs/build.sh with LF, so
+# line ends and empty lines are not compared.
+keys() { tr -d '\r' < "$1" | grep -v '^[[:space:]]*$' | sort; }
+if ! diff <(keys /home/mendel/.ssh/authorized_keys) \
+          <(keys /mnt/home-inspect/mendel/.ssh/authorized_keys) > /dev/null; then
+  echo 'The SSH keys of the eMMC and of the SD card differ' >&2; exit 1
+fi
 if [[ -e /mnt/home-inspect/mendel/.litert ]]; then
   echo 'Preserving the existing SD-card PyCoral venv without merging it.'
   rsync -aHAX --numeric-ids --ignore-existing --exclude='/mendel/.litert/***' /home/ /mnt/home-inspect/
