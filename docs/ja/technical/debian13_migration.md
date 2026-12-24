@@ -199,7 +199,7 @@ CORAL_DEPLOY_DIR=/home/mendel/debian13-build scripts/deploy.sh \
   kernel/debian13/restore-home.sh:restore-home.sh
 ```
 
-ボードにログインし、次のコマンドを実行します。スクリプトは、SD にある既存のファイルを上書きせず、eMMC の `/home` にだけあるファイルを SD にコピーします。SD に PyCoral の venv（`~/.litert`）がすでにある場合は、eMMC の venv を統合せず、SD の venv をそのまま残します。SSH 鍵（`authorized_keys`）が eMMC と SD で異なる場合は、スクリプトがエラーで終了します。内容を確認してから、手動で統合してください。比較では、改行コードと空行の違いを無視します。どちらかのファイルを読み取れない場合と、鍵が 1 個もない場合も、スクリプトはエラーで終了します。
+ボードにログインし、次のコマンドを実行します。スクリプトは、SD にある既存のファイルを上書きせず、eMMC の `/home` にだけあるファイルを SD にコピーします。SD に PyCoral の venv（`~/.litert`）がすでにある場合は、eMMC の venv を統合せず、SD の venv をそのまま残します。SSH 鍵（`authorized_keys`）が eMMC と SD で異なる場合は、スクリプトがエラーで終了します。内容を確認してから、手動で統合してください。比較では、改行コードと空行の違いを無視します。どちらかのファイルを読み取れない場合と、有効な公開鍵が 1 個もない場合も、スクリプトはエラーで終了します（`ssh-keygen` で検査します）。
 
 ```bash
 sudo bash /home/mendel/debian13-build/restore-home.sh --mount-home
