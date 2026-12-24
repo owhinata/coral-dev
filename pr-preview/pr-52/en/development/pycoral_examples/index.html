@@ -1557,7 +1557,7 @@
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
 <li>CMake 3.16 or later</li>
-<li>Internet access (only for the first download of the models and test data)</li>
+<li>Internet access. The PC uses it for the first download of the models and test data. For the transfer learning examples, the board downloads the training data, so the board must also be able to reach the internet</li>
 <li>A PyCoral runtime environment on the board. When this page was written, the examples ran with the pycoral and tflite-runtime packages preinstalled on Mendel Linux. The current setup (Debian 13) uses the venv <code>~/.litert</code> (<code>ai-edge-litert</code>, PyCoral, OpenCV) (<a href="../../technical/litert_pycoral/">PyCoral on LiteRT and Python 3.13</a>). ctest runs the examples with <code>BOARD_PYTHON</code> (default: <code>/home/mendel/.litert/bin/python</code>).</li>
 <li>With the setup at the time this page was written, using <code>--display</code> with the examples that output an image required <code>python3-opencv</code> to be installed on the board. The OpenCV in the current venv <code>~/.litert</code> is <code>opencv-python-headless</code>. <code>--display</code> has not been tested on this setup.</li>
 </ul>

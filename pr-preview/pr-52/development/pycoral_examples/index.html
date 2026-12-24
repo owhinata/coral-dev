@@ -1557,7 +1557,7 @@
 <h2 id="prerequisites">前提条件<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
 <li>CMake 3.16 以上</li>
-<li>インターネット接続（初回の、モデルとテストデータのダウンロード時のみ）</li>
+<li>インターネット接続。PC は、初回のモデルとテストデータのダウンロードに使います。転移学習の example では、ボードが訓練データをダウンロードするので、ボードからもインターネットに接続できる必要があります</li>
 <li>ボードに PyCoral の実行環境があること。このページを作成した時点では、Mendel Linux にプリインストールされた pycoral と tflite-runtime で example を実行しました。現在の構成（Debian 13）では、venv <code>~/.litert</code>（<code>ai-edge-litert</code>、PyCoral、OpenCV）を使います（<a href="../../technical/litert_pycoral/">LiteRT + Python 3.13 で PyCoral を使う</a>）。ctest は、<code>BOARD_PYTHON</code>（既定値は <code>/home/mendel/.litert/bin/python</code>）で example を実行します。</li>
 <li>作成した時点の構成では、画像を出力する example で <code>--display</code> を使う場合に、ボードに <code>python3-opencv</code> をインストールする必要がありました。現在の venv <code>~/.litert</code> の OpenCV は <code>opencv-python-headless</code> です。この構成での <code>--display</code> の動作は未確認です。</li>
 </ul>
