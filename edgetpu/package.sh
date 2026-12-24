@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# package.sh <build dir> — Package the cross-built binaries. Run in the builder container by
-# the package target of edgetpu/CMakeLists.txt.
+# package.sh <build dir> — Package the cross-built binaries. Run by the target packages of
+# edgetpu/CMakeLists.txt, in the container of apps/coral.sh.
 #
 # Produces in <build dir>/dist:
 #   libedgetpu1-std / libedgetpu1-max / libedgetpu-dev .deb (arm64)
@@ -12,7 +12,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-# docker exec runs as a user without a home directory; dpkg-buildpackage wants one.
+# dpkg-buildpackage wants a home directory that can be written.
 [ -w "${HOME:-/}" ] || export HOME=/tmp
 source "$SCRIPT_DIR/versions.env"
 BUILD="$(cd "$1" && pwd)"

@@ -32,11 +32,13 @@ if [ -f "$CACHE_FILE" ]; then
 fi
 
 # --- Locate mdt ---
+# mdt on the PATH first: in the container of apps/coral.sh, the venv of the computer
+# (.venv) does not run, because its Python is another one.
 MDT=""
-if [ -x "$PROJECT_ROOT/.venv/bin/mdt" ]; then
-    MDT="$PROJECT_ROOT/.venv/bin/mdt"
-elif command -v mdt &>/dev/null; then
+if command -v mdt &>/dev/null; then
     MDT="mdt"
+elif [ -x "$PROJECT_ROOT/.venv/bin/mdt" ]; then
+    MDT="$PROJECT_ROOT/.venv/bin/mdt"
 else
     echo "Error: mdt not found." >&2
     echo "  Run: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt" >&2

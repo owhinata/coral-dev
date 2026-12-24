@@ -125,9 +125,8 @@ function(yolo26_add_model name weights)
         COMMAND ${COMPILER} -s -o ${WORK} ${cpu}
         DEPENDS ${COMPILER} ${cpu}
         COMMENT "Compiling ${name} for the Edge TPU")
-    set(deploy "${WORK}/${name}.json:${name}.json" "${cpu}:${name}.tflite" "${tpu}:${name}_edgetpu.tflite")
     set(MODEL_FILES ${MODEL_FILES} ${cpu} ${tpu} ${WORK}/${name}.json PARENT_SCOPE)
-    set(DEPLOY_MODELS ${DEPLOY_MODELS} ${deploy} PARENT_SCOPE)
+    set(DEPLOY_MODELS ${DEPLOY_MODELS} ${WORK}/${name}.json ${cpu} ${tpu} PARENT_SCOPE)
 endfunction()
 
 yolo26_add_model(${NAME} ${WEIGHTS})
@@ -144,9 +143,8 @@ set(NAME_HEAD yolo26n-head_${SIZE})
 set(HEAD_MODEL OFF)
 if(EXISTS ${WORK}/head/${NAME_HEAD}_edgetpu.tflite)
     set(HEAD_MODEL ON)
-    list(APPEND DEPLOY_MODELS "${WORK}/head/${NAME_HEAD}.json:${NAME_HEAD}.json"
-         "${WORK}/head/${NAME_HEAD}.tflite:${NAME_HEAD}.tflite"
-         "${WORK}/head/${NAME_HEAD}_edgetpu.tflite:${NAME_HEAD}_edgetpu.tflite")
+    list(APPEND DEPLOY_MODELS ${WORK}/head/${NAME_HEAD}.json ${WORK}/head/${NAME_HEAD}.tflite
+         ${WORK}/head/${NAME_HEAD}_edgetpu.tflite)
 endif()
 
 # --- Accuracy on the PC (all 4952 validation images, a few minutes) ---
@@ -162,134 +160,90 @@ add_custom_target(evaluate
     USES_TERMINAL)
 
 # --- Deploy ---
-include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/coral-deploy.cmake)
+# What the target deploy copies to the board
+install(FILES
+    ${DEPLOY_MODELS}
+    ${WORK}/${SAMPLE}
+    ${SRC}/yolo26.py
+    ${SRC}/detect.py
+    ${SRC}/coco.py
+    ${SRC}/board_eval.py
+    ${SRC}/edgetpuvision_detect.py
+    ${SRC}/edgetpuvision_counter.py
+    ${SRC}/tracker.py
+    ${SRC}/counter.py
+    ${SRC}/object_blurrer.py
+    ${SRC}/head_faces.py
+    ${SRC}/faces.py
+    ${SRC}/edgetpuvision_gym.py
+    ${SRC}/gym.py
+    ${WORK}/${POSE_VIDEO}
+    ${WORK}/${COUNTER_VIDEO}
+    DESTINATION .)
 
-set(DEPLOY_DIR /home/mendel/work/yolo26)
-set(BOARD_PYTHON /home/mendel/.litert/bin/python CACHE STRING
-    "Python interpreter on the board (venv with PyCoral)")
+# The first 500 validation images (about 150 MB), only needed for the accuracy test
+# (target deploy-eval).
+install(FILES ${DATA}/board${SIZE}_uint8.npy DESTINATION . COMPONENT eval)
 
-coral_add_deploy_target(
-    DEPLOY_DIR ${DEPLOY_DIR}
-    DEPENDS model
-    FILES ${DEPLOY_MODELS}
-          "${WORK}/${SAMPLE}:${SAMPLE}"
-          "${SRC}/yolo26.py:yolo26.py"
-          "${SRC}/detect.py:detect.py"
-          "${SRC}/coco.py:coco.py"
-          "${SRC}/board_eval.py:board_eval.py"
-          "${SRC}/edgetpuvision_detect.py:edgetpuvision_detect.py"
-          "${SRC}/edgetpuvision_counter.py:edgetpuvision_counter.py"
-          "${SRC}/tracker.py:tracker.py"
-          "${SRC}/counter.py:counter.py"
-          "${SRC}/object_blurrer.py:object_blurrer.py"
-          "${SRC}/head_faces.py:head_faces.py"
-          "${SRC}/faces.py:faces.py"
-          "${SRC}/edgetpuvision_gym.py:edgetpuvision_gym.py"
-          "${SRC}/gym.py:gym.py"
-          "${WORK}/${POSE_VIDEO}:${POSE_VIDEO}"
-          "${WORK}/${COUNTER_VIDEO}:${COUNTER_VIDEO}"
-)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/coral-board.cmake)
+set(DEPLOY_DIR ${CORAL_BOARD_DIR})
 
-# The first 500 validation images (about 150 MB), only needed for the accuracy test.
-add_custom_target(deploy-eval
-    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}" "CORAL_DEPLOY_DIR=${DEPLOY_DIR}"
-            ${_CORAL_SCRIPTS_DIR}/deploy.sh "${DATA}/board${SIZE}_uint8.npy:board${SIZE}_uint8.npy"
-    DEPENDS ${DATA}/board${SIZE}_uint8.npy
-    USES_TERMINAL)
-
-# Absolute paths: the run target passes the command through make, which would split "cd ... &&".
+# Absolute paths: edgetpuvision.sh changes to its own directory before it runs the app.
 set(DETECT "${BOARD_PYTHON} ${DEPLOY_DIR}/detect.py --input ${DEPLOY_DIR}/${SAMPLE}")
-coral_add_run_target(COMMAND "${DETECT} --model ${DEPLOY_DIR}/${NAME} --output ${DEPLOY_DIR}/result.jpg")
+coral_add_board_targets(
+    RUN "${DETECT} --model ${DEPLOY_DIR}/${NAME} --output ${DEPLOY_DIR}/result.jpg"
+    DEPENDS model)
+coral_add_board_deploy(deploy-eval COMPONENT eval DEPENDS ${DATA}/board${SIZE}_uint8.npy)
 
 # YOLO26n in edgetpuvision (camera -> Edge TPU -> HDMI display or browser) until Ctrl-C.
 # edgetpuvision runs src/edgetpuvision_detect.py; deploy apps/edgetpuvision first
-# (cmake --build build/edgetpuvision --target deploy). The fine-tuned model is used if it was built.
+# (coral cmake --build build/edgetpuvision --target deploy). The fine-tuned model is used if it was built.
 set(ETV "bash /home/mendel/work/edgetpuvision/edgetpuvision.sh ${DEPLOY_DIR}/edgetpuvision_detect.py")
 set(ETV_MODEL ${DEPLOY_DIR}/${NAME})
 if(QAT_WEIGHTS)
     set(ETV_MODEL ${DEPLOY_DIR}/${NAME_QAT})
 endif()
-add_custom_target(run-edgetpuvision
-    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
-            ${_CORAL_SCRIPTS_DIR}/run.sh "${ETV} main --model ${ETV_MODEL}"
-    USES_TERMINAL
-    COMMENT "Running YOLO26n in edgetpuvision on Coral Dev Board (HDMI)")
-add_dependencies(run-edgetpuvision deploy)
+coral_add_board_run(run-edgetpuvision "${ETV} main --model ${ETV_MODEL}")
 # Streamed to a browser: http://<board>:4664/
-add_custom_target(run-edgetpuvision-server
-    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
-            ${_CORAL_SCRIPTS_DIR}/run.sh "${ETV} main_server --model ${ETV_MODEL}"
-    USES_TERMINAL
-    COMMENT "Running YOLO26n in edgetpuvision's streaming server on Coral Dev Board")
-add_dependencies(run-edgetpuvision-server deploy)
+coral_add_board_run(run-edgetpuvision-server "${ETV} main_server --model ${ETV_MODEL}")
 
 # Counting objects that cross a line (like Ultralytics' ObjectCounter), shown the same two ways.
 # Pass other options by calling edgetpuvision.sh directly, e.g. --line 0,0.5,1,0.5 --filter person.
 set(ETV_COUNTER "bash /home/mendel/work/edgetpuvision/edgetpuvision.sh ${DEPLOY_DIR}/edgetpuvision_counter.py")
-add_custom_target(run-counter
-    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
-            ${_CORAL_SCRIPTS_DIR}/run.sh "${ETV_COUNTER} main --model ${ETV_MODEL}"
-    USES_TERMINAL
-    COMMENT "Running the YOLO26n object counter on Coral Dev Board (HDMI)")
-add_dependencies(run-counter deploy)
-add_custom_target(run-counter-server
-    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
-            ${_CORAL_SCRIPTS_DIR}/run.sh "${ETV_COUNTER} main_server --model ${ETV_MODEL}"
-    USES_TERMINAL
-    COMMENT "Running the YOLO26n object counter's streaming server on Coral Dev Board")
-add_dependencies(run-counter-server deploy)
+coral_add_board_run(run-counter "${ETV_COUNTER} main --model ${ETV_MODEL}")
+coral_add_board_run(run-counter-server "${ETV_COUNTER} main_server --model ${ETV_MODEL}")
 
 # Hiding people with a mosaic before the video is encoded (like Ultralytics' ObjectBlurrer):
 # its own pipelines, with edgetpuvision's streaming server only. Browser: http://<board>:4664/
 set(BLUR "bash /home/mendel/work/edgetpuvision/edgetpuvision.sh ${DEPLOY_DIR}/object_blurrer.py")
-add_custom_target(run-blur-server
-    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
-            ${_CORAL_SCRIPTS_DIR}/run.sh "${BLUR} main_server --model ${ETV_MODEL}"
-    USES_TERMINAL
-    COMMENT "Running the YOLO26n object blurrer's streaming server on Coral Dev Board")
-add_dependencies(run-blur-server deploy)
+coral_add_board_run(run-blur-server "${BLUR} main_server --model ${ETV_MODEL}")
 
 # Cartoon faces over the heads, with the blurrer's pipelines. Browser: http://<board>:4664/
 set(FACES "bash /home/mendel/work/edgetpuvision/edgetpuvision.sh ${DEPLOY_DIR}/head_faces.py")
 if(HEAD_MODEL)
-    add_custom_target(run-faces-server
-        COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
-                ${_CORAL_SCRIPTS_DIR}/run.sh "${FACES} main_server --model ${DEPLOY_DIR}/${NAME_HEAD}"
-        USES_TERMINAL
-        COMMENT "Running the head faces' streaming server on Coral Dev Board")
-    add_dependencies(run-faces-server deploy)
+    coral_add_board_run(run-faces-server "${FACES} main_server --model ${DEPLOY_DIR}/${NAME_HEAD}")
 endif()
 
 # Counting workout repetitions from the pose (like Ultralytics' AIGym), shown the same two ways.
 # Pass other options by calling edgetpuvision.sh directly, e.g. --kpts 5,7,9 for the left arm.
 set(ETV_GYM "bash /home/mendel/work/edgetpuvision/edgetpuvision.sh ${DEPLOY_DIR}/edgetpuvision_gym.py")
-add_custom_target(run-gym
-    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
-            ${_CORAL_SCRIPTS_DIR}/run.sh "${ETV_GYM} main --model ${DEPLOY_DIR}/${NAME_POSE}"
-    USES_TERMINAL
-    COMMENT "Running the YOLO26n-pose workout counter on Coral Dev Board (HDMI)")
-add_dependencies(run-gym deploy)
-add_custom_target(run-gym-server
-    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
-            ${_CORAL_SCRIPTS_DIR}/run.sh "${ETV_GYM} main_server --model ${DEPLOY_DIR}/${NAME_POSE}"
-    USES_TERMINAL
-    COMMENT "Running the YOLO26n-pose workout counter's streaming server on Coral Dev Board")
-add_dependencies(run-gym-server deploy)
+coral_add_board_run(run-gym "${ETV_GYM} main --model ${DEPLOY_DIR}/${NAME_POSE}")
+coral_add_board_run(run-gym-server "${ETV_GYM} main_server --model ${DEPLOY_DIR}/${NAME_POSE}")
 
 # mAP of the Edge TPU: the board prints its detections, the PC scores them. Needs deploy-eval.
 set(BOARD_EVAL "${BOARD_PYTHON} ${DEPLOY_DIR}/board_eval.py")
 set(BOARD_COMMANDS
-    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}" ${_CORAL_SCRIPTS_DIR}/run.sh
+    COMMAND ${_CORAL_BOARD_ENV} ${_CORAL_SCRIPTS_DIR}/run.sh
             "${BOARD_EVAL} ${DEPLOY_DIR}/${NAME} ${DEPLOY_DIR}/board${SIZE}_uint8.npy" > ${WORK}/board_${NAME}.txt
     COMMAND ${PY} ${SRC}/evaluate.py --data ${DATA} --detections ${WORK}/board_${NAME}.txt)
 if(QAT_WEIGHTS)
     list(APPEND BOARD_COMMANDS
-        COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}" ${_CORAL_SCRIPTS_DIR}/run.sh
+        COMMAND ${_CORAL_BOARD_ENV} ${_CORAL_SCRIPTS_DIR}/run.sh
                 "${BOARD_EVAL} ${DEPLOY_DIR}/${NAME_QAT} ${DEPLOY_DIR}/board${SIZE}_uint8.npy" > ${WORK}/board_${NAME_QAT}.txt
         COMMAND ${PY} ${SRC}/evaluate.py --data ${DATA} --detections ${WORK}/board_${NAME_QAT}.txt)
 endif()
 list(APPEND BOARD_COMMANDS
-    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}" ${_CORAL_SCRIPTS_DIR}/run.sh
+    COMMAND ${_CORAL_BOARD_ENV} ${_CORAL_SCRIPTS_DIR}/run.sh
             "${BOARD_EVAL} ${DEPLOY_DIR}/${NAME_POSE} ${DEPLOY_DIR}/board${SIZE}_uint8.npy" > ${WORK}/board_${NAME_POSE}.txt
     COMMAND ${PY} ${SRC}/evaluate.py --data ${DATA} --detections ${WORK}/board_${NAME_POSE}.txt)
 add_custom_target(evaluate-board
@@ -298,66 +252,49 @@ add_custom_target(evaluate-board
     USES_TERMINAL)
 
 # --- Tests (ctest) ---
-enable_testing()
-
-add_test(NAME detect-edgetpu
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh "${DETECT} --model ${DEPLOY_DIR}/${NAME}")
-set_tests_properties(detect-edgetpu PROPERTIES LABELS "edgetpu" PASS_REGULAR_EXPRESSION "person: 0")
-
-add_test(NAME detect-cpu
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh "${DETECT} --model ${DEPLOY_DIR}/${NAME} --cpu")
-set_tests_properties(detect-cpu PROPERTIES LABELS "cpu" PASS_REGULAR_EXPRESSION "person: 0")
+coral_add_board_test(detect-edgetpu "${DETECT} --model ${DEPLOY_DIR}/${NAME}" "person: 0"
+    LABELS edgetpu)
+coral_add_board_test(detect-cpu "${DETECT} --model ${DEPLOY_DIR}/${NAME} --cpu" "person: 0"
+    LABELS cpu)
 
 # Headless for 10 s; needs apps/edgetpuvision deployed.
-add_test(NAME edgetpuvision
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "ETV_DURATION=10 ${ETV} main --model ${ETV_MODEL} --displaymode none --print")
-set_tests_properties(edgetpuvision PROPERTIES
-    LABELS "edgetpu;camera;gpu"
-    PASS_REGULAR_EXPRESSION "Inference \\(rate=[1-9]")
+coral_add_board_test(edgetpuvision
+    "ETV_DURATION=10 ${ETV} main --model ${ETV_MODEL} --displaymode none --print"
+    "Inference \\(rate=[1-9]"
+    LABELS edgetpu camera gpu)
 
 # The counter on the test video, without a display. The people there walk up and down, so the
 # line is the horizontal one across the middle instead of the default vertical one.
-add_test(NAME counter
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "${ETV_COUNTER} main --model ${ETV_MODEL} --source ${DEPLOY_DIR}/${COUNTER_VIDEO} --displaymode none --print --line 0,0.5,1,0.5")
-set_tests_properties(counter PROPERTIES
-    LABELS "edgetpu;gpu"
-    PASS_REGULAR_EXPRESSION "(IN|OUT) #[0-9]+ person")
+coral_add_board_test(counter
+    "${ETV_COUNTER} main --model ${ETV_MODEL} --source ${DEPLOY_DIR}/${COUNTER_VIDEO} --displaymode none --print --line 0,0.5,1,0.5"
+    "(IN|OUT) #[0-9]+ person"
+    LABELS edgetpu gpu)
 
-add_test(NAME detect-pose-edgetpu
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh "${DETECT} --model ${DEPLOY_DIR}/${NAME_POSE}")
-set_tests_properties(detect-pose-edgetpu PROPERTIES
-    LABELS "edgetpu;pose" PASS_REGULAR_EXPRESSION "person: 0.[0-9]+ .*, ([5-9]|1[0-7]) of 17 keypoints visible")
+coral_add_board_test(detect-pose-edgetpu "${DETECT} --model ${DEPLOY_DIR}/${NAME_POSE}"
+    "person: 0.[0-9]+ .*, ([5-9]|1[0-7]) of 17 keypoints visible"
+    LABELS edgetpu pose)
 
 # One push-up in Ultralytics' AIGym test video (Ultralytics' AIGym also counts 1)
-add_test(NAME gym
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "${ETV_GYM} main --model ${DEPLOY_DIR}/${NAME_POSE} --source ${DEPLOY_DIR}/${POSE_VIDEO} --displaymode none --print")
-set_tests_properties(gym PROPERTIES
-    LABELS "edgetpu;gpu;pose"
-    PASS_REGULAR_EXPRESSION "COUNT id:[0-9]+ 1")
+coral_add_board_test(gym
+    "${ETV_GYM} main --model ${DEPLOY_DIR}/${NAME_POSE} --source ${DEPLOY_DIR}/${POSE_VIDEO} --displaymode none --print"
+    "COUNT id:[0-9]+ 1"
+    LABELS edgetpu gpu pose)
 
 # Mosaics the people in the same video and writes ~/work/yolo26/blur_result.mp4 on the board.
-add_test(NAME blur
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "${BLUR} main --model ${ETV_MODEL} --source ${DEPLOY_DIR}/${COUNTER_VIDEO} --output ${DEPLOY_DIR}/blur_result.mp4")
-set_tests_properties(blur PROPERTIES
-    LABELS "edgetpu;gpu"
-    PASS_REGULAR_EXPRESSION "frames 62, frames with hidden objects [1-9]")
+coral_add_board_test(blur
+    "${BLUR} main --model ${ETV_MODEL} --source ${DEPLOY_DIR}/${COUNTER_VIDEO} --output ${DEPLOY_DIR}/blur_result.mp4"
+    "frames 62, frames with hidden objects [1-9]"
+    LABELS edgetpu gpu)
 
 # Faces on the people in the same video; writes ~/work/yolo26/faces_result.mp4 on the board.
 if(HEAD_MODEL)
-    add_test(NAME faces
-        COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-                "${FACES} main --model ${DEPLOY_DIR}/${NAME_HEAD} --source ${DEPLOY_DIR}/${COUNTER_VIDEO} --output ${DEPLOY_DIR}/faces_result.mp4")
-    set_tests_properties(faces PROPERTIES
-        LABELS "edgetpu;gpu;head"
-        PASS_REGULAR_EXPRESSION "frames 62, frames with hidden objects [1-9]")
+    coral_add_board_test(faces
+        "${FACES} main --model ${DEPLOY_DIR}/${NAME_HEAD} --source ${DEPLOY_DIR}/${COUNTER_VIDEO} --output ${DEPLOY_DIR}/faces_result.mp4"
+        "frames 62, frames with hidden objects [1-9]"
+        LABELS edgetpu gpu head)
 endif()
 
 if(QAT_WEIGHTS)
-    add_test(NAME detect-qat-edgetpu
-        COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh "${DETECT} --model ${DEPLOY_DIR}/${NAME_QAT}")
-    set_tests_properties(detect-qat-edgetpu PROPERTIES LABELS "edgetpu;qat" PASS_REGULAR_EXPRESSION "person: 0")
+    coral_add_board_test(detect-qat-edgetpu "${DETECT} --model ${DEPLOY_DIR}/${NAME_QAT}" "person: 0"
+        LABELS edgetpu qat)
 endif()

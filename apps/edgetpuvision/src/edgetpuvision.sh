@@ -88,6 +88,10 @@ export GST_PLUGIN_PATH="$DIR/plugins${GST_PLUGIN_PATH:+:$GST_PLUGIN_PATH}"
 cd "$DIR"
 cmd=("$PYTHON" "$DIR/run_app.py" "${app_args[@]}" "${args[@]}")
 if [ -n "${ETV_DURATION:-}" ]; then
-  exec timeout -s INT "$ETV_DURATION" "${cmd[@]}"
+  status=0
+  timeout -s INT "$ETV_DURATION" "${cmd[@]}" || status=$?
+  # 124: timeout stopped the app, as asked. The tests on the board need the status 0.
+  [ "$status" != 124 ] || status=0
+  exit "$status"
 fi
 exec "${cmd[@]}"

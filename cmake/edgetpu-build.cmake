@@ -8,8 +8,9 @@
 #                                       # a target of this project that builds <target> of
 #                                       # build/edgetpu at build time
 #
-# build/edgetpu is configured with the Docker toolchain. Its first build takes ten minutes or
-# more. Sets EDGETPU_BUILD_DIR.
+# For projects that are configured with the command coral (apps/coral.sh): build/edgetpu is
+# configured and built in the same container. Its first build takes ten minutes or more. Sets
+# EDGETPU_BUILD_DIR.
 
 get_filename_component(_edgetpu_repo "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 set(EDGETPU_BUILD_DIR "${_edgetpu_repo}/build/edgetpu")
@@ -22,7 +23,7 @@ function(edgetpu_configure)
         message(STATUS "Configuring edgetpu in ${EDGETPU_BUILD_DIR}")
         execute_process(
             COMMAND "${CMAKE_COMMAND}" -G Ninja -S "${_edgetpu_repo}/edgetpu" -B "${EDGETPU_BUILD_DIR}"
-                    "-DCMAKE_TOOLCHAIN_FILE=${_edgetpu_repo}/cmake/toolchain-coral-aarch64.cmake"
+                    "-DCMAKE_TOOLCHAIN_FILE=${_edgetpu_repo}/cmake/aarch64-toolchain.cmake"
             RESULT_VARIABLE rc)
         if(rc)
             message(FATAL_ERROR "Configuring edgetpu failed")

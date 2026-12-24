@@ -6,13 +6,13 @@
 #   - benchmark_model (target benchmark, not built by default; apps/litert-benchmark builds it)
 # and the .deb packages, unpacked into a sysroot for linking apps (cmake/coral-edgetpu.cmake).
 #
-#   cmake -G Ninja -B build/edgetpu -S edgetpu \
-#       -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
-#   cmake --build build/edgetpu                     # -> build/edgetpu/{dist,sysroot}
-#   cmake --build build/edgetpu --target benchmark  # -> build/edgetpu/tools/benchmark_model
+#   source apps/coral.sh
+#   coral cmake -G Ninja -S edgetpu -B build/edgetpu
+#   coral cmake --build build/edgetpu                     # -> build/edgetpu/{dist,sysroot}
+#   coral cmake --build build/edgetpu --target benchmark  # -> build/edgetpu/tools/benchmark_model
 #
-# The compilers run in the builder image (cmake/toolchain-coral-aarch64.cmake), and so do the
-# tools used during the build (flatc for the build machine, Python, dpkg; cmake/docker/run).
+# The build runs in the container of apps/coral.sh (rootfs/Dockerfile), which has the compilers
+# and the tools used during the build (flatc for the build machine, Python, dpkg).
 #
 # The LiteRT sources include each other as "tflite/...". libedgetpu / libcoral / pycoral still
 # use the historical "tensorflow/lite/..." paths, so a symlink shim provides that prefix.
@@ -24,12 +24,13 @@ set(CMAKE_CXX_FLAGS "" CACHE STRING "")
 project(edgetpu-litert C CXX)
 
 if(NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
-  message(FATAL_ERROR "Configure with "
-                      "-DCMAKE_TOOLCHAIN_FILE=<repo>/cmake/toolchain-coral-aarch64.cmake")
+  message(FATAL_ERROR "Configure with the command coral (apps/coral.sh): "
+                      "coral cmake -G Ninja -S edgetpu -B build/edgetpu")
 endif()
-
-get_filename_component(REPO_DIR "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
-set(RUN "${REPO_DIR}/cmake/docker/run")   # runs a command in the builder container
+# Nothing of this build runs in QEMU, as when the libraries were tested on the board: with an
+# emulator, the checks of LiteRT and its dependencies that run a program would give other
+# results than without.
+unset(CMAKE_CROSSCOMPILING_EMULATOR)
 
 # --- Sources (versions.env, fetched into edgetpu/src) -----------------------
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/fetch.cmake")
@@ -46,7 +47,7 @@ set(LITERT_DIR "${EDGETPU_SRC_DIR}/LiteRT")
 set(LIBEDGETPU_DIR "${EDGETPU_SRC_DIR}/libedgetpu")
 set(LIBCORAL_DIR "${EDGETPU_SRC_DIR}/libcoral")
 set(PYCORAL_DIR "${EDGETPU_SRC_DIR}/pycoral")
-# Paths inside the builder image
+# Paths in the container
 set(PYTHON_INCLUDE_DIR "/usr/include/python3.13" CACHE PATH "")
 set(NUMPY_INCLUDE_DIR "/opt/numpy/numpy/_core/include" CACHE PATH "")
 set(PYTHON_EXT_SUFFIX ".cpython-313-aarch64-linux-gnu.so" CACHE STRING "")
@@ -60,24 +61,25 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(BUILD_SHARED_LIBS OFF)
 
 # --- flatc for the build machine ---------------------------------------------
-# Built once at configure time with the image's native compilers. The host may have an older
-# glibc than the image, so the binary runs in the container too: host-tools/flatc is a script
-# that does that, and LiteRT finds it through TFLITE_HOST_TOOLS_DIR.
+# Built once at configure time with the container's native compilers; LiteRT finds it through
+# TFLITE_HOST_TOOLS_DIR. Without the toolchain file of the environment, which is for the board.
 set(HOST_TOOLS_DIR "${CMAKE_BINARY_DIR}/host-tools")
 set(HOST_FLATC "${HOST_TOOLS_DIR}/flatc")
 if(NOT EXISTS "${HOST_FLATC}")
   set(_flatc_build "${CMAKE_BINARY_DIR}/host-flatc")
   message(STATUS "Building flatc for the build machine")
   execute_process(
-    COMMAND "${CMAKE_COMMAND}" -G Ninja
+    COMMAND "${CMAKE_COMMAND}" -E env --unset=CMAKE_TOOLCHAIN_FILE
+            "${CMAKE_COMMAND}" -G Ninja
             -S "${LITERT_DIR}/tflite/tools/cmake/native_tools/flatbuffers" -B "${_flatc_build}"
-            -DCMAKE_BUILD_TYPE=Release
-            "-DCMAKE_C_COMPILER=${REPO_DIR}/cmake/docker/gcc"
-            "-DCMAKE_CXX_COMPILER=${REPO_DIR}/cmake/docker/g++"
-            "-DCMAKE_USER_MAKE_RULES_OVERRIDE=${REPO_DIR}/cmake/docker/rules-override.cmake"
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
     OUTPUT_QUIET RESULT_VARIABLE _rc)
   if(NOT _rc)
-    execute_process(COMMAND "${CMAKE_COMMAND}" --build "${_flatc_build}" OUTPUT_QUIET RESULT_VARIABLE _rc)
+    # flatc is an external project there, which is configured during this build.
+    execute_process(
+      COMMAND "${CMAKE_COMMAND}" -E env --unset=CMAKE_TOOLCHAIN_FILE
+              "${CMAKE_COMMAND}" --build "${_flatc_build}"
+      OUTPUT_QUIET RESULT_VARIABLE _rc)
   endif()
   file(GLOB_RECURSE _flatc "${_flatc_build}/*/flatc")
   list(FILTER _flatc EXCLUDE REGEX "/CMakeFiles/")
@@ -85,9 +87,7 @@ if(NOT EXISTS "${HOST_FLATC}")
     message(FATAL_ERROR "Building flatc for the build machine failed")
   endif()
   list(GET _flatc 0 _flatc)
-  file(WRITE "${HOST_TOOLS_DIR}/flatc.tmp" "#!/bin/sh\nexec '${RUN}' '${_flatc}' \"$@\"\n")
-  file(CHMOD "${HOST_TOOLS_DIR}/flatc.tmp" FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
-  file(RENAME "${HOST_TOOLS_DIR}/flatc.tmp" "${HOST_FLATC}")
+  file(COPY "${_flatc}" DESTINATION "${HOST_TOOLS_DIR}")
 endif()
 
 # --- LiteRT (TensorFlow Lite) as a static library --------------------------
@@ -136,7 +136,7 @@ add_custom_command(
   DEPENDS "${LIBEDGETPU_DIR}/api/driver_options.fbs")
 add_custom_command(
   OUTPUT "${GEN_DIR}/driver/usb/usb_latest_firmware.h"
-  COMMAND "${RUN}" python3 "${CMAKE_CURRENT_LIST_DIR}/cmake/gen_firmware.py"
+  COMMAND python3 "${CMAKE_CURRENT_LIST_DIR}/cmake/gen_firmware.py"
           "${GEN_DIR}/driver/usb/usb_latest_firmware.h"
           "${LIBEDGETPU_DIR}/driver/usb/apex_latest_single_ep.bin"
           "${LIBEDGETPU_DIR}/driver/usb/apex_latest_multi_ep.bin"
@@ -255,8 +255,7 @@ add_library(_pywrap_coral MODULE
   "${LITERT_DIR}/tflite/converter/schema/schema_conversion_utils.cc")
 target_include_directories(_pywrap_coral PRIVATE
   "${LIBCORAL_DIR}" "${LIBEDGETPU_DIR}" "${SHIM_DIR}" "${LITERT_DIR}")
-# SYSTEM (-isystem): these exist only in the image, and -MMD leaves system headers out of the
-# dependency files that the host's Ninja reads.
+# SYSTEM (-isystem): no warnings from the headers of Python and NumPy.
 target_include_directories(_pywrap_coral SYSTEM PRIVATE
   "${PYTHON_INCLUDE_DIR}" "${NUMPY_INCLUDE_DIR}")
 target_compile_options(_pywrap_coral PRIVATE -fvisibility=hidden)
@@ -275,7 +274,7 @@ set_target_properties(_pywrap_coral PROPERTIES
 # A Python extension links with unresolved symbols allowed, so check that nothing but
 # libc/libstdc++/CPython/libedgetpu is left open.
 add_custom_command(TARGET _pywrap_coral POST_BUILD
-  COMMAND "${RUN}" sh -c "missing=$(aarch64-linux-gnu-nm -D --undefined-only \"$0\" | awk '{print $2}' | c++filt | grep -E '^(tflite|coral|absl|google|flatbuffers|Eigen|ruy|xnnpack)::' || true); if [ -n \"$missing\" ]; then echo \"Unresolved symbols in _pywrap_coral:\" >&2; echo \"$missing\" >&2; exit 1; fi"
+  COMMAND sh -c "missing=$(aarch64-linux-gnu-nm -D --undefined-only \"$0\" | awk '{print $2}' | c++filt | grep -E '^(tflite|coral|absl|google|flatbuffers|Eigen|ruy|xnnpack)::' || true); if [ -n \"$missing\" ]; then echo \"Unresolved symbols in _pywrap_coral:\" >&2; echo \"$missing\" >&2; exit 1; fi"
           "$<TARGET_FILE:_pywrap_coral>"
   VERBATIM)
 
@@ -298,12 +297,12 @@ set_target_properties(tensorflowlite_c PROPERTIES
 
 # --- Packages ------------------------------------------------------------------
 # .deb packages and PyCoral wheels in dist/, and the board's packages unpacked in sysroot/
-# (package.sh, run in the container).
+# (package.sh).
 set(DIST_DIR "${CMAKE_BINARY_DIR}/dist")
 set(SYSROOT_DIR "${CMAKE_BINARY_DIR}/sysroot")
 add_custom_command(
   OUTPUT "${SYSROOT_DIR}/.versions"
-  COMMAND "${RUN}" "${CMAKE_CURRENT_LIST_DIR}/package.sh" "${CMAKE_BINARY_DIR}"
+  COMMAND "${CMAKE_CURRENT_LIST_DIR}/package.sh" "${CMAKE_BINARY_DIR}"
   DEPENDS edgetpu_std edgetpu_max _pywrap_coral tensorflowlite_c
           "${CMAKE_CURRENT_LIST_DIR}/package.sh" "${CMAKE_CURRENT_LIST_DIR}/cmake/make_wheel.py"
           "${CMAKE_CURRENT_LIST_DIR}/versions.env"
@@ -315,7 +314,7 @@ add_custom_target(packages ALL DEPENDS "${SYSROOT_DIR}/.versions")
 add_custom_command(
   OUTPUT "${CMAKE_BINARY_DIR}/tools/benchmark_model"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_BINARY_DIR}/tools"
-  COMMAND "${RUN}" aarch64-linux-gnu-strip -o "${CMAKE_BINARY_DIR}/tools/benchmark_model"
+  COMMAND aarch64-linux-gnu-strip -o "${CMAKE_BINARY_DIR}/tools/benchmark_model"
           "$<TARGET_FILE:benchmark_model>"
   DEPENDS benchmark_model
   VERBATIM)

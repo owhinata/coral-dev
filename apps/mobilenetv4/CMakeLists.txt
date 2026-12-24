@@ -105,82 +105,59 @@ add_custom_target(evaluate
     USES_TERMINAL)
 
 # --- Deploy ---
-include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/coral-deploy.cmake)
-
-set(DEPLOY_DIR /home/mendel/work/mobilenetv4)
-set(BOARD_PYTHON /home/mendel/.litert/bin/python CACHE STRING
-    "Python interpreter on the board (venv with PyCoral)")
-
-set(DEPLOY_FILES
-    "${WORK}/${NAME}.tflite:${NAME}.tflite"
-    "${WORK}/${NAME}_edgetpu.tflite:${NAME}_edgetpu.tflite"
-    "${WORK}/imagenet_labels_1000.txt:imagenet_labels_1000.txt"
-    "${WORK}/parrot.jpg:parrot.jpg"
-    "${SRC}/classify.py:classify.py"
-    "${SRC}/evaluate.py:evaluate.py"
-)
+# What the target deploy copies to the board
+install(FILES
+    ${WORK}/${NAME}.tflite
+    ${WORK}/${NAME}_edgetpu.tflite
+    ${WORK}/imagenet_labels_1000.txt
+    ${WORK}/parrot.jpg
+    ${SRC}/classify.py
+    ${SRC}/evaluate.py
+    DESTINATION .)
 if(QAT_WEIGHTS)
-    list(APPEND DEPLOY_FILES
-        "${WORK}/${NAME_QAT}.tflite:${NAME_QAT}.tflite"
-        "${WORK}/${NAME_QAT}_edgetpu.tflite:${NAME_QAT}_edgetpu.tflite")
+    install(FILES ${WORK}/${NAME_QAT}.tflite ${WORK}/${NAME_QAT}_edgetpu.tflite DESTINATION .)
 endif()
-coral_add_deploy_target(
-    DEPLOY_DIR ${DEPLOY_DIR}
-    DEPENDS model
-    FILES ${DEPLOY_FILES}
-)
 
-# The checked-in models, for boards set up without running the conversion on the PC.
+# The checked-in models, for boards set up without running the conversion on the PC
+# (target deploy-prebuilt).
 set(PREBUILT ${CMAKE_CURRENT_SOURCE_DIR}/models)
-add_custom_target(deploy-prebuilt
-    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}" "CORAL_DEPLOY_DIR=${DEPLOY_DIR}"
-            ${_CORAL_SCRIPTS_DIR}/deploy.sh
-            "${PREBUILT}/${NAME}.tflite:${NAME}.tflite"
-            "${PREBUILT}/${NAME}_edgetpu.tflite:${NAME}_edgetpu.tflite"
-            "${PREBUILT}/${NAME_QAT}.tflite:${NAME_QAT}.tflite"
-            "${PREBUILT}/${NAME_QAT}_edgetpu.tflite:${NAME_QAT}_edgetpu.tflite"
-            "${PREBUILT}/imagenet_labels_1000.txt:imagenet_labels_1000.txt"
-            "${WORK}/parrot.jpg:parrot.jpg"
-            "${SRC}/classify.py:classify.py"
-            "${SRC}/evaluate.py:evaluate.py"
-    USES_TERMINAL)
+install(FILES
+    ${PREBUILT}/${NAME}.tflite
+    ${PREBUILT}/${NAME}_edgetpu.tflite
+    ${PREBUILT}/${NAME_QAT}.tflite
+    ${PREBUILT}/${NAME_QAT}_edgetpu.tflite
+    ${PREBUILT}/imagenet_labels_1000.txt
+    ${WORK}/parrot.jpg
+    ${SRC}/classify.py
+    ${SRC}/evaluate.py
+    DESTINATION . COMPONENT prebuilt)
 
-# The 2000-image evaluation subset (about 300 MB), only needed for the accuracy test.
-add_custom_target(deploy-eval
-    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}" "CORAL_DEPLOY_DIR=${DEPLOY_DIR}"
-            ${_CORAL_SCRIPTS_DIR}/deploy.sh
-            "${DATA}/board_uint8.npy:board_uint8.npy" "${DATA}/board_labels.npy:board_labels.npy"
-    DEPENDS ${DATA}/board_uint8.npy
-    USES_TERMINAL)
+# The 2000-image evaluation subset (about 300 MB), only needed for the accuracy test
+# (target deploy-eval).
+install(FILES ${DATA}/board_uint8.npy ${DATA}/board_labels.npy DESTINATION . COMPONENT eval)
 
-# Absolute paths: the run target passes the command through make, which would split "cd ... &&".
-set(CLASSIFY "${BOARD_PYTHON} ${DEPLOY_DIR}/classify.py --labels ${DEPLOY_DIR}/imagenet_labels_1000.txt --input ${DEPLOY_DIR}/parrot.jpg")
-coral_add_run_target(COMMAND "${CLASSIFY} --model ${DEPLOY_DIR}/${NAME}_edgetpu.tflite")
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/coral-board.cmake)
+
+set(CLASSIFY "${BOARD_PYTHON} classify.py --labels imagenet_labels_1000.txt --input parrot.jpg")
+coral_add_board_targets(RUN "${CLASSIFY} --model ${NAME}_edgetpu.tflite" DEPENDS model)
+coral_add_board_deploy(deploy-prebuilt COMPONENT prebuilt)
+coral_add_board_deploy(deploy-eval COMPONENT eval DEPENDS ${DATA}/board_uint8.npy)
 
 # --- Tests (ctest) ---
-enable_testing()
-
-add_test(NAME classify-edgetpu
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh "${CLASSIFY} --model ${DEPLOY_DIR}/${NAME}_edgetpu.tflite")
-set_tests_properties(classify-edgetpu PROPERTIES LABELS "edgetpu" PASS_REGULAR_EXPRESSION "macaw")
-
-add_test(NAME classify-cpu
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh "${CLASSIFY} --model ${DEPLOY_DIR}/${NAME}.tflite")
-set_tests_properties(classify-cpu PROPERTIES LABELS "cpu" PASS_REGULAR_EXPRESSION "macaw")
+coral_add_board_test(classify-edgetpu "${CLASSIFY} --model ${NAME}_edgetpu.tflite" "macaw"
+    LABELS edgetpu)
+coral_add_board_test(classify-cpu "${CLASSIFY} --model ${NAME}.tflite" "macaw"
+    LABELS cpu)
 
 # Needs `--target deploy-eval` first.
-add_test(NAME accuracy-edgetpu
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} evaluate.py ${NAME}_edgetpu.tflite --images board_uint8.npy --labels board_labels.npy")
-set_tests_properties(accuracy-edgetpu PROPERTIES LABELS "edgetpu;accuracy" TIMEOUT 600)
+coral_add_board_test(accuracy-edgetpu
+    "${BOARD_PYTHON} evaluate.py ${NAME}_edgetpu.tflite --images board_uint8.npy --labels board_labels.npy" ""
+    LABELS edgetpu accuracy TIMEOUT 600)
 
 if(QAT_WEIGHTS)
-    add_test(NAME classify-qat-edgetpu
-        COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh "${CLASSIFY} --model ${DEPLOY_DIR}/${NAME_QAT}_edgetpu.tflite")
-    set_tests_properties(classify-qat-edgetpu PROPERTIES LABELS "edgetpu;qat" PASS_REGULAR_EXPRESSION "macaw")
-
-    add_test(NAME accuracy-qat-edgetpu
-        COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-                "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} evaluate.py ${NAME_QAT}_edgetpu.tflite --images board_uint8.npy --labels board_labels.npy")
-    set_tests_properties(accuracy-qat-edgetpu PROPERTIES LABELS "edgetpu;accuracy;qat" TIMEOUT 600)
+    coral_add_board_test(classify-qat-edgetpu "${CLASSIFY} --model ${NAME_QAT}_edgetpu.tflite" "macaw"
+        LABELS edgetpu qat)
+    coral_add_board_test(accuracy-qat-edgetpu
+        "${BOARD_PYTHON} evaluate.py ${NAME_QAT}_edgetpu.tflite --images board_uint8.npy --labels board_labels.npy" ""
+        LABELS edgetpu accuracy qat TIMEOUT 600)
 endif()

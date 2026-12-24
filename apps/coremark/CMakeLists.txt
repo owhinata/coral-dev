@@ -38,15 +38,8 @@ target_compile_options(coremark PRIVATE -Wno-error)
 # FLAGS_STR: required by posix/core_portme.h for benchmark report output
 target_compile_definitions(coremark PRIVATE "FLAGS_STR=\"-O2\"")
 
-# Deploy / Run
-include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/coral-deploy.cmake)
+# What the target deploy copies to the board
+install(TARGETS coremark DESTINATION .)
 
-coral_add_deploy_target(
-    DEPLOY_DIR /home/mendel/work/coremark
-    DEPENDS coremark
-    FILES "$<TARGET_FILE:coremark>:coremark"
-)
-
-coral_add_run_target(
-    COMMAND /home/mendel/work/coremark/coremark
-)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/coral-board.cmake)
+coral_add_board_targets(RUN "./coremark")

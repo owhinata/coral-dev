@@ -55,55 +55,37 @@ foreach(model ${MODELS})
     endif()
 endforeach()
 
-# --- Deploy ---
-include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/coral-deploy.cmake)
-
-set(DEPLOY_DIR /home/mendel/work/pycoral-benchmark)
-
-# Collect deploy file mappings (flat: all files go to DEPLOY_DIR root)
-set(DEPLOY_FILES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/inference_benchmark.py:inference_benchmark.py"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/softmax_regression_benchmark.py:softmax_regression_benchmark.py"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/imprinting_benchmark.py:imprinting_benchmark.py"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/online_imprinting_benchmark.py:online_imprinting_benchmark.py"
-)
+# What the target deploy copies to the board
+install(FILES
+    src/inference_benchmark.py
+    src/softmax_regression_benchmark.py
+    src/imprinting_benchmark.py
+    src/online_imprinting_benchmark.py
+    DESTINATION .)
 foreach(model ${IMPRINTING_MODELS})
-    list(APPEND DEPLOY_FILES
-        "${MODEL_DIR}/${model}_edgetpu.tflite:${model}_edgetpu.tflite"
-    )
+    install(FILES "${MODEL_DIR}/${model}_edgetpu.tflite" DESTINATION .)
 endforeach()
 foreach(model ${MODELS})
-    list(APPEND DEPLOY_FILES
-        "${MODEL_DIR}/${model}.tflite:${model}.tflite"
-        "${MODEL_DIR}/${model}_edgetpu.tflite:${model}_edgetpu.tflite"
-    )
+    install(FILES "${MODEL_DIR}/${model}.tflite" "${MODEL_DIR}/${model}_edgetpu.tflite"
+            DESTINATION .)
 endforeach()
 
-coral_add_deploy_target(
-    DEPLOY_DIR ${DEPLOY_DIR}
-    FILES ${DEPLOY_FILES}
-)
+# --- Deploy ---
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/coral-board.cmake)
+coral_add_board_targets()
 
 # --- Tests (ctest) ---
-enable_testing()
+coral_add_board_test(inference-edgetpu
+    "${BOARD_PYTHON} inference_benchmark.py --device edgetpu" ""
+    LABELS edgetpu inference)
+coral_add_board_test(inference-cpu
+    "${BOARD_PYTHON} inference_benchmark.py --device cpu" ""
+    LABELS cpu inference)
 
-# PyCoral lives in the venv, not in the system python3.
-set(BOARD_PYTHON /home/mendel/.litert/bin/python CACHE STRING
-    "Python interpreter on the board (venv with PyCoral)")
-
-add_test(NAME inference-edgetpu
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} inference_benchmark.py --device edgetpu"
-)
-set_tests_properties(inference-edgetpu PROPERTIES LABELS "edgetpu;inference")
-
-add_test(NAME inference-cpu
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} inference_benchmark.py --device cpu"
-)
-set_tests_properties(inference-cpu PROPERTIES LABELS "cpu;inference")
-
-find_program(PYTHON3 python3 HINTS ${CMAKE_CURRENT_LIST_DIR}/../../.venv/bin NO_DEFAULT_PATH)
+# On the computer: the Python of the container (apps/coral.sh), or of the venv of the
+# repository, with ai-edge-litert and numpy.
+find_program(PYTHON3 python3
+    HINTS /opt/litert/bin ${CMAKE_CURRENT_SOURCE_DIR}/../../.venv/bin NO_DEFAULT_PATH)
 if(NOT PYTHON3)
     find_program(PYTHON3 python3)
 endif()
@@ -114,20 +96,12 @@ add_test(NAME inference-cpu-local
 )
 set_tests_properties(inference-cpu-local PROPERTIES LABELS "cpu;inference;local")
 
-add_test(NAME softmax-regression
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} softmax_regression_benchmark.py"
-)
-set_tests_properties(softmax-regression PROPERTIES LABELS "cpu;softmax-regression")
-
-add_test(NAME imprinting
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} imprinting_benchmark.py"
-)
-set_tests_properties(imprinting PROPERTIES LABELS "edgetpu;imprinting")
-
-add_test(NAME online-imprinting
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "cd ${DEPLOY_DIR} && ${BOARD_PYTHON} online_imprinting_benchmark.py"
-)
-set_tests_properties(online-imprinting PROPERTIES LABELS "edgetpu;imprinting")
+coral_add_board_test(softmax-regression
+    "${BOARD_PYTHON} softmax_regression_benchmark.py" ""
+    LABELS cpu softmax-regression)
+coral_add_board_test(imprinting
+    "${BOARD_PYTHON} imprinting_benchmark.py" ""
+    LABELS edgetpu imprinting)
+coral_add_board_test(online-imprinting
+    "${BOARD_PYTHON} online_imprinting_benchmark.py" ""
+    LABELS edgetpu imprinting)

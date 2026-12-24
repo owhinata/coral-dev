@@ -33,40 +33,20 @@ foreach(file ${MODEL_FILES})
     endif()
 endforeach()
 
-# --- Deploy ---
-include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/coral-deploy.cmake)
-
-set(DEPLOY_DIR /home/mendel/work/litert-benchmark)
-
-set(DEPLOY_FILES
-    "${BENCHMARK_MODEL}:benchmark_model"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/litert-benchmark.sh:litert-benchmark.sh"
-)
+# What the target deploy copies to the board
+install(PROGRAMS "${BENCHMARK_MODEL}" src/litert-benchmark.sh DESTINATION .)
 foreach(file ${MODEL_FILES})
-    list(APPEND DEPLOY_FILES "${MODEL_DIR}/${file}:${file}")
+    install(FILES "${MODEL_DIR}/${file}" DESTINATION .)
 endforeach()
 
-coral_add_deploy_target(
-    DEPLOY_DIR ${DEPLOY_DIR}
-    FILES ${DEPLOY_FILES}
-)
-add_dependencies(deploy benchmark_model)
-
-coral_add_run_target(
-    COMMAND "bash ${DEPLOY_DIR}/litert-benchmark.sh --device edgetpu"
-)
+# --- Deploy / Run ---
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/coral-board.cmake)
+coral_add_board_targets(
+    RUN "bash litert-benchmark.sh --device edgetpu"
+    DEPENDS benchmark_model)
 
 # --- Tests (ctest) ---
-enable_testing()
-
-add_test(NAME benchmark-edgetpu
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "bash ${DEPLOY_DIR}/litert-benchmark.sh --device edgetpu"
-)
-set_tests_properties(benchmark-edgetpu PROPERTIES LABELS "edgetpu")
-
-add_test(NAME benchmark-cpu
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "bash ${DEPLOY_DIR}/litert-benchmark.sh --device cpu"
-)
-set_tests_properties(benchmark-cpu PROPERTIES LABELS "cpu" TIMEOUT 600)
+coral_add_board_test(benchmark-edgetpu "bash litert-benchmark.sh --device edgetpu" ""
+    LABELS edgetpu)
+coral_add_board_test(benchmark-cpu "bash litert-benchmark.sh --device cpu" ""
+    LABELS cpu TIMEOUT 600)
