@@ -16,6 +16,7 @@
 ## 前提条件
 
 - PC に Docker がインストールされていること（クロスコンパイラーは、Docker イメージの中で実行されます。[クロスコンパイラー](../setup/getting_started.md#cross-compiler) を参照）
+- PC に CMake 3.25 以上がインストールされていること（アプリの設定時にビルドする `edgetpu/` のプロジェクトが要求します）
 - ボードに libedgetpu と LiteRT の C API がインストールされていること（`edgetpu/install-board.sh` でインストールします。[LiteRT + PyCoral](../technical/litert_pycoral.md) を参照）
 
 ボードにインストールするパッケージは、次の 4 つです。

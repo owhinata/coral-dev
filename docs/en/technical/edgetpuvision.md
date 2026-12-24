@@ -30,7 +30,7 @@ v4l2src → glupload → glfilterbin filter=glbox → video/x-raw,format=RGB,<mo
 ```
 
 - Downscaling and conversion to RGB run on the GPU. `glbox` is a Python element derived from `GstGL.GLFilter`. It runs a shader through PyOpenGL (GLES3).
-- The Python code receives only an RGB image of the model's input size. The `appsink` is set to `max-buffers=1` and `drop=true`, and it drops the frames that inference cannot process in time.
+- The Python code receives only an RGB image of the model's input size. The `appsink` is set to `max-buffers=1` and `drop=true`. It holds one frame, and when a new frame arrives before inference has taken that frame, the `appsink` drops the old frame it holds.
 
 ### On-screen display (`edgetpu_detect`)
 

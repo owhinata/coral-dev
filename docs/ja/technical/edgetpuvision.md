@@ -30,7 +30,7 @@ v4l2src → glupload → glfilterbin filter=glbox → video/x-raw,format=RGB,<�
 ```
 
 - 縮小と RGB への変換は、GPU で行います。`glbox` は、`GstGL.GLFilter` を継承した Python のエレメントです。PyOpenGL（GLES3）でシェーダーを実行します。
-- Python のコードに渡るのは、モデルの入力サイズの RGB 画像だけです。`appsink` の設定は `max-buffers=1`、`drop=true` で、推論の処理が間に合わないフレームは `appsink` が破棄します。
+- Python のコードに渡るのは、モデルの入力サイズの RGB 画像だけです。`appsink` の設定は `max-buffers=1`、`drop=true` です。`appsink` が保持するフレームは 1 つで、推論がそのフレームを取り出す前に新しいフレームが届くと、`appsink` は保持している古いフレームを破棄します。
 
 ### 画面表示（`edgetpu_detect`）
 

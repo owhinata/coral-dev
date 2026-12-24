@@ -9,7 +9,7 @@ Unlike the [pycoral benchmark](pycoral_benchmark.md), the measurement runs entir
 | File | Description |
 |---|---|
 | [edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L314-L322) | The `benchmark` target cross-builds `benchmark_model` |
-| [apps/litert-benchmark/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/d777934c3157696f1813e0b2e3dcb0d493344109/apps/litert-benchmark/CMakeLists.txt) | Builds `benchmark_model`, downloads the models, and defines the deploy target and the ctest tests |
+| [apps/litert-benchmark/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/5118c053c51ae7063fff235b9d833c42d29e5c2c/apps/litert-benchmark/CMakeLists.txt) | Builds `benchmark_model`, downloads the models, and defines the deploy target and the ctest tests |
 | [apps/litert-benchmark/src/litert-benchmark.sh](https://github.com/owhinata/coral-dev/blob/fcfd2bf99ba25c524cbbf6d5caa677b9708923f9/apps/litert-benchmark/src/litert-benchmark.sh) | Script that measures several models in sequence and prints the results as a table |
 
 `benchmark_model` is built from the same LiteRT build (with XNNPACK) as libedgetpu and PyCoral. Building `apps/litert-benchmark` builds the `benchmark` target of `build/edgetpu`. The first build takes ten minutes or more. If `build/edgetpu` is not configured yet, configuring `apps/litert-benchmark` also configures `build/edgetpu`. The Edge TPU is used as an external delegate: pass `libedgetpu.so.1` to `--external_delegate_path`.

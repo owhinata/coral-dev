@@ -20,7 +20,7 @@ int main(void) {
 
 ### CMakeLists.txt
 
-[`apps/hello_world/CMakeLists.txt`](https://github.com/owhinata/coral-dev/blob/8fd917a95bfcf00101f0c7ddb712c1dc2a49f485/apps/hello_world/CMakeLists.txt)
+[`apps/hello_world/CMakeLists.txt`](https://github.com/owhinata/coral-dev/blob/50423880db86633992f88bc05697fc655503a119/apps/hello_world/CMakeLists.txt)
 
 ```cmake
 cmake_minimum_required(VERSION 3.16)

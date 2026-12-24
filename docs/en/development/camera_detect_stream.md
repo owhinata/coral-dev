@@ -27,7 +27,7 @@ As described in [Porting to mainline Linux 7.3](../technical/linux_mainline_port
 - **No OpenCV `VideoCapture`**: it calls the V4L2 API directly and treats the buffers mapped with `mmap` as NumPy arrays.
 - **One read, only the rows needed**: with the default `--step 2`, it copies every other row. This halves the amount read, and the copy took 7.8 ms in the measurement (1.0 ms with the patch). Columns are dropped afterwards, in the ordinary memory of the copy.
 - **The buffer is returned to the driver right after the copy**: color conversion, downscaling, drawing and JPEG encoding all work on the copied data. The driver does not run out of buffers when inference falls behind.
-- **Capture and inference run in separate threads**: the inference thread always processes only the newest frame. The application discards the frames that it cannot process in time.
+- **Capture and inference run in separate threads**: the inference thread always processes only the newest frame. When several frames arrive while the inference thread is processing one frame, every frame except the last is overwritten by the next frame and is not processed.
 
 `Camera.read()` in [camera_detect_stream.py](https://github.com/owhinata/coral-dev/blob/9ad3dc69d633a9b20b03ebe1799512b82f6fafd4/apps/camera-detect-stream/src/camera_detect_stream.py#L104-L125) is the only place that reads the buffers.
 

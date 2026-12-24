@@ -9,7 +9,7 @@
 | ファイル | 内容 |
 |---|---|
 | [edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L314-L322) | `benchmark` ターゲットで `benchmark_model` をクロスビルド |
-| [apps/litert-benchmark/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/d777934c3157696f1813e0b2e3dcb0d493344109/apps/litert-benchmark/CMakeLists.txt) | `benchmark_model` のビルド、モデルのダウンロード、デプロイ、ctest |
+| [apps/litert-benchmark/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/5118c053c51ae7063fff235b9d833c42d29e5c2c/apps/litert-benchmark/CMakeLists.txt) | `benchmark_model` のビルド、モデルのダウンロード、デプロイ、ctest |
 | [apps/litert-benchmark/src/litert-benchmark.sh](https://github.com/owhinata/coral-dev/blob/fcfd2bf99ba25c524cbbf6d5caa677b9708923f9/apps/litert-benchmark/src/litert-benchmark.sh) | 複数のモデルを続けて測定し、結果を表の形で出力するスクリプト |
 
 `benchmark_model` は、libedgetpu と PyCoral のビルドに使う LiteRT のビルド（XNNPACK 付き）から生成します。`apps/litert-benchmark` をビルドすると、`build/edgetpu` の `benchmark` ターゲットがビルドされます。初回のビルドには、十数分かかります。`build/edgetpu` が未設定のときは、`apps/litert-benchmark` の設定時に `build/edgetpu` も設定します。Edge TPU は、外部デリゲートとして使います。`--external_delegate_path` に `libedgetpu.so.1` を指定します。

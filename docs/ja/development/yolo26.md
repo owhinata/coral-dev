@@ -395,7 +395,7 @@ cd build/yolo26 && ctest -R faces                             # テスト用の�
 ```
 
 - **パイプライン**: [人を隠す](#blur)と同じパイプラインを使い、モザイクの代わりに顔を描画します（[head_faces.py](https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/head_faces.py)、[`plan` と `paint`](https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/object_blurrer.py#L230)）。エンコードする前の画素を書き換えるので、顔のイラストで覆った部分の元の映像は、ボードの外に出ません。
-- **同じ人には同じ顔**: 頭をトラッキングし、人ごとに顔を割り当てます（[`plan`](https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/head_faces.py#L56)）。頭は小さく、少し移動するだけで前後のフレームの検出枠が重ならなくなるため、トラッキングには 2 倍に広げた検出枠を使います。それでもトラッキングが途切れると、途中で顔が変わります。
+- **同じ人には同じ顔**: 頭をトラッキングし、人ごとに顔を割り当てます（[`plan`](https://github.com/owhinata/coral-dev/blob/155a3c52f0ca63a263ef91f4599b8807ae113831/apps/yolo26/src/head_faces.py#L96)）。頭は小さく、少し移動するだけで前後のフレームの検出枠が重ならなくなるため、トラッキングには 2 倍に広げた検出枠を使います。それでもトラッキングが途切れると、途中で顔が変わります。
 - **検出が途切れたとき**: 最後に検出してから 5 フレームの間は、トラッキングが予測した位置に顔を描画し続けます。検出できない頭には、顔が描画されません。遠くの小さな頭には検出漏れがあるので、確実に隠す必要がある用途には適しません。
 - **イラスト**: 人 3 種類、ネコ、クマ、ロボットの 6 種類を、起動時に Pillow で描画します（[faces.py](https://github.com/owhinata/coral-dev/blob/c63e32be4b695da05c6e139c9efd3f9c286226c8/apps/yolo26/src/faces.py)）。`python faces.py sheet.png` を実行すると、一覧を 1 つの画像に出力できます。
 
