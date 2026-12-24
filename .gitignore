@@ -22,6 +22,12 @@ toolchain/
 # OS
 .DS_Store
 
+# Local instructions, tools and notes for coding agents (not published)
+/.claude/
+/.llmwiki/
+/CLAUDE.md
+/AGENTS.md
+
 # Linux kernel / driver sources and build output (large, not tracked)
 kernel/linux/
 kernel/gasket-driver/
