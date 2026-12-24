@@ -728,7 +728,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#home" class="md-nav__link">
+  <a href="#home-permissions" class="md-nav__link">
     <span class="md-ellipsis">
       
         /home のパーミッションが正しくない
@@ -1379,6 +1379,11 @@
 AI モデルなどのサイズの大きいファイルを扱うには、/home の容量が不足します。
 このページの手順では、eMMC のパーティションを /boot と / の 2 つに再構成し、SD カードを /home としてマウントします。
 この手順は、Mendel Linux を対象にしています。Debian 13 に移行するときの /home 用 SD カードの扱いは、<a href="../../technical/debian13_migration/">Coral Dev Board を Debian 13 に移行する</a> を参照してください。</p>
+<div class="admonition warning">
+<p class="admonition-title">eMMC のデータは引き継がれません</p>
+<p>この手順は、eMMC のパーティションテーブルを置き換え、rootfs を書き込み直します（手順 5）。eMMC の / と /home にあったデータは、引き継がれません。手順 7 で SD カードにコピーする /home は、書き込み直した後の rootfs の中の /home です。
+必要なデータは、作業を始める前に別の媒体（ホスト PC など）にバックアップし、バックアップから読み出せることを確認してください。バックアップしたデータは、手順 7 で SD カードを /home にマウントした後に復元します。バックアップと復元のコマンドは、データの量と保存先によって異なるため、このページには含めていません。</p>
+</div>
 <h3 id="_2">最終構成<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -1473,21 +1478,21 @@ AI モデルなどのサイズの大きいファイルを扱うには、/home �
 <div class="admonition warning">
 <p class="admonition-title">PARTUUID の一致</p>
 <p>カーネルは、PARTUUID でルートパーティションを特定します。
-元のパーティションテーブルで rootfs パーティションの PARTUUID を確認し、カスタム GPT に同じ値を設定する必要があります。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># 元の PARTUUID を確認（Python で GPT を解析）</span>
+元のパーティションテーブルで rootfs パーティションの PARTUUID を確認し、カスタム GPT に同じ値を設定する必要があります。この手順では、boot パーティションにも、元のパーティションテーブルと同じ値を設定します。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># 元のパーティションテーブルの各パーティションの番号、名前、PARTUUID を表示（Python で GPT を解析）</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>python3<span class="w"> </span>-c<span class="w"> </span><span class="s2">"</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="s2">import struct</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="s2">import uuid</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="s2">with open('enterprise-eagle-20211117215217/partition-table-8gb.img', 'rb') as f:</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="s2">    data = f.read()</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="s2">entry = data[1024 + 3 * 128 : 1024 + 4 * 128]  # 4 番目のパーティション (rootfs)</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="s2">guid = entry[16:32]</span>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="s2">u = struct.unpack_from('&lt;IHH', guid, 0)</span>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="s2">rest = guid[8:16]</span>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="s2">print(f'{u[0]:08x}-{u[1]:04x}-{u[2]:04x}-{rest[0]:02x}{rest[1]:02x}-'</span>
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="s2">      f'{rest[2]:02x}{rest[3]:02x}{rest[4]:02x}{rest[5]:02x}{rest[6]:02x}{rest[7]:02x}')</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="s2">for i in range(128):</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="s2">    entry = data[1024 + i * 128 : 1024 + (i + 1) * 128]</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="s2">    if len(entry) &lt; 128 or entry[:16] == bytes(16):</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="s2">        continue</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="s2">    name = entry[56:128].decode('utf-16-le').rstrip('\x00')</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="s2">    print(i + 1, name, uuid.UUID(bytes_le=entry[16:32]))</span>
 <a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="s2">"</span>
 </code></pre></div>
-<p>確認した PARTUUID を、<code>-u 2:&lt;PARTUUID&gt;</code> オプションで指定してください。</p>
+<p>出力は、<code>boot</code>、<code>misc</code>、<code>home</code>、<code>rootfs</code> の 4 行です。<code>boot</code> の行の PARTUUID を <code>-u 1:</code> に、<code>rootfs</code> の行の PARTUUID を <code>-u 2:</code> に指定してください。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>sgdisk<span class="w"> </span>-Z<span class="w"> </span>disk-custom.img
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>sgdisk<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span>-n<span class="w"> </span><span class="m">1</span>:16384:278527<span class="w"> </span>-t<span class="w"> </span><span class="m">1</span>:8300<span class="w"> </span>-c<span class="w"> </span><span class="m">1</span>:boot<span class="w"> </span><span class="se">\</span>
@@ -1527,7 +1532,7 @@ AI モデルなどのサイズの大きいファイルを扱うには、/home �
 <a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>img2simg<span class="w"> </span>rootfs_raw.img<span class="w"> </span>rootfs_custom.img
 </code></pre></div>
 <h2 id="4-sd">4. SD カードから起動<a class="headerlink" href="#4-sd" title="Permanent link">&para;</a></h2>
-<p>recovery.img を SD カードに書き込みます。</p>
+<p>recovery.img を SD カードに書き込みます。<code>dd</code> は、指定したデバイスの内容を上書きします。書き込む前に、<code>lsblk</code> で <code>&lt;device&gt;</code> が SD カードであることと、そのパーティションがマウントされていないことを確認してください。マウントされている場合は、アンマウントしてから書き込みます。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># &lt;device&gt; は SD カードのデバイスパス（例: /dev/sda）</span>
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>sudo<span class="w"> </span>dd<span class="w"> </span><span class="k">if</span><span class="o">=</span>enterprise-eagle-20211117215217/recovery.img<span class="w"> </span><span class="nv">of</span><span class="o">=</span>&lt;device&gt;<span class="w"> </span><span class="nv">bs</span><span class="o">=</span>4M<span class="w"> </span><span class="nv">status</span><span class="o">=</span>progress
 <a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>sync
@@ -1626,7 +1631,7 @@ AI モデルなどのサイズの大きいファイルを扱うには、/home �
 <a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>/dev/mmcblk0p1  124M   30M   88M  26% /boot
 </code></pre></div>
 <h2 id="7-sd-home">7. SD カードを /home にマウント<a class="headerlink" href="#7-sd-home" title="Permanent link">&para;</a></h2>
-<p>SD カードをボードに挿入し、次のコマンドで /home 用にセットアップします。</p>
+<p>SD カードをボードに挿入し、次のコマンドで /home 用にセットアップします。<code>fdisk</code> と <code>mkfs.ext4</code> は、SD カードの内容を消去します。実行する前に、<code>lsblk</code> で <code>/dev/mmcblk1</code> が SD カードであること（eMMC は約 7.3 GB です）と、そのパーティションがマウントされていないことを確認してください。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="c1"># パーティションを作成</span>
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>sudo<span class="w"> </span>fdisk<span class="w"> </span>/dev/mmcblk1<span class="w"> </span><span class="s">&lt;&lt; 'EOF'</span>
 <a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="s">n</span>
@@ -1652,6 +1657,7 @@ AI モデルなどのサイズの大きいファイルを扱うには、/home �
 <a id="__codelineno-14-23" name="__codelineno-14-23" href="#__codelineno-14-23"></a>sudo<span class="w"> </span>umount<span class="w"> </span>/mnt/sd
 <a id="__codelineno-14-24" name="__codelineno-14-24" href="#__codelineno-14-24"></a>sudo<span class="w"> </span>mount<span class="w"> </span>/home
 </code></pre></div>
+<p>作業の前にバックアップしたデータがある場合は、ここで /home に復元します。復元した後に、所有者とパーミッションを確認してください（<a href="#home-permissions">/home のパーミッションが正しくない</a>）。</p>
 <p>マウントの結果を確認します。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>df<span class="w"> </span>-h
 </code></pre></div>
@@ -1688,7 +1694,7 @@ AI モデルなどのサイズの大きいファイルを扱うには、/home �
 <li>eMMC: 約 7.3 GB</li>
 <li>SD カード: カードの容量に依存</li>
 </ul>
-<h3 id="home">/home のパーミッションが正しくない<a class="headerlink" href="#home" title="Permanent link">&para;</a></h3>
+<h3 id="home-permissions">/home のパーミッションが正しくない<a class="headerlink" href="#home-permissions" title="Permanent link">&para;</a></h3>
 <p>rsync でコピーするときは、<code>-aAX</code> オプションを指定してください。
 所有者やパーミッションが正しくない場合は、次のコマンドで修正します。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>sudo<span class="w"> </span>chown<span class="w"> </span>-R<span class="w"> </span>mendel:mendel<span class="w"> </span>/home/mendel

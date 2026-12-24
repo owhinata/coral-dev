@@ -1313,7 +1313,7 @@ The deploy scripts also use this key, so you do not need to set up an SSH key ma
 </code></pre></div>
 <h2 id="cross-compiler">5. Cross-Compiler<a class="headerlink" href="#cross-compiler" title="Permanent link">&para;</a></h2>
 <p>C/C++ apps are built with the cross-compiler inside the Docker image <code>coral-edgetpu-builder</code> (<a href="https://github.com/owhinata/coral-dev/blob/main/edgetpu/docker/Dockerfile">edgetpu/docker/Dockerfile</a>). The image is Debian 13 and uses the same GCC 14 and glibc / libstdc++ as the board.</p>
-<p>The host PC needs only Docker (<code>docker</code> must run without <code>sudo</code>). You do not need to install a compiler separately.</p>
+<p>The cross-compiler is inside the Docker image, so you do not need to install a compiler on the host PC. The host PC needs Docker (<code>docker</code> must run without <code>sudo</code>), CMake, and Ninja, which the command examples in this guide use (<code>-G Ninja</code>).</p>
 <ul>
 <li>When you run <code>cmake</code> with the toolchain file <code>cmake/toolchain-coral-aarch64.cmake</code>, it builds the image at that point if the image is missing or the Dockerfile has changed (the first build takes a few minutes).</li>
 <li>The compiler that CMake calls is a wrapper (<code>cmake/docker/</code>) that runs the compiler in the image. The wrapper mounts the repository in the container at the same path as on the host PC. Therefore, keep the source and build directories inside the repository (for example, <code>build/</code>).</li>

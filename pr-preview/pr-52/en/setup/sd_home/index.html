@@ -728,7 +728,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#home-permissions-are-broken" class="md-nav__link">
+  <a href="#home-permissions" class="md-nav__link">
     <span class="md-ellipsis">
       
         /home permissions are broken
@@ -1379,6 +1379,11 @@
 The /home partition is too small for large files such as AI models.
 The procedure on this page repartitions the eMMC into two partitions, /boot and /, and mounts an SD card as /home.
 The procedure is for Mendel Linux. For how the /home SD card is handled in the migration to Debian 13, see <a href="../../technical/debian13_migration/">Migrating the Coral Dev Board to Debian 13</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Data on the eMMC Is Not Carried Over</p>
+<p>This procedure replaces the partition table of the eMMC and rewrites the rootfs (step 5). The data that was in / and /home on the eMMC is not carried over. The /home that step 7 copies to the SD card is the /home inside the rewritten rootfs.
+Before you start, back up the data you need to another medium (for example, the host PC), and confirm that you can read it back from the backup. Restore the backed-up data in step 7, after the SD card is mounted as /home. This page does not include the backup and restore commands, because they depend on the amount of data and on where you store it.</p>
+</div>
 <h3 id="final-configuration">Final Configuration<a class="headerlink" href="#final-configuration" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -1473,21 +1478,21 @@ Create a custom GPT for this layout.</p>
 <div class="admonition warning">
 <p class="admonition-title">PARTUUID Must Match</p>
 <p>The kernel identifies the root partition by PARTUUID.
-You must check the PARTUUID of the rootfs partition in the original partition table and set the same value in the custom GPT.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Check the original PARTUUID (parse the GPT with Python)</span>
+You must check the PARTUUID of the rootfs partition in the original partition table and set the same value in the custom GPT. This procedure also sets the boot partition to the same value as in the original partition table.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Show the number, name and PARTUUID of each partition in the original partition table (parse the GPT with Python)</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>python3<span class="w"> </span>-c<span class="w"> </span><span class="s2">"</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="s2">import struct</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="s2">import uuid</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="s2">with open('enterprise-eagle-20211117215217/partition-table-8gb.img', 'rb') as f:</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="s2">    data = f.read()</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="s2">entry = data[1024 + 3 * 128 : 1024 + 4 * 128]  # 4th partition (rootfs)</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="s2">guid = entry[16:32]</span>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="s2">u = struct.unpack_from('&lt;IHH', guid, 0)</span>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="s2">rest = guid[8:16]</span>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="s2">print(f'{u[0]:08x}-{u[1]:04x}-{u[2]:04x}-{rest[0]:02x}{rest[1]:02x}-'</span>
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="s2">      f'{rest[2]:02x}{rest[3]:02x}{rest[4]:02x}{rest[5]:02x}{rest[6]:02x}{rest[7]:02x}')</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="s2">for i in range(128):</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="s2">    entry = data[1024 + i * 128 : 1024 + (i + 1) * 128]</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="s2">    if len(entry) &lt; 128 or entry[:16] == bytes(16):</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="s2">        continue</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="s2">    name = entry[56:128].decode('utf-16-le').rstrip('\x00')</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="s2">    print(i + 1, name, uuid.UUID(bytes_le=entry[16:32]))</span>
 <a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="s2">"</span>
 </code></pre></div>
-<p>Specify the PARTUUID that you checked with the <code>-u 2:&lt;PARTUUID&gt;</code> option.</p>
+<p>The output has four lines: <code>boot</code>, <code>misc</code>, <code>home</code> and <code>rootfs</code>. Specify the PARTUUID on the <code>boot</code> line for <code>-u 1:</code> and the PARTUUID on the <code>rootfs</code> line for <code>-u 2:</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>sgdisk<span class="w"> </span>-Z<span class="w"> </span>disk-custom.img
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>sgdisk<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span>-n<span class="w"> </span><span class="m">1</span>:16384:278527<span class="w"> </span>-t<span class="w"> </span><span class="m">1</span>:8300<span class="w"> </span>-c<span class="w"> </span><span class="m">1</span>:boot<span class="w"> </span><span class="se">\</span>
@@ -1527,7 +1532,7 @@ You must check the PARTUUID of the rootfs partition in the original partition ta
 <a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>img2simg<span class="w"> </span>rootfs_raw.img<span class="w"> </span>rootfs_custom.img
 </code></pre></div>
 <h2 id="4-boot-from-sd-card">4. Boot from SD Card<a class="headerlink" href="#4-boot-from-sd-card" title="Permanent link">&para;</a></h2>
-<p>Write recovery.img to the SD card.</p>
+<p>Write recovery.img to the SD card. <code>dd</code> overwrites the contents of the device you specify. Before writing, check with <code>lsblk</code> that <code>&lt;device&gt;</code> is the SD card and that none of its partitions is mounted. If a partition is mounted, unmount it before writing.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># &lt;device&gt; is the device path of the SD card (e.g., /dev/sda)</span>
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>sudo<span class="w"> </span>dd<span class="w"> </span><span class="k">if</span><span class="o">=</span>enterprise-eagle-20211117215217/recovery.img<span class="w"> </span><span class="nv">of</span><span class="o">=</span>&lt;device&gt;<span class="w"> </span><span class="nv">bs</span><span class="o">=</span>4M<span class="w"> </span><span class="nv">status</span><span class="o">=</span>progress
 <a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>sync
@@ -1626,7 +1631,7 @@ You must check the PARTUUID of the rootfs partition in the original partition ta
 <a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>/dev/mmcblk0p1  124M   30M   88M  26% /boot
 </code></pre></div>
 <h2 id="7-mount-sd-card-as-home">7. Mount SD Card as /home<a class="headerlink" href="#7-mount-sd-card-as-home" title="Permanent link">&para;</a></h2>
-<p>Insert the SD card into the board, and set it up for /home with the following commands.</p>
+<p>Insert the SD card into the board, and set it up for /home with the following commands. <code>fdisk</code> and <code>mkfs.ext4</code> erase the contents of the SD card. Before running them, check with <code>lsblk</code> that <code>/dev/mmcblk1</code> is the SD card (the eMMC is about 7.3 GB) and that none of its partitions is mounted.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="c1"># Create a partition</span>
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>sudo<span class="w"> </span>fdisk<span class="w"> </span>/dev/mmcblk1<span class="w"> </span><span class="s">&lt;&lt; 'EOF'</span>
 <a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="s">n</span>
@@ -1652,6 +1657,7 @@ You must check the PARTUUID of the rootfs partition in the original partition ta
 <a id="__codelineno-14-23" name="__codelineno-14-23" href="#__codelineno-14-23"></a>sudo<span class="w"> </span>umount<span class="w"> </span>/mnt/sd
 <a id="__codelineno-14-24" name="__codelineno-14-24" href="#__codelineno-14-24"></a>sudo<span class="w"> </span>mount<span class="w"> </span>/home
 </code></pre></div>
+<p>If you backed up data before starting, restore it to /home here. After restoring, check the owner and the permissions (see <a href="#home-permissions">/home permissions are broken</a>).</p>
 <p>Check the result of the mount.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>df<span class="w"> </span>-h
 </code></pre></div>
@@ -1688,7 +1694,7 @@ Check the sizes with <code>lsblk</code> and identify the correct device.</p>
 <li>eMMC: about 7.3 GB</li>
 <li>SD card: depends on the card capacity</li>
 </ul>
-<h3 id="home-permissions-are-broken">/home permissions are broken<a class="headerlink" href="#home-permissions-are-broken" title="Permanent link">&para;</a></h3>
+<h3 id="home-permissions">/home permissions are broken<a class="headerlink" href="#home-permissions" title="Permanent link">&para;</a></h3>
 <p>When copying with rsync, specify the <code>-aAX</code> options.
 If the ownership or permissions are wrong, fix them with the following commands.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>sudo<span class="w"> </span>chown<span class="w"> </span>-R<span class="w"> </span>mendel:mendel<span class="w"> </span>/home/mendel

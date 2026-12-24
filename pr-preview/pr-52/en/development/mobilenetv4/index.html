@@ -1436,6 +1436,7 @@
 <p>The original weights are timm's <code>mobilenetv4_conv_small.e2400_r224_in1k</code> (Apache-2.0). The following sections describe how to rebuild these models.</p>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
+<li>A PC running x86-64 Linux. The Edge TPU compiler is an amd64 binary, and it runs on the PC when CMake configures the project and during the conversion</li>
 <li>CMake 3.19 or later, Python 3.12, git, curl</li>
 <li>Internet access. The first build downloads PyTorch / TensorFlow (several GB) and ImageNetV2 (1.2 GB)</li>
 <li><code>~/.litert</code> (<code>ai-edge-litert</code> + PyCoral) installed on the board (see <a href="../../technical/litert_pycoral/">LiteRT + PyCoral</a>)</li>

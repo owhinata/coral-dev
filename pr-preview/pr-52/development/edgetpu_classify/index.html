@@ -1345,7 +1345,7 @@
 <h2 id="_2">前提条件<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <ul>
 <li>PC に Docker がインストールされていること（クロスコンパイラーは、Docker イメージの中で実行されます。<a href="../../setup/getting_started/#cross-compiler">クロスコンパイラー</a> を参照）</li>
-<li>PC に CMake 3.25 以上がインストールされていること（アプリの設定時にビルドする <code>edgetpu/</code> のプロジェクトが要求します）</li>
+<li>PC に CMake 3.25 以上と Ninja がインストールされていること（アプリの設定時に、<code>cmake/edgetpu-build.cmake</code> が <code>edgetpu/</code> のプロジェクトを <code>-G Ninja</code> で設定してビルドします。このプロジェクトが CMake 3.25 以上を要求します）</li>
 <li>ボードに libedgetpu と LiteRT の C API がインストールされていること（<code>edgetpu/install-board.sh</code> でインストールします。<a href="../../technical/litert_pycoral/">LiteRT + PyCoral</a> を参照）</li>
 </ul>
 <p>ボードにインストールするパッケージは、次の 4 つです。</p>

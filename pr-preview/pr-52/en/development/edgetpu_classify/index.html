@@ -1345,7 +1345,7 @@
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Docker installed on the PC (the cross-compiler runs inside a Docker image; see <a href="../../setup/getting_started/#cross-compiler">Cross-Compiler</a>)</li>
-<li>CMake 3.25 or later installed on the PC (required by the <code>edgetpu/</code> project, which is built when the app is configured)</li>
+<li>CMake 3.25 or later and Ninja installed on the PC (when the app is configured, <code>cmake/edgetpu-build.cmake</code> configures the <code>edgetpu/</code> project with <code>-G Ninja</code> and builds it; that project requires CMake 3.25 or later)</li>
 <li>libedgetpu and the LiteRT C API installed on the board (install them with <code>edgetpu/install-board.sh</code>; see <a href="../../technical/litert_pycoral/">LiteRT + PyCoral</a>)</li>
 </ul>
 <p>The following four packages are installed on the board.</p>
