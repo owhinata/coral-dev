@@ -897,7 +897,7 @@
   <a href="#transfer-learning-last-layer-backprop" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Transfer Learning (Last Layer Backprop)
+        Transfer Learning (Last-Layer Backpropagation)
       
     </span>
   </a>
@@ -924,12 +924,12 @@
   <a href="#cmake-targets" class="md-nav__link">
     <span class="md-ellipsis">
       
-        CMake Targets / ctest List
+        CMake Targets and ctest Tests
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="CMake Targets / ctest List">
+    <nav class="md-nav" aria-label="CMake Targets and ctest Tests">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1507,7 +1507,7 @@
 
 
 <h1 id="pycoral-api-examples">PyCoral API Examples<a class="headerlink" href="#pycoral-api-examples" title="Permanent link">&para;</a></h1>
-<p>A self-contained port of <a href="https://github.com/google-coral/pycoral">pycoral</a> <a href="https://github.com/google-coral/pycoral/tree/master/examples">examples</a>. The purpose is to learn <a href="https://gweb-coral-full.uc.r.appspot.com/docs/reference/py/">PyCoral API</a> usage. It targets 7 examples that can run on a single Edge TPU.</p>
+<p>This application is a self-contained port of the <a href="https://github.com/google-coral/pycoral/tree/master/examples">examples</a> in <a href="https://github.com/google-coral/pycoral">pycoral</a>. Its purpose is to show how to use the <a href="https://gweb-coral-full.uc.r.appspot.com/docs/reference/py/">PyCoral API</a>. It covers the 7 examples that can run on a single Edge TPU.</p>
 <table>
 <thead>
 <tr>
@@ -1539,12 +1539,12 @@
 </tr>
 <tr>
 <td>small_object_detection</td>
-<td>Tile-based small object detection + NMS</td>
+<td>Tile-based small object detection and NMS</td>
 <td><code>detect.get_objects</code>, <code>common.set_resized_input</code></td>
 </tr>
 <tr>
 <td>backprop_last_layer</td>
-<td>Transfer learning (last layer backprop)</td>
+<td>Transfer learning (last-layer backpropagation)</td>
 <td><code>SoftmaxRegression</code>, <code>classify.get_scores</code></td>
 </tr>
 <tr>
@@ -1557,21 +1557,21 @@
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
 <li>CMake 3.16 or later</li>
-<li>Internet connection (only for initial model/test data download)</li>
-<li>pycoral / tflite-runtime installed on Coral Dev Board (pre-installed on Mendel Linux)</li>
-<li><code>python3-opencv</code> installed on the board if using <code>--display</code> flag for image output examples</li>
+<li>Internet access. The PC uses it for the first download of the models and test data. For the transfer learning examples, the board downloads the training data, so the board must also be able to reach the internet</li>
+<li>A PyCoral runtime environment on the board. When this page was written, the examples ran with the pycoral and tflite-runtime packages preinstalled on Mendel Linux. The current setup (Debian 13) uses the venv <code>~/.litert</code> (<code>ai-edge-litert</code>, PyCoral, OpenCV) (<a href="../../technical/litert_pycoral/">PyCoral on LiteRT and Python 3.13</a>). ctest runs the examples with <code>BOARD_PYTHON</code> (default: <code>/home/mendel/.litert/bin/python</code>).</li>
+<li>With the setup at the time this page was written, using <code>--display</code> with the examples that output an image required <code>python3-opencv</code> to be installed on the board. The OpenCV in the current venv <code>~/.litert</code> is <code>opencv-python-headless</code>. <code>--display</code> has not been tested on this setup.</li>
 </ul>
 <h2 id="build-deploy-and-run">Build, Deploy, and Run<a class="headerlink" href="#build-deploy-and-run" title="Permanent link">&para;</a></h2>
 <h3 id="download-models-and-test-data">Download Models and Test Data<a class="headerlink" href="#download-models-and-test-data" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/pycoral-examples<span class="w"> </span>-S<span class="w"> </span>apps/pycoral-examples
 </code></pre></div>
-<p>Downloaded files are saved to <code>build/pycoral-examples/data/</code>.</p>
+<p>This command (the CMake configure step) downloads the models and test data to <code>build/pycoral-examples/data/</code>.</p>
 <h3 id="deploy-to-board">Deploy to Board<a class="headerlink" href="#deploy-to-board" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/pycoral-examples<span class="w"> </span>--target<span class="w"> </span>deploy
 </code></pre></div>
-<p>Scripts and data are transferred to <code>/home/mendel/work/pycoral-examples/</code> on the board.</p>
+<p>This target transfers the scripts and data to <code>/home/mendel/work/pycoral-examples/</code> on the board.</p>
 <h3 id="run-examples-ctest">Run Examples (ctest)<a class="headerlink" href="#run-examples-ctest" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Run all examples (excluding transfer-learning)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Run all examples (except transfer learning)</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build/pycoral-examples<span class="w"> </span>-V<span class="w"> </span>-E<span class="w"> </span><span class="s2">"(backprop|imprinting)"</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># Classification only</span>
@@ -1581,7 +1581,7 @@
 <a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build/pycoral-examples<span class="w"> </span>-V<span class="w"> </span>-L<span class="w"> </span>detect
 </code></pre></div>
 <h3 id="running-transfer-learning">Running Transfer Learning<a class="headerlink" href="#running-transfer-learning" title="Permanent link">&para;</a></h3>
-<p>Transfer learning examples require downloading training data to the board first.</p>
+<p>Before running a transfer learning example, download its training data on the board.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># For backprop_last_layer</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/pycoral-examples<span class="w"> </span>--target<span class="w"> </span>download-flower-photos
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build/pycoral-examples<span class="w"> </span>-V<span class="w"> </span>-R<span class="w"> </span>backprop
@@ -1596,18 +1596,18 @@
 <div class="tabbed-content">
 <div class="tabbed-block">
 <h3 id="image-classification">Image Classification<a class="headerlink" href="#image-classification" title="Permanent link">&para;</a></h3>
-<p>Classifies a bird image with MobileNet V2 and outputs the top-k class labels and scores.</p>
+<p>This example classifies an image of a bird with MobileNet V2 and prints the labels and scores of the top k classes.</p>
 <p>Source code: <a href="https://github.com/owhinata/coral-dev/blob/99fd61ac/apps/pycoral-examples/src/classify_image.py">classify_image.py</a></p>
 <p><strong>APIs used</strong>: <code>edgetpu.make_interpreter</code>, <code>common.input_size</code>, <code>common.input_details</code>, <code>common.set_input</code>, <code>classify.get_classes</code>, <code>dataset.read_label_file</code></p>
 <p><strong>Processing flow</strong>:</p>
 <ol>
-<li><code>read_label_file()</code> loads the label file</li>
-<li><code>make_interpreter()</code> creates an interpreter with Edge TPU delegate</li>
-<li><code>common.input_size()</code> gets the model's input size, PIL resizes the image</li>
-<li>Check quantization parameters to determine if preprocessing is needed</li>
-<li><code>common.set_input()</code> sets data to the input tensor</li>
-<li><code>interpreter.invoke()</code> runs inference (1st run includes model load)</li>
-<li><code>classify.get_classes()</code> retrieves classification results</li>
+<li><code>read_label_file()</code> loads the label file.</li>
+<li><code>make_interpreter()</code> creates an interpreter that uses the Edge TPU delegate.</li>
+<li><code>common.input_size()</code> returns the model's input size, and PIL resizes the image to that size.</li>
+<li>The script checks the input quantization parameters to decide whether preprocessing is needed.</li>
+<li><code>common.set_input()</code> copies the data to the input tensor.</li>
+<li><code>interpreter.invoke()</code> runs inference (the 1st run includes loading the model onto the Edge TPU).</li>
+<li><code>classify.get_classes()</code> returns the classification results.</li>
 </ol>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># 1. Load labels</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">labels</span> <span class="o">=</span> <span class="n">read_label_file</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">labels</span><span class="p">)</span> <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">labels</span> <span class="k">else</span> <span class="p">{}</span>
@@ -1646,17 +1646,17 @@
 </div>
 <div class="tabbed-block">
 <h3 id="object-detection">Object Detection<a class="headerlink" href="#object-detection" title="Permanent link">&para;</a></h3>
-<p>Detects objects in an image and draws bounding boxes with labels.</p>
+<p>This example detects objects in an image and draws the bounding boxes and labels.</p>
 <p>Source code: <a href="https://github.com/owhinata/coral-dev/blob/99fd61ac/apps/pycoral-examples/src/detect_image.py">detect_image.py</a></p>
 <p><strong>APIs used</strong>: <code>edgetpu.make_interpreter</code>, <code>common.set_resized_input</code>, <code>detect.get_objects</code>, <code>dataset.read_label_file</code></p>
 <p><strong>Processing flow</strong>:</p>
 <ol>
-<li><code>read_label_file()</code> loads the label file</li>
-<li><code>make_interpreter()</code> creates the interpreter</li>
-<li><code>common.set_resized_input()</code> resizes the image to model input size while returning the scale factor</li>
-<li><code>interpreter.invoke()</code> runs inference</li>
-<li><code>detect.get_objects()</code> retrieves detection results above the score threshold</li>
-<li>OpenCV draws bounding boxes</li>
+<li><code>read_label_file()</code> loads the label file.</li>
+<li><code>make_interpreter()</code> creates the interpreter.</li>
+<li><code>common.set_resized_input()</code> resizes the image to the model's input size and copies it to the input tensor (the function returns the scale factor).</li>
+<li><code>interpreter.invoke()</code> runs inference.</li>
+<li><code>detect.get_objects()</code> returns the detections whose confidence score is at or above the threshold.</li>
+<li>OpenCV draws the bounding boxes.</li>
 </ol>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># 1. Load labels</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">labels</span> <span class="o">=</span> <span class="n">read_label_file</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">labels</span><span class="p">)</span> <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">labels</span> <span class="k">else</span> <span class="p">{}</span>
@@ -1692,22 +1692,22 @@
 <a id="__codelineno-5-32" name="__codelineno-5-32" href="#__codelineno-5-32"></a>    <span class="n">cv2</span><span class="o">.</span><span class="n">putText</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="p">(</span><span class="n">bbox</span><span class="o">.</span><span class="n">xmin</span> <span class="o">+</span> <span class="mi">4</span><span class="p">,</span> <span class="n">bbox</span><span class="o">.</span><span class="n">ymin</span> <span class="o">+</span> <span class="mi">16</span><span class="p">),</span>
 <a id="__codelineno-5-33" name="__codelineno-5-33" href="#__codelineno-5-33"></a>                <span class="n">cv2</span><span class="o">.</span><span class="n">FONT_HERSHEY_SIMPLEX</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span>
 </code></pre></div>
-<p>Use <code>--output</code> to save result images and <code>--display</code> to show on HDMI display.</p>
+<p>With <code>--output</code>, the script saves the result image. With <code>--display</code>, it shows the result image on an HDMI display (<a href="#prerequisites">Prerequisites</a>).</p>
 </div>
 <div class="tabbed-block">
 <h3 id="semantic-segmentation">Semantic Segmentation<a class="headerlink" href="#semantic-segmentation" title="Permanent link">&para;</a></h3>
-<p>Uses DeepLab V3 to estimate per-pixel classes and visualize with PASCAL VOC colormap.</p>
+<p>This example estimates the class of each pixel of an image with DeepLab V3 and visualizes the result with the PASCAL VOC colormap.</p>
 <p>Source code: <a href="https://github.com/owhinata/coral-dev/blob/99fd61ac/apps/pycoral-examples/src/semantic_segmentation.py">semantic_segmentation.py</a></p>
 <p><strong>APIs used</strong>: <code>edgetpu.make_interpreter</code>, <code>common.input_size</code>, <code>common.set_resized_input</code>, <code>common.set_input</code>, <code>segment.get_output</code></p>
 <p><strong>Processing flow</strong>:</p>
 <ol>
-<li><code>make_interpreter()</code> creates the interpreter</li>
-<li><code>common.input_size()</code> gets the model input size</li>
-<li>With <code>--keep_aspect_ratio</code>, <code>set_resized_input()</code> maintains aspect ratio; otherwise uses <code>set_input()</code></li>
-<li><code>interpreter.invoke()</code> runs inference</li>
-<li><code>segment.get_output()</code> retrieves segmentation results</li>
-<li>PASCAL VOC colormap assigns colors to each class</li>
-<li>Input image and mask are concatenated side-by-side</li>
+<li><code>make_interpreter()</code> creates the interpreter.</li>
+<li><code>common.input_size()</code> returns the model's input size.</li>
+<li>With <code>--keep_aspect_ratio</code>, <code>set_resized_input()</code> resizes the image while keeping its aspect ratio. Without it, the script resizes the image to the input size and sets it with <code>set_input()</code>.</li>
+<li><code>interpreter.invoke()</code> runs inference.</li>
+<li><code>segment.get_output()</code> returns the segmentation result.</li>
+<li>The PASCAL VOC colormap assigns a color to each class.</li>
+<li>The script concatenates the input image and the mask side by side.</li>
 </ol>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># 1. Create Edge TPU interpreter</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">interpreter</span> <span class="o">=</span> <span class="n">make_interpreter</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s1">':0'</span><span class="p">)</span>
@@ -1746,21 +1746,21 @@
 <a id="__codelineno-6-35" name="__codelineno-6-35" href="#__codelineno-6-35"></a><span class="n">mask_bgr</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_RGB2BGR</span><span class="p">)</span>
 <a id="__codelineno-6-36" name="__codelineno-6-36" href="#__codelineno-6-36"></a><span class="n">output_image</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">hstack</span><span class="p">([</span><span class="n">resized_bgr</span><span class="p">,</span> <span class="n">mask_bgr</span><span class="p">])</span>
 </code></pre></div>
-<p>Use <code>--output</code> to save result images and <code>--display</code> to show on HDMI display.</p>
+<p>With <code>--output</code>, the script saves the result image. With <code>--display</code>, it shows the result image on an HDMI display (<a href="#prerequisites">Prerequisites</a>).</p>
 </div>
 <div class="tabbed-block">
 <h3 id="pose-estimation">Pose Estimation<a class="headerlink" href="#pose-estimation" title="Permanent link">&para;</a></h3>
-<p>Estimates 17 human body keypoints using MoveNet and draws the skeleton.</p>
+<p>This example estimates 17 keypoints of a human body with MoveNet and draws the skeleton.</p>
 <p>Source code: <a href="https://github.com/owhinata/coral-dev/blob/99fd61ac/apps/pycoral-examples/src/movenet_pose_estimation.py">movenet_pose_estimation.py</a></p>
 <p><strong>APIs used</strong>: <code>edgetpu.make_interpreter</code>, <code>common.input_size</code>, <code>common.set_input</code>, <code>common.output_tensor</code></p>
 <p><strong>Processing flow</strong>:</p>
 <ol>
-<li><code>make_interpreter()</code> creates the interpreter</li>
-<li><code>common.input_size()</code> gets input size and resizes the image with PIL</li>
-<li><code>common.set_input()</code> sets the resized image</li>
-<li><code>interpreter.invoke()</code> runs inference</li>
-<li><code>common.output_tensor()</code> retrieves the output tensor (17 x 3: y, x, score)</li>
-<li>Keypoints and skeleton connections are drawn with OpenCV</li>
+<li><code>make_interpreter()</code> creates the interpreter.</li>
+<li><code>common.input_size()</code> returns the input size, and PIL resizes the image to that size.</li>
+<li><code>common.set_input()</code> copies the resized image to the input tensor.</li>
+<li><code>interpreter.invoke()</code> runs inference.</li>
+<li><code>common.output_tensor()</code> returns the output tensor (17 × 3: y, x, score).</li>
+<li>OpenCV draws the keypoints and the skeleton (the connections between keypoints).</li>
 </ol>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># 1. Create Edge TPU interpreter</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">interpreter</span> <span class="o">=</span> <span class="n">make_interpreter</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">model</span><span class="p">)</span>
@@ -1800,21 +1800,21 @@
 <a id="__codelineno-7-36" name="__codelineno-7-36" href="#__codelineno-7-36"></a>        <span class="n">cv2</span><span class="o">.</span><span class="n">circle</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">),</span> <span class="mi">4</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
 </code></pre></div>
 <p>17 keypoints: nose, left_eye, right_eye, left_ear, right_ear, left_shoulder, right_shoulder, left_elbow, right_elbow, left_wrist, right_wrist, left_hip, right_hip, left_knee, right_knee, left_ankle, right_ankle</p>
-<p>Use <code>--output</code> to save result images and <code>--display</code> to show on HDMI display.</p>
+<p>With <code>--output</code>, the script saves the result image. With <code>--display</code>, it shows the result image on an HDMI display (<a href="#prerequisites">Prerequisites</a>).</p>
 </div>
 <div class="tabbed-block">
 <h3 id="tile-based-small-object-detection">Tile-based Small Object Detection<a class="headerlink" href="#tile-based-small-object-detection" title="Permanent link">&para;</a></h3>
-<p>Splits a large image into tiles of multiple sizes for detection, then applies NMS to remove duplicates. Uses a no-NMS model (<code>_no_nms</code>) with custom post-processing for ~2x speedup.</p>
+<p>This example splits a large image into tiles of several sizes and detects objects in each tile. It removes duplicate detections (several bounding boxes for the same object) with NMS (non-maximum suppression). It uses a model without NMS (<code>_no_nms</code>) and implements NMS in the script. According to the description of the original pycoral example, this makes detection about 2 times faster. This was not measured in this repository.</p>
 <p>Source code: <a href="https://github.com/owhinata/coral-dev/blob/99fd61ac/apps/pycoral-examples/src/small_object_detection.py">small_object_detection.py</a></p>
 <p><strong>APIs used</strong>: <code>edgetpu.make_interpreter</code>, <code>common.set_resized_input</code>, <code>detect.get_objects</code>, <code>dataset.read_label_file</code></p>
 <p><strong>Processing flow</strong>:</p>
 <ol>
-<li><code>make_interpreter()</code> creates the interpreter, <code>read_label_file()</code> loads labels</li>
-<li>Loop over multiple tile sizes specified by <code>--tile_sizes</code></li>
-<li>Crop each tile and feed to model via <code>set_resized_input()</code></li>
-<li><code>detect.get_objects()</code> retrieves detection results</li>
-<li>Remap detection BBox from tile coordinates to original image coordinates</li>
-<li>Apply NMS (Non-Maximum Suppression) per label</li>
+<li><code>make_interpreter()</code> creates the interpreter, and <code>read_label_file()</code> loads the labels.</li>
+<li>For each tile size given by <code>--tile_sizes</code>, the script splits the image into tiles and repeats the following steps.</li>
+<li>It crops each tile and sets it as the model input with <code>set_resized_input()</code>.</li>
+<li><code>detect.get_objects()</code> returns the detections.</li>
+<li>It converts the bounding box coordinates from tile coordinates to coordinates in the original image.</li>
+<li>It applies NMS to the detections of each label.</li>
 </ol>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># 1. Create interpreter and load labels</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">interpreter</span> <span class="o">=</span> <span class="n">make_interpreter</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">model</span><span class="p">)</span>
@@ -1828,7 +1828,7 @@
 <a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="k">for</span> <span class="n">ts</span> <span class="ow">in</span> <span class="n">args</span><span class="o">.</span><span class="n">tile_sizes</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">','</span><span class="p">)</span>
 <a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="p">]</span>
 <a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>
-<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="c1"># 2-5. Detect per tile, remap BBox to original image coordinates</span>
+<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="c1"># 2-5. Detect per tile, remap bounding boxes to original image coordinates</span>
 <a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="n">objects_by_label</span> <span class="o">=</span> <span class="p">{}</span>
 <a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a><span class="k">for</span> <span class="n">tile_size</span> <span class="ow">in</span> <span class="n">tile_sizes</span><span class="p">:</span>
 <a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>    <span class="k">for</span> <span class="n">tile_location</span> <span class="ow">in</span> <span class="n">tiles_location_gen</span><span class="p">(</span><span class="n">img_size</span><span class="p">,</span> <span class="n">tile_size</span><span class="p">,</span>
@@ -1860,22 +1860,22 @@
 <a id="__codelineno-8-42" name="__codelineno-8-42" href="#__codelineno-8-42"></a>    <span class="k">for</span> <span class="n">idx</span> <span class="ow">in</span> <span class="n">idxs</span><span class="p">:</span>
 <a id="__codelineno-8-43" name="__codelineno-8-43" href="#__codelineno-8-43"></a>        <span class="n">all_objects</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">objects</span><span class="p">[</span><span class="n">idx</span><span class="p">])</span>
 </code></pre></div>
-<p>Use <code>--output</code> to save result images and <code>--display</code> to show on HDMI display.</p>
+<p>With <code>--output</code>, the script saves the result image. With <code>--display</code>, it shows the result image on an HDMI display (<a href="#prerequisites">Prerequisites</a>).</p>
 </div>
 <div class="tabbed-block">
-<h3 id="transfer-learning-last-layer-backprop">Transfer Learning (Last Layer Backprop)<a class="headerlink" href="#transfer-learning-last-layer-backprop" title="Permanent link">&para;</a></h3>
-<p>Extracts features with an embedding extractor and trains the last layer using SoftmaxRegression. Uses the flower photos dataset.</p>
+<h3 id="transfer-learning-last-layer-backprop">Transfer Learning (Last-Layer Backpropagation)<a class="headerlink" href="#transfer-learning-last-layer-backprop" title="Permanent link">&para;</a></h3>
+<p>This example extracts image features with an embedding extractor (a model that outputs feature vectors) and trains the last layer with <code>SoftmaxRegression</code>. It uses a dataset of flower images (flower_photos).</p>
 <p>Source code: <a href="https://github.com/owhinata/coral-dev/blob/99fd61ac/apps/pycoral-examples/src/backprop_last_layer.py">backprop_last_layer.py</a></p>
 <p><strong>APIs used</strong>: <code>edgetpu.make_interpreter</code>, <code>common.input_size</code>, <code>common.set_input</code>, <code>classify.get_scores</code>, <code>classify.num_classes</code>, <code>SoftmaxRegression</code></p>
 <p><strong>Processing flow</strong>:</p>
 <ol>
-<li><code>get_image_paths()</code> extracts image paths and labels from subdirectory structure</li>
-<li><code>shuffle_and_split()</code> splits data into train / val / test sets</li>
-<li><code>make_interpreter()</code> creates the embedding extractor interpreter</li>
-<li>Extract feature vectors for all images using <code>classify.get_scores()</code></li>
-<li>Train the last layer with <code>SoftmaxRegression</code> using SGD (500 iterations)</li>
-<li><code>model.serialize_model()</code> combines trained weights with the original model and saves</li>
-<li>Verify accuracy on test data with the saved model</li>
+<li><code>get_image_paths()</code> collects the image paths and labels from the subdirectory structure.</li>
+<li><code>shuffle_and_split()</code> splits the data into train / val / test sets.</li>
+<li><code>make_interpreter()</code> creates the interpreter for the embedding extractor.</li>
+<li><code>classify.get_scores()</code> returns the feature vector of each image.</li>
+<li><code>SoftmaxRegression</code> trains the last layer with SGD (500 iterations).</li>
+<li><code>model.serialize_model()</code> combines the trained weights with the original model, and the script saves the result.</li>
+<li>The script verifies the accuracy of the saved model on the test data.</li>
 </ol>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># 1-2. Load data and split</span>
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">image_paths</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">label_map</span> <span class="o">=</span> <span class="n">get_image_paths</span><span class="p">(</span><span class="n">data_dir</span><span class="p">)</span>
@@ -1917,21 +1917,21 @@
 <a id="__codelineno-9-38" name="__codelineno-9-38" href="#__codelineno-9-38"></a><span class="n">accuracy</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span>
 <a id="__codelineno-9-39" name="__codelineno-9-39" href="#__codelineno-9-39"></a>    <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">test_embeddings</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">==</span> <span class="n">test_data</span><span class="p">[</span><span class="s1">'labels_test'</span><span class="p">])</span>
 </code></pre></div>
-<p><strong>Training data</strong>: Download to board via the <code>download-flower-photos</code> target (flower_photos: 5 classes x ~700 images)</p>
+<p><strong>Training data</strong>: the <code>download-flower-photos</code> target downloads it on the board (flower_photos: 5 classes × about 700 images).</p>
 </div>
 <div class="tabbed-block">
 <h3 id="transfer-learning-weight-imprinting">Transfer Learning (Weight Imprinting)<a class="headerlink" href="#transfer-learning-weight-imprinting" title="Permanent link">&para;</a></h3>
-<p>Adds new classes via weight imprinting. Fast learning without backpropagation.</p>
+<p>This example trains additional classes with weight imprinting. It needs no backpropagation, so training is fast.</p>
 <p>Source code: <a href="https://github.com/owhinata/coral-dev/blob/99fd61ac/apps/pycoral-examples/src/imprinting_learning.py">imprinting_learning.py</a></p>
 <p><strong>APIs used</strong>: <code>ImprintingEngine</code>, <code>edgetpu.make_interpreter</code>, <code>common.input_size</code>, <code>common.set_input</code>, <code>classify.get_scores</code>, <code>classify.get_classes</code></p>
 <p><strong>Processing flow</strong>:</p>
 <ol>
-<li><code>ImprintingEngine</code> generates an extractor from the model</li>
-<li><code>make_interpreter()</code> creates the extractor interpreter</li>
-<li><code>read_data()</code> splits the dataset into train / test sets</li>
-<li>Extract feature vectors from training images using <code>classify.get_scores()</code> and update weights via <code>engine.train()</code></li>
-<li><code>engine.serialize_model()</code> saves the trained model</li>
-<li>Evaluate Top-1 through Top-5 accuracy using <code>classify.get_classes()</code> with the saved model</li>
+<li><code>ImprintingEngine</code> generates an extractor from the model.</li>
+<li><code>make_interpreter()</code> creates the interpreter for the extractor.</li>
+<li><code>read_data()</code> splits the dataset into train / test sets.</li>
+<li><code>classify.get_scores()</code> returns the feature vector of each training image, and <code>engine.train()</code> updates the weights.</li>
+<li>The script saves the trained model that <code>engine.serialize_model()</code> returns.</li>
+<li>The script evaluates the Top-1 to Top-5 accuracy of the saved model with <code>classify.get_classes()</code>.</li>
 </ol>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># 1. Generate extractor from model via ImprintingEngine</span>
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">engine</span> <span class="o">=</span> <span class="n">ImprintingEngine</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">model_path</span><span class="p">,</span> <span class="n">keep_classes</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">keep_classes</span><span class="p">)</span>
@@ -1974,12 +1974,12 @@
 <a id="__codelineno-10-39" name="__codelineno-10-39" href="#__codelineno-10-39"></a>        <span class="n">candidates</span> <span class="o">=</span> <span class="n">classify</span><span class="o">.</span><span class="n">get_classes</span><span class="p">(</span>
 <a id="__codelineno-10-40" name="__codelineno-10-40" href="#__codelineno-10-40"></a>            <span class="n">interpreter</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">score_threshold</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span>
 </code></pre></div>
-<p><strong>Training data</strong>: Download to board via the <code>download-imprinting-data</code> target (open_image_v4_subset: 10 categories x 20 images)</p>
+<p><strong>Training data</strong>: the <code>download-imprinting-data</code> target downloads it on the board (open_image_v4_subset: 10 categories × 20 images).</p>
 </div>
 </div>
 </div>
 <hr />
-<h2 id="cmake-targets">CMake Targets / ctest List<a class="headerlink" href="#cmake-targets" title="Permanent link">&para;</a></h2>
+<h2 id="cmake-targets">CMake Targets and ctest Tests<a class="headerlink" href="#cmake-targets" title="Permanent link">&para;</a></h2>
 <h3 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/pycoral-examples<span class="w"> </span>-S<span class="w"> </span>apps/pycoral-examples
 </code></pre></div>
@@ -1996,17 +1996,17 @@
 <tr>
 <td><code>deploy</code></td>
 <td><code>cmake --build build/pycoral-examples --target deploy</code></td>
-<td>Transfer scripts + data to board</td>
+<td>Transfer the scripts and data to the board</td>
 </tr>
 <tr>
 <td><code>download-flower-photos</code></td>
 <td><code>cmake --build build/pycoral-examples --target download-flower-photos</code></td>
-<td>Download flower_photos dataset on board</td>
+<td>Download the flower_photos dataset on the board</td>
 </tr>
 <tr>
 <td><code>download-imprinting-data</code></td>
 <td><code>cmake --build build/pycoral-examples --target download-imprinting-data</code></td>
-<td>Download imprinting dataset on board</td>
+<td>Download the imprinting dataset on the board</td>
 </tr>
 </tbody>
 </table>
@@ -2048,7 +2048,7 @@
 <tr>
 <td><code>backprop-last-layer</code></td>
 <td><code>edgetpu</code>, <code>transfer-learning</code></td>
-<td>Transfer learning (backprop)</td>
+<td>Transfer learning (backpropagation)</td>
 </tr>
 <tr>
 <td><code>imprinting-learning</code></td>
@@ -2069,15 +2069,17 @@
 <tbody>
 <tr>
 <td><code>CORAL_IP</code></td>
-<td>(empty = auto-detect via mdt)</td>
-<td>Coral Dev Board IP address</td>
+<td>empty (auto-detected with mdt)</td>
+<td>IP address of the Coral Dev Board</td>
 </tr>
 </tbody>
 </table>
 <h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
+<p>These are the results of running each example with the setup at the time this page was written (the pycoral and tflite-runtime packages preinstalled on Mendel Linux). For results with the current setup (Debian 13, LiteRT), see <a href="../../technical/litert_pycoral/">PyCoral on LiteRT and Python 3.13</a>.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Inference</label><label for="__tabbed_2_2">Transfer Learning</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
+<p>The "1st inference time" and "2nd inference time" rows are the time of <code>interpreter.invoke()</code> alone. They exclude setting the input (preprocessing) and reading the results (post-processing). The 1st inference includes loading the model onto the Edge TPU.</p>
 <h3 id="classify_image">classify_image<a class="headerlink" href="#classify_image" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -2092,11 +2094,11 @@
 <td>mobilenet_v2_1.0_224_inat_bird_quant_edgetpu</td>
 </tr>
 <tr>
-<td>1st inference (includes model load)</td>
+<td>1st inference time (includes loading the model)</td>
 <td>14.70 ms</td>
 </tr>
 <tr>
-<td>2nd inference</td>
+<td>2nd inference time</td>
 <td>3.37 ms</td>
 </tr>
 </tbody>
@@ -2137,11 +2139,11 @@
 <td>ssd_mobilenet_v2_coco_quant_postprocess_edgetpu</td>
 </tr>
 <tr>
-<td>1st inference (includes model load)</td>
+<td>1st inference time (includes loading the model)</td>
 <td>36.96 ms</td>
 </tr>
 <tr>
-<td>2nd inference</td>
+<td>2nd inference time</td>
 <td>12.58 ms</td>
 </tr>
 </tbody>
@@ -2151,7 +2153,7 @@
 <tr>
 <th>Label</th>
 <th>Score</th>
-<th>BBox</th>
+<th>Bounding box</th>
 </tr>
 </thead>
 <tbody>
@@ -2181,11 +2183,11 @@
 <td>deeplabv3_mnv2_pascal_quant_edgetpu</td>
 </tr>
 <tr>
-<td>1st inference (includes model load)</td>
+<td>1st inference time (includes loading the model)</td>
 <td>223.14 ms</td>
 </tr>
 <tr>
-<td>2nd inference</td>
+<td>2nd inference time</td>
 <td>220.26 ms</td>
 </tr>
 </tbody>
@@ -2204,11 +2206,11 @@
 <td>movenet_single_pose_lightning_ptq_edgetpu</td>
 </tr>
 <tr>
-<td>1st inference (includes model load)</td>
+<td>1st inference time (includes loading the model)</td>
 <td>29.12 ms</td>
 </tr>
 <tr>
-<td>2nd inference</td>
+<td>2nd inference time</td>
 <td>26.90 ms</td>
 </tr>
 </tbody>
@@ -2284,18 +2286,19 @@
 </tr>
 <tr>
 <td>Tile sizes</td>
-<td>1352x900, 500x500, 250x250</td>
+<td>1352 × 900, 500 × 500, 250 × 250</td>
 </tr>
 <tr>
-<td>Detection time</td>
+<td>Detection time for all tiles (including preprocessing)</td>
 <td>922.44 ms</td>
 </tr>
 <tr>
-<td>Detected</td>
+<td>Detections (after NMS)</td>
 <td>18 objects (kite: 7, person: 10, backpack: 1)</td>
 </tr>
 </tbody>
 </table>
+<p>This detection time is the total, over all tiles, of cropping, resizing, inference (<code>interpreter.invoke()</code>), <code>detect.get_objects()</code> and coordinate conversion. It excludes the time for NMS.</p>
 </div>
 <div class="tabbed-block">
 <h3 id="backprop_last_layer">backprop_last_layer<a class="headerlink" href="#backprop_last_layer" title="Permanent link">&para;</a></h3>
@@ -2313,23 +2316,23 @@
 </tr>
 <tr>
 <td>Dataset</td>
-<td>flower_photos (5 classes x ~700 images)</td>
+<td>flower_photos (5 classes × about 700 images)</td>
 </tr>
 <tr>
-<td>Preprocessing time</td>
-<td>38.48 sec</td>
+<td>Preprocessing time (splitting the data and extracting the feature vectors of the train and val sets)</td>
+<td>38.48 s</td>
 </tr>
 <tr>
-<td>Training time</td>
-<td>7.64 sec</td>
+<td>Training time (training the last layer with SGD)</td>
+<td>7.64 s</td>
 </tr>
 <tr>
-<td>Total time</td>
-<td>50.34 sec</td>
+<td>Total time (includes saving the model and verifying the accuracy on the test data)</td>
+<td>50.34 s</td>
 </tr>
 <tr>
 <td>Test accuracy</td>
-<td>89.65%</td>
+<td>89.65 %</td>
 </tr>
 </tbody>
 </table>
@@ -2348,10 +2351,10 @@
 </tr>
 <tr>
 <td>Dataset</td>
-<td>open_image_v4_subset (10 categories x 20 images)</td>
+<td>open_image_v4_subset (10 categories × 20 images)</td>
 </tr>
 <tr>
-<td>Training time</td>
+<td>Training time (includes loading the model and the training images)</td>
 <td>36576.60 ms</td>
 </tr>
 </tbody>
@@ -2365,24 +2368,24 @@
 </thead>
 <tbody>
 <tr>
-<td>Top 1</td>
-<td>98%</td>
+<td>Top-1</td>
+<td>98 %</td>
 </tr>
 <tr>
-<td>Top 2</td>
-<td>100%</td>
+<td>Top-2</td>
+<td>100 %</td>
 </tr>
 <tr>
-<td>Top 3</td>
-<td>100%</td>
+<td>Top-3</td>
+<td>100 %</td>
 </tr>
 <tr>
-<td>Top 4</td>
-<td>100%</td>
+<td>Top-4</td>
+<td>100 %</td>
 </tr>
 <tr>
-<td>Top 5</td>
-<td>100%</td>
+<td>Top-5</td>
+<td>100 %</td>
 </tr>
 </tbody>
 </table>

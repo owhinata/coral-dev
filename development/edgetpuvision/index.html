@@ -886,7 +886,7 @@
   <a href="#external-app" class="md-nav__link">
     <span class="md-ellipsis">
       
-        edgetpuvision の外のアプリを動かす
+        edgetpuvision の外のアプリを実行する
       
     </span>
   </a>
@@ -1263,24 +1263,24 @@
 
 
 <h1 id="edgetpuvision">edgetpuvision<a class="headerlink" href="#edgetpuvision" title="Permanent link">&para;</a></h1>
-<p>Coral 公式のカメラ用パッケージ <a href="https://coral.googlesource.com/edgetpuvision">edgetpuvision</a> を、このリポジトリの構成（Mainline カーネル、Debian 13、Weston）で動かします。CSI カメラ（OV5645）の映像を Edge TPU で分類・検出し、結果を HDMI の画面に表示するか、ブラウザに配信します。</p>
+<p>Coral 公式のカメラ用パッケージ <a href="https://coral.googlesource.com/edgetpuvision">edgetpuvision</a> を、このリポジトリの構成（Mainline カーネル、Debian 13、Weston）で実行できるように移植したアプリです。CSI カメラ（OV5645）の映像に対して Edge TPU で分類または物体検出を実行し、結果を HDMI の画面に表示するか、ブラウザーに配信します。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>OV5645 → v4l2src (UYVY 1280x960, DMABUF) → glupload ─┬→ overlaycomposition → glimagesink（画面）
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>                                                      └→ glbox（GPU で縮小）→ appsink → Edge TPU → SVG
 </code></pre></div>
-<p>縮小と色変換は GPU（etnaviv）で行い、CPU に渡すのはモデルの入力サイズの画像だけです。仕組みの詳細は <a href="../../technical/edgetpuvision/">edgetpuvision の調査</a> を参照してください。</p>
+<p>縮小と色変換は GPU（etnaviv）で実行します。CPU に渡すのは、モデルの入力サイズに縮小した画像だけです。仕組みの詳細は <a href="../../technical/edgetpuvision/">edgetpuvision の調査</a> を参照してください。</p>
 <table>
 <thead>
 <tr>
 <th>アプリ</th>
 <th>出力先</th>
-<th>実測（1280x960）</th>
+<th>測定結果（カメラの解像度 1280 × 960）</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>detect</code></td>
 <td>HDMI（Weston）</td>
-<td>表示 30 fps、推論 30 fps（全画面では推論 約 29 fps）</td>
+<td>表示 30 fps、推論 30 fps（全画面表示では推論 約 29 fps）</td>
 </tr>
 <tr>
 <td><code>classify</code></td>
@@ -1289,19 +1289,20 @@
 </tr>
 <tr>
 <td><code>detect_server</code></td>
-<td>ブラウザ（<code>http://&lt;ボードの IP&gt;:4664/</code>）</td>
-<td>配信 30 fps、推論 30 fps、CPU 約 210 %</td>
+<td>ブラウザー（<code>http://&lt;ボードの IP&gt;:4664/</code>）</td>
+<td>配信 30 fps、推論 30 fps、CPU 使用率 約 210 %</td>
 </tr>
 <tr>
 <td><code>classify_server</code></td>
-<td>ブラウザ</td>
-<td>配信 30 fps、推論 30 fps、CPU 約 175 %</td>
+<td>ブラウザー</td>
+<td>配信 30 fps、推論 30 fps、CPU 使用率 約 175 %</td>
 </tr>
 </tbody>
 </table>
-<p>i.MX 8M Quad にはハードウェアの H.264 エンコーダがないので、配信は 1280x960 を x264 でソフトウェアエンコードします。30 fps で配信するには、キャプチャバッファをキャッシュ付きのメモリにするカーネルパッチ（<code>kernel/patches/0020</code>）が必要です。このパッチがないカーネルでは、配信は約 15 fps にとどまります（<a href="../../technical/edgetpuvision/#30-fps">理由</a>）。</p>
+<p>表の「推論」は、1 秒間に推論を実行したフレーム数です。表の CPU 使用率は、配信のビットレートの既定値が上流と同じ 1000000 bit/s だった時点で記録した値です。現在の既定値（4000000 bit/s）でのアプリ全体の CPU 使用率は未測定です。</p>
+<p>i.MX 8M Quad にはハードウェアの H.264 エンコーダーがないため、配信では 1280 × 960 の映像を x264 でソフトウェアエンコードします。30 fps で配信するには、キャプチャバッファーをキャッシュ付きのメモリーにするカーネルパッチ（<code>kernel/patches/0020</code>）が必要です。測定では、このパッチを適用していないカーネルでの配信は約 15 fps でした（<a href="../../technical/edgetpuvision/#30-fps">理由</a>）。</p>
 <h2 id="_1">構成<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
-<p>上流のソースはリポジトリに含めず、固定したコミットを取得してパッチを当てます。ボードに送る部分（<code>edgetpuvision/</code>、<code>plugins/python/</code>、<code>LICENSE</code>）は <code>apps/edgetpuvision/src/</code> にも展開するので、<code>src/</code> はボードの <code>~/work/edgetpuvision/</code> と同じ構成になり、パッチを当てた後のコードをそこで読めます（<code>.gitignore</code> で除外）。パッチが変わるか <code>src/edgetpuvision/</code> を消すと展開し直すため、そこでの変更は消えます。変更はパッチにしてください。</p>
+<p>上流のソースはリポジトリに含めません。ビルド時に、固定したコミットを取得してパッチを適用します。ボードに転送する部分（<code>edgetpuvision/</code>、<code>plugins/python/</code>、<code>LICENSE</code>）は、<code>apps/edgetpuvision/src/</code> にも展開します。そのため、<code>src/</code> はボードの <code>~/work/edgetpuvision/</code> と同じ構成になり、パッチを適用した後のコードを <code>src/</code> で読めます（展開したファイルは <code>.gitignore</code> で除外しています）。パッチを変更するか <code>src/edgetpuvision/</code> を削除すると、ビルド時に展開し直すため、展開したファイルへの変更は失われます。コードを変更するときは、パッチとして追加してください。</p>
 <table>
 <thead>
 <tr>
@@ -1312,33 +1313,33 @@
 <tbody>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/41e69d32c95c732ba484d68e20385872525d70c0/apps/edgetpuvision/CMakeLists.txt">CMakeLists.txt</a></td>
-<td>上流（コミット <code>d17d7fdf</code>）の取得、パッチ適用、モデルのダウンロード、デプロイ</td>
+<td>上流（コミット <code>d17d7fdf</code>）の取得、パッチの適用、モデルのダウンロード、デプロイ</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/patches/0001-port-to-debian-13.patch">patches/0001-port-to-debian-13.patch</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/d6354ce67feb39260927f28718fc88ecf896fa3a/apps/edgetpuvision/patches/0001-port-to-debian-13.patch">patches/0001-port-to-debian-13.patch</a></td>
 <td>移植のための変更</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/edgetpuvision/src/edgetpuvision.sh">src/edgetpuvision.sh</a></td>
-<td>ボード側の起動スクリプト。カメラの設定（<code>media-ctl</code>）と環境変数の設定を行う</td>
+<td>ボード上で実行する起動スクリプト。カメラ（<code>media-ctl</code>）と環境変数を設定する</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/edgetpuvision/src/run_app.py">src/run_app.py</a></td>
-<td>PyCoral の venv から、システムの GStreamer（<code>gi</code>）なども使えるようにして起動する。edgetpuvision の外のアプリも起動できる</td>
+<td>PyCoral の venv の Python で、システムの GStreamer（<code>gi</code>）なども使えるようにしてアプリを起動する。edgetpuvision の外のアプリも起動できる</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/src/setup-board.sh">src/setup-board.sh</a></td>
-<td>必要なパッケージをボードに入れる</td>
+<td>必要なパッケージをボードにインストールする</td>
 </tr>
 </tbody>
 </table>
 <h2 id="_2">前提条件<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <ul>
 <li>CMake 3.16 以上、git、インターネット接続（初回の取得とモデルのダウンロード時）</li>
-<li>ボードが GPU・HDMI・カメラ対応のカーネルで起動し、Weston が動いていること（<a href="../../technical/linux_mainline_port/">Mainline Linux 7.3 への移植</a>）。ブラウザ配信だけを使う場合も、GPU での縮小に Weston の画面を使います</li>
+<li>ボードが、GPU、HDMI、カメラに対応したカーネルで起動し、Weston が実行中であること（<a href="../../technical/linux_mainline_port/">Mainline Linux 7.3 への移植</a>）。ブラウザーへの配信だけを使う場合も、GPU での縮小に Weston の画面を使います</li>
 <li>ボードに <code>~/.litert</code>（PyCoral）があること</li>
 <li>
-<p>GStreamer などのパッケージ。<code>prepare-rootfs.sh</code> で作った rootfs には入っています。それ以前に作ったボードでは、デプロイ後に一度だけ次を実行します</p>
+<p>GStreamer などのパッケージがボードにインストールされていること。<code>prepare-rootfs.sh</code> で作成した rootfs には、インストール済みです。これらのパッケージを <code>prepare-rootfs.sh</code> に追加する前に作成した rootfs では、デプロイ後に 1 回だけ次のコマンドを実行します</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mdt<span class="w"> </span>shell
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>sudo<span class="w"> </span>bash<span class="w"> </span>~/work/edgetpuvision/setup-board.sh
 </code></pre></div>
@@ -1348,10 +1349,10 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/edgetpuvision<span class="w"> </span>-S<span class="w"> </span>apps/edgetpuvision<span class="w">            </span><span class="c1"># モデルとラベルをダウンロード</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">            </span><span class="c1"># 取得、パッチ適用、ボードへ転送</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>run<span class="w">               </span><span class="c1"># 物体検出を HDMI に全画面表示（Ctrl-C で停止）</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>run-server<span class="w">        </span><span class="c1"># 物体検出をブラウザに配信（Ctrl-C で停止）</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>run-server<span class="w">        </span><span class="c1"># 物体検出をブラウザーに配信（Ctrl-C で停止）</span>
 </code></pre></div>
-<p><code>run-server</code> のときは、PC のブラウザで <code>http://&lt;ボードの IP&gt;:4664/</code> を開きます。</p>
-<p>ほかのアプリや引数は、起動スクリプトを直接呼びます。</p>
+<p><code>run-server</code> を実行したときは、PC のブラウザーで <code>http://&lt;ボードの IP&gt;:4664/</code> を開きます。</p>
+<p>ほかのアプリを実行するときや、引数を指定するときは、起動スクリプトを直接実行します。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>scripts/run.sh<span class="w"> </span><span class="s1">'bash ~/work/edgetpuvision/edgetpuvision.sh classify'</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>scripts/run.sh<span class="w"> </span><span class="s1">'bash ~/work/edgetpuvision/edgetpuvision.sh detect --displaymode window --threshold 0.4'</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>scripts/run.sh<span class="w"> </span><span class="s1">'ETV_DURATION=10 bash ~/work/edgetpuvision/edgetpuvision.sh detect --displaymode none --print'</span>
@@ -1366,39 +1367,39 @@
 <tbody>
 <tr>
 <td><code>--displaymode fullscreen</code> / <code>window</code> / <code>none</code></td>
-<td>全画面（既定）、ウィンドウ、表示なし（<code>detect</code>、<code>classify</code>）</td>
+<td>全画面（既定）、ウィンドウ、表示なし（<code>detect</code> と <code>classify</code> の引数）</td>
 </tr>
 <tr>
 <td><code>--source</code></td>
-<td>既定は <code>/dev/video0:UYVY:1280x960:30/1</code>。サイズは 1280x960、1920x1080、2592x1944 から選ぶ</td>
+<td>既定は <code>/dev/video0:UYVY:1280x960:30/1</code>。解像度は <code>1280x960</code>、<code>1920x1080</code>、<code>2592x1944</code> から選ぶ</td>
 </tr>
 <tr>
 <td><code>--model</code>、<code>--labels</code></td>
-<td>既定は一緒にデプロイしたモデル（検出は SSD MobileNet V2、分類は MobileNet V2）</td>
+<td>既定は、アプリと一緒にデプロイしたモデルとラベル（検出は SSD MobileNet V2、分類は MobileNet V2）</td>
 </tr>
 <tr>
 <td><code>--print</code></td>
-<td>推論のレートと結果を標準出力に出す</td>
+<td>推論のフレームレートと結果を標準出力に出力する</td>
 </tr>
 <tr>
 <td><code>--bitrate</code></td>
-<td>配信のビットレート（既定 4000000 bit/s、<code>*_server</code>。上流の既定は 1000000 で、1280x960 ではブロックノイズが目立つ。x264 の CPU 使用率は 1 Mbps で約 160 %、4 Mbps で約 175 % とほぼ変わらない）</td>
+<td>配信のビットレート（<code>*_server</code> の引数。既定は 4000000 bit/s）。上流の既定は 1000000 bit/s で、1280 × 960 ではブロックノイズが目立つ。測定では、x264 の CPU 使用率は 1 Mbit/s で約 160 %、4 Mbit/s で約 175 % で、ほぼ変わらなかった</td>
 </tr>
 <tr>
 <td><code>ETV_DURATION</code></td>
-<td>指定した秒数で終了する</td>
+<td>指定した秒数の経過後に終了する</td>
 </tr>
 </tbody>
 </table>
 <h2 id="_4">テスト<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">cd</span><span class="w"> </span>build/edgetpuvision<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest
 </code></pre></div>
-<p>表示なしで 10 秒間検出を動かし、推論が行われたことを確認します。</p>
-<h2 id="external-app">edgetpuvision の外のアプリを動かす<a class="headerlink" href="#external-app" title="Permanent link">&para;</a></h2>
-<p>起動スクリプトは、edgetpuvision の外に置いたアプリも動かせます。<code>edgetpuvision.apps</code> の <code>run_app()</code>（表示）または <code>run_server()</code>（配信）を呼ぶ Python ファイルと、その中の関数名を指定します。ファイルと同じディレクトリが Python のモジュールの検索パスの先頭に入るので、隣に置いたファイルを import できます。</p>
+<p>ctest は、表示なしで物体検出を 10 秒間実行し、推論が実行されたことを確認します。</p>
+<h2 id="external-app">edgetpuvision の外のアプリを実行する<a class="headerlink" href="#external-app" title="Permanent link">&para;</a></h2>
+<p>起動スクリプトは、edgetpuvision の外に置いたアプリも実行できます。引数には、<code>edgetpuvision.apps</code> の <code>run_app()</code>（表示）または <code>run_server()</code>（配信）を呼び出す Python ファイルと、そのファイルの中の関数名を指定します。このファイルのディレクトリが Python のモジュール検索パスの先頭に追加されるので、アプリは同じディレクトリにあるファイルを import できます。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>scripts/run.sh<span class="w"> </span><span class="s1">'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/edgetpuvision_detect.py main_server --model ~/work/yolo26/yolo26n_320_qat'</span>
 </code></pre></div>
-<p>関数名が <code>server</code> で終わるときは、<code>*_server</code> と同じく <code>--bitrate</code> の既定が 4 Mbps になります。<code>--model</code> と <code>--labels</code> の既定はありません。YOLO26n での使い方は、<a href="../yolo26/#edgetpuvision">YOLO26n のアプリ</a>を参照してください。</p>
+<p>関数名が <code>server</code> で終わるときは、<code>*_server</code> と同じく、<code>--bitrate</code> の既定値が 4 Mbit/s になります。<code>--model</code> と <code>--labels</code> に既定値はありません。YOLO26n での使い方は、<a href="../yolo26/#edgetpuvision">YOLO26n のアプリ</a>を参照してください。</p>
 <h2 id="_5">上流からの変更点<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1409,71 +1410,71 @@
 </thead>
 <tbody>
 <tr>
-<td>表示を <code>glsvgoverlaysink</code> から <code>overlaycomposition</code> + <code>glimagesink</code> に置き換え</td>
-<td>元のエレメントは OpenGL ES 3 と PyGObject の内部動作に依存しており、etnaviv（ES 2.0）と今の PyGObject では動かない。SVG は librsvg と cairo で描き、シンクが GPU で重ねる</td>
+<td>表示のエレメントを、<code>glsvgoverlaysink</code> から <code>overlaycomposition</code> + <code>glimagesink</code> に置き換える</td>
+<td>元のエレメントは OpenGL ES 3 と PyGObject の内部動作に依存していて、etnaviv（ES 2.0）と現在の PyGObject では動作しない。SVG は librsvg と cairo で描画し、シンクが GPU で映像に重ねる</td>
 </tr>
 <tr>
-<td>推論用の画像を RGBA で読み出し、<code>videoconvert</code> でアルファを落とす</td>
+<td>推論用の画像を RGBA で読み出し、<code>videoconvert</code> でアルファチャネルを削除する</td>
 <td>etnaviv で読み出せる形式が RGBA だけのため</td>
 </tr>
 <tr>
-<td>appsink の前に <code>queue</code> を入れ、推論のコールバックを別スレッドにする</td>
-<td>GPU での縮小と推論を並行させ、検出を 30 fps にするため</td>
+<td>appsink の前に <code>queue</code> を追加し、推論のコールバックを別のスレッドで実行する</td>
+<td>GPU での縮小と推論を並行して実行し、検出を 30 fps にするため</td>
 </tr>
 <tr>
-<td>カメラ表示のパイプラインで、RGBA への色変換を <code>tee</code> の前で 1 回だけ行う</td>
-<td>表示側と推論側で別々に変換すると GPU が 30 fps に間に合わないため</td>
+<td>カメラ表示のパイプラインで、RGBA への色変換を <code>tee</code> の前で 1 回だけ実行する</td>
+<td>表示側と推論側で別々に変換すると、GPU が 30 fps で処理できる量を超えるため</td>
 </tr>
 <tr>
 <td>表示シンクの QoS を無効にし、遅れたフレームも表示する</td>
-<td>GPU が混むとフレームが期限に遅れ、QoS が上流でフレームを間引いて表示が約 27 fps になるため</td>
+<td>GPU の負荷が高いと、フレームが期限より遅れてシンクに届く。QoS が有効だと、上流のエレメントがフレームを破棄し、変更前の測定では表示が約 27 fps だった</td>
 </tr>
 <tr>
-<td>オーバーレイの更新を毎秒 15 回までにし、内容のある範囲だけを転送する</td>
-<td>オーバーレイを更新するたびにテクスチャの転送で GPU 待ちが発生し、毎フレーム更新すると表示が 30 fps に届かないため</td>
+<td>オーバーレイの更新を毎秒 15 回までに制限し、内容のある範囲だけを GPU に転送する</td>
+<td>オーバーレイを更新するたびに、テクスチャの転送で GPU の完了待ちが発生する。フレームごとに更新すると、表示が 30 fps に達しないため</td>
 </tr>
 <tr>
-<td>配信パイプラインの推論側の <code>queue</code> を、あふれたら捨てる設定にする</td>
-<td>推論が遅れても映像の配信を止めないため</td>
+<td>配信パイプラインの推論側の <code>queue</code> を、満杯のときにバッファーを破棄する設定（<code>leaky</code>）にする</td>
+<td>推論が遅れても、映像の配信を妨げないため</td>
 </tr>
 <tr>
-<td><code>v4l2src</code> を <code>io-mode=dmabuf</code> にする</td>
-<td>キャプチャバッファを CPU でコピーせず GPU に取り込むため</td>
+<td><code>v4l2src</code> に <code>io-mode=dmabuf</code> を指定する</td>
+<td>キャプチャバッファーを CPU でコピーせずに、GPU にインポートするため</td>
 </tr>
 <tr>
-<td>全画面表示は Gtk のウィンドウに <code>glimagesink</code> を埋め込み、GL のディスプレイを全エレメントで共有</td>
-<td>Wayland の <code>glimagesink</code> 単体には全画面表示がないため</td>
+<td>全画面表示のために、Gtk のウィンドウに <code>glimagesink</code> を埋め込み、GL のディスプレイをすべてのエレメントで共有する</td>
+<td>Wayland の <code>glimagesink</code> 単体には、全画面表示の機能がないため</td>
 </tr>
 <tr>
-<td>メインループを GLib にし、Gtk は画面表示のときだけ読み込む</td>
-<td>配信サーバーのスレッドから Gtk が Wayland に接続するとプロトコルエラーになるため</td>
+<td>メインループを GLib のメインループにし、Gtk は画面に表示するときだけ読み込む</td>
+<td>配信サーバーのスレッドから Gtk が Wayland に接続すると、プロトコルエラーが発生するため</td>
 </tr>
 <tr>
-<td><code>VideoInfo.from_caps()</code>、<code>collections.Sequence</code>、<code>Structure.get_value()</code> の置き換え</td>
-<td>GStreamer 1.26、Python 3.13、PyGObject 3.50 で使えなくなったため</td>
+<td><code>VideoInfo.from_caps()</code>、<code>collections.Sequence</code>、<code>Structure.get_value()</code> を置き換える</td>
+<td>GStreamer 1.26、Python 3.13、PyGObject 3.50 では使えないため</td>
 </tr>
 <tr>
-<td>H.264 のバッファをコピーしてから配信キューに入れる</td>
-<td>マップを解除したあとのメモリを参照していたため</td>
+<td>H.264 のバッファーをコピーしてから、配信キューに追加する</td>
+<td>元のコードは、マップを解除した後のメモリーを参照していたため</td>
 </tr>
 <tr>
-<td>サーバーの終了待ちを <code>signal.pause()</code> からポーリングに変更</td>
-<td>シグナルがメインスレッド以外に届くと終了しないことがあるため</td>
+<td>サーバーの終了待ちを、<code>signal.pause()</code> からポーリングに変更する</td>
+<td>シグナルがメインスレッド以外のスレッドに配送されると、終了しないことがあるため</td>
 </tr>
 <tr>
-<td><code>messages_pb2.py</code> を protoc 3.21 で再生成</td>
-<td>元のファイルは今の protobuf で読み込めないため</td>
+<td><code>messages_pb2.py</code> を protoc 3.21 で再生成する</td>
+<td>元のファイルは、現在の protobuf では読み込めないため</td>
 </tr>
 <tr>
-<td><code>--source</code> の既定を UYVY 1280x960 に変更</td>
-<td>Mainline の ov5645 ドライバの形式に合わせるため</td>
+<td><code>--source</code> の既定値を UYVY 1280 × 960 に変更する</td>
+<td>Mainline の ov5645 ドライバーの形式に合わせるため</td>
 </tr>
 </tbody>
 </table>
 <h2 id="_6">制限事項<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
 <ul>
-<li>動画ファイルや画像ファイルを <code>--source</code> に指定する使い方は確認していません。</li>
-<li>起動時に <code>Cannot copy External OES textures</code> というエラーが 1 回出ることがあります。動作には影響しません。</li>
+<li>動画ファイルや画像ファイルを <code>--source</code> に指定する使い方は未確認です。</li>
+<li>起動時に、<code>Cannot copy External OES textures</code> というエラーが 1 回出力されることがあります。動作には影響しません。</li>
 </ul>
 
 

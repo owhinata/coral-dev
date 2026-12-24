@@ -1386,32 +1386,32 @@
 
 
 <h1 id="coremark">CoreMark<a class="headerlink" href="#coremark" title="Permanent link">&para;</a></h1>
-<p><a href="https://github.com/eembc/coremark">CoreMark</a> is a CPU benchmark provided by EEMBC. <code>apps/coremark/</code> uses CMake FetchContent to automatically fetch the upstream source and builds with <strong>no custom source files</strong> — only a CMakeLists.txt.</p>
+<p><a href="https://github.com/eembc/coremark">CoreMark</a> is a CPU benchmark provided by EEMBC. <code>apps/coremark/</code> fetches the upstream source automatically with CMake FetchContent. It has <strong>no custom source files</strong> and builds with only a CMakeLists.txt.</p>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Docker (the cross-compiler runs inside a Docker image; see <a href="../../setup/getting_started/#cross-compiler">Cross-Compiler</a>)</li>
 <li>Host OS: x86_64 Linux</li>
-<li>CMake 3.16 or later</li>
-<li>Internet connection (only for the initial FetchContent download)</li>
+<li>CMake 3.16 or later, git (to fetch the CoreMark source) and Ninja (used by the build commands on this page) installed on the host PC</li>
+<li>Internet access (used the first time, when FetchContent downloads the source and when the Docker image is created)</li>
 </ul>
 <h2 id="design">Design<a class="headerlink" href="#design" title="Permanent link">&para;</a></h2>
 <h3 id="why-the-posix-port">Why the posix/ port<a class="headerlink" href="#why-the-posix-port" title="Permanent link">&para;</a></h3>
-<p>The upstream CoreMark <code>posix/</code> port operates with the following settings:</p>
+<p>The upstream CoreMark <code>posix/</code> port runs with the following settings.</p>
 <ul>
-<li><code>USE_CLOCK=0</code>, <code>HAS_TIME_H=1</code> → uses <code>clock_gettime(CLOCK_REALTIME)</code> for timing</li>
-<li><code>SEED_METHOD=SEED_ARG</code> → seed configurable via command-line arguments (auto-detect when no arguments)</li>
-<li><code>MEM_METHOD=MEM_MALLOC</code> → standard heap allocation</li>
+<li><code>USE_CLOCK=0</code>, <code>HAS_TIME_H=1</code>: the port uses <code>clock_gettime(CLOCK_REALTIME)</code> for timing.</li>
+<li><code>SEED_METHOD=SEED_ARG</code>: the port takes the seeds from command-line arguments (and selects them automatically when there are no arguments).</li>
+<li><code>MEM_METHOD=MEM_MALLOC</code>: the port allocates memory from the standard heap.</li>
 </ul>
-<p>This works out of the box on the Coral Dev Board's Debian 13 (glibc).</p>
+<p>On the Coral Dev Board's Debian 13 (glibc), the port runs with these settings unchanged.</p>
 <h3 id="why-no-custom-source-files-are-needed">Why no custom source files are needed<a class="headerlink" href="#why-no-custom-source-files-are-needed" title="Permanent link">&para;</a></h3>
 <ul>
-<li><code>CORETIMETYPE</code> is only used within <code>core_portme.c</code> (<code>core_main.c</code> uses <code>CORE_TICKS</code>=<code>clock_t</code>)</li>
-<li>The posix port's <code>core_portme.c</code> works as-is</li>
-<li>Configuration differences (ITERATIONS, etc.) can be handled via runtime arguments or CMake <code>-D</code></li>
-<li>Only <code>FLAGS_STR</code> needs to be defined from CMake (upstream Makefile also passes it via <code>-D</code>)</li>
+<li><code>CORETIMETYPE</code> is used only inside <code>core_portme.c</code> (<code>core_main.c</code> uses <code>CORE_TICKS</code>=<code>clock_t</code>).</li>
+<li>The posix port's <code>core_portme.c</code> works as it is.</li>
+<li>Configuration differences (ITERATIONS and so on) can be set with runtime arguments or CMake <code>-D</code>.</li>
+<li>CMake defines only <code>FLAGS_STR</code> (the upstream Makefile also passes it with <code>-D</code>).</li>
 </ul>
 <h3 id="-o2-optimization">-O2 optimization<a class="headerlink" href="#-o2-optimization" title="Permanent link">&para;</a></h3>
-<p><code>-O2</code> is explicitly specified to produce meaningful benchmark results. It is also reflected in <code>FLAGS_STR</code>, which appears in the CoreMark report output as the compiler flags used.</p>
+<p>The build specifies <code>-O2</code> explicitly to produce meaningful benchmark results. <code>FLAGS_STR</code> is defined with the same value, so the CoreMark report shows <code>-O2</code> as the compiler flags.</p>
 <h2 id="cmakeliststxt">CMakeLists.txt<a class="headerlink" href="#cmakeliststxt" title="Permanent link">&para;</a></h2>
 <p><strong><code>apps/coremark/CMakeLists.txt</code></strong>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cmake_minimum_required</span><span class="p">(</span><span class="s">VERSION</span><span class="w"> </span><span class="s">3.16</span><span class="p">)</span>
@@ -1467,9 +1467,9 @@
 <a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a><span class="w">    </span><span class="s">COMMAND</span><span class="w"> </span><span class="s">/home/mendel/work/coremark/coremark</span>
 <a id="__codelineno-0-52" name="__codelineno-0-52" href="#__codelineno-0-52"></a><span class="p">)</span>
 </code></pre></div>
-<p>FetchContent automatically downloads the CoreMark source at build time, so no manual source placement is needed. It builds the 5 core files plus <code>posix/core_portme.c</code> from the sources extracted into <code>coremark_src_SOURCE_DIR</code>.</p>
+<p>FetchContent downloads the CoreMark source automatically when CMake configures the project, so you do not need to place the source manually. The build compiles the 5 core files and <code>posix/core_portme.c</code> from the source extracted into <code>coremark_src_SOURCE_DIR</code>.</p>
 <h2 id="build">Build<a class="headerlink" href="#build" title="Permanent link">&para;</a></h2>
-<p>Run from the repository root directory.</p>
+<p>Run the following commands from the repository root directory.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>-G<span class="w"> </span>Ninja<span class="w"> </span>-B<span class="w"> </span>build/coremark<span class="w"> </span>-S<span class="w"> </span>apps/coremark<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span>-DCMAKE_TOOLCHAIN_FILE<span class="o">=</span><span class="k">$(</span><span class="nb">pwd</span><span class="k">)</span>/cmake/toolchain-coral-aarch64.cmake
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/coremark
@@ -1477,15 +1477,15 @@
 <h3 id="verify-the-generated-elf">Verify the generated ELF<a class="headerlink" href="#verify-the-generated-elf" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>file<span class="w"> </span>build/coremark/coremark
 </code></pre></div>
-<p>Expected output:</p>
+<p>The command prints output like the following.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>coremark: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, ...
 </code></pre></div>
 <h2 id="deploy-and-run">Deploy and Run<a class="headerlink" href="#deploy-and-run" title="Permanent link">&para;</a></h2>
-<p>The CMake <code>deploy</code> / <code>run</code> targets handle transfer and execution in one command:</p>
+<p>Use the CMake <code>deploy</code> and <code>run</code> targets to transfer the binary to the board and run it.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/coremark<span class="w"> </span>--target<span class="w"> </span>deploy
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/coremark<span class="w"> </span>--target<span class="w"> </span>run
 </code></pre></div>
-<p>Example output:</p>
+<p>Example output from a run on the board:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>2K performance run parameters for coremark.
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>CoreMark Size    : 666
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>Total ticks      : 12017
@@ -1505,7 +1505,7 @@
 <a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>CoreMark 1.0 : 4992.926687 / GCC14.2.0 -O2 / Heap
 </code></pre></div>
 <h2 id="runtime-options">Runtime Options<a class="headerlink" href="#runtime-options" title="Permanent link">&para;</a></h2>
-<p>CoreMark runs with default settings (auto-detect ITERATIONS, auto-select SEED) when executed without arguments.</p>
+<p>When run without arguments, CoreMark uses the default settings (ITERATIONS determined automatically, SEED selected automatically).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>coremark &lt;seed1&gt; &lt;seed2&gt; &lt;seed3&gt; &lt;iterations&gt;
 </code></pre></div>
 <table>
@@ -1520,16 +1520,16 @@
 <tr>
 <td>seed1, seed2, seed3</td>
 <td>Benchmark input seeds</td>
-<td>Auto-selected (validation/performance/profile)</td>
+<td>Selected automatically (validation/performance/profile)</td>
 </tr>
 <tr>
 <td>iterations</td>
 <td>Number of iterations</td>
-<td>Auto (minimum value for ~10 seconds execution)</td>
+<td>Determined automatically (a value that makes the run take at least 10 seconds)</td>
 </tr>
 </tbody>
 </table>
-<p>Example: run with 50000 iterations:</p>
+<p>The following example runs CoreMark with 50000 iterations.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>scripts/run.sh<span class="w"> </span><span class="s1">'/home/mendel/work/coremark/coremark 0 0 0x66 50000'</span>
 </code></pre></div>
 <hr />
@@ -1549,29 +1549,29 @@
 </thead>
 <tbody>
 <tr>
-<td>(default)</td>
+<td>(default target)</td>
 <td><code>cmake --build build/coremark</code></td>
-<td>Build C binary</td>
+<td>Build the C binary</td>
 </tr>
 <tr>
 <td><code>deploy</code></td>
 <td><code>cmake --build build/coremark --target deploy</code></td>
-<td>Build + transfer to board (changed files only)</td>
+<td>Build, then transfer to the board (only the files that differ from the board's copy)</td>
 </tr>
 <tr>
 <td><code>deploy-force</code></td>
 <td><code>cmake --build build/coremark --target deploy-force</code></td>
-<td>Build + transfer every file</td>
+<td>Build, then transfer every file</td>
 </tr>
 <tr>
 <td><code>run</code></td>
 <td><code>cmake --build build/coremark --target run</code></td>
-<td><code>deploy</code>, then run remotely on board</td>
+<td>Run <code>deploy</code>, then run the binary on the board</td>
 </tr>
 </tbody>
 </table>
 <h3 id="connection-settings">Connection Settings<a class="headerlink" href="#connection-settings" title="Permanent link">&para;</a></h3>
-<p>Customize connection parameters via CMake cache variables:</p>
+<p>Change the connection target with CMake cache variables.</p>
 <table>
 <thead>
 <tr>
@@ -1583,18 +1583,18 @@
 <tbody>
 <tr>
 <td><code>CORAL_IP</code></td>
-<td>(empty = auto-detect via mdt)</td>
-<td>Coral Dev Board IP address</td>
+<td>empty (auto-detected with mdt)</td>
+<td>IP address of the Coral Dev Board</td>
 </tr>
 </tbody>
 </table>
 <h2 id="future-extensions">Future Extensions<a class="headerlink" href="#future-extensions" title="Permanent link">&para;</a></h2>
 <h3 id="multi-threaded-support">Multi-threaded support<a class="headerlink" href="#multi-threaded-support" title="Permanent link">&para;</a></h3>
-<p>To run CoreMark in multi-threaded mode:</p>
+<p>To run CoreMark with multiple threads, make the following changes.</p>
 <ol>
-<li>Copy the upstream <code>posix/core_portme.c</code> to <code>apps/coremark/src/core_portme.c</code></li>
-<li>Change the source path in CMakeLists.txt to <code>src/core_portme.c</code></li>
-<li>Add <code>-DMULTITHREAD=4 -DUSE_PTHREAD=1</code> in CMake and add <code>pthread</code> to <code>target_link_libraries</code></li>
+<li>Copy the upstream <code>posix/core_portme.c</code> to <code>apps/coremark/src/core_portme.c</code>.</li>
+<li>Change the source path in CMakeLists.txt to <code>src/core_portme.c</code>.</li>
+<li>Add <code>-DMULTITHREAD=4 -DUSE_PTHREAD=1</code> in CMake, and add <code>pthread</code> to <code>target_link_libraries</code>.</li>
 </ol>
 
 

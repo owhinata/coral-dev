@@ -855,7 +855,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#measurements" class="md-nav__link">
+  <a href="#results" class="md-nav__link">
     <span class="md-ellipsis">
       
         Measurements
@@ -1241,11 +1241,11 @@
 
 
 <h1 id="camera-object-detection-streaming">Camera Object Detection Streaming<a class="headerlink" href="#camera-object-detection-streaming" title="Permanent link">&para;</a></h1>
-<p>A sample that runs object detection on the CSI camera (Coral Camera, OV5645) with the Edge TPU and streams the video, with the results drawn on it, to a web browser.</p>
+<p>This sample runs object detection on video from the CSI camera (Coral Camera, OV5645) with the Edge TPU, and streams the video with the detection results overlaid to a web browser.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>OV5645 → V4L2 (UYVY 1280x960) → copy once while downscaling (640x480)
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>       → SSD MobileNet V2 (Edge TPU) → draw boxes and labels → JPEG → HTTP (MJPEG)
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>       → SSD MobileNet V2 (Edge TPU) → draw bounding boxes and labels → JPEG → HTTP (MJPEG)
 </code></pre></div>
-<p>With the default settings, capture, detection and streaming all run at 30 fps.</p>
+<p>With the default settings, capture, detection and streaming all run at 30 fps (<a href="#results">Measurements</a>).</p>
 <h2 id="relation-to-existing-samples">Relation to existing samples<a class="headerlink" href="#relation-to-existing-samples" title="Permanent link">&para;</a></h2>
 <p>Coral's official <a href="https://github.com/google-coral/examples-camera">examples-camera</a> has samples that run object detection on camera video.</p>
 <table>
@@ -1266,29 +1266,29 @@
 </tr>
 </tbody>
 </table>
-<p>Both draw on a display attached to the board; neither streams to a browser. With this repository's setup (mainline kernel, Debian 13) the GPU and HDMI are not supported, so they cannot be used as they are. This sample follows <code>opencv/detect.py</code> for the PyCoral detection API and replaces capture and output.</p>
+<p>Both show the video on a display connected to the board. Neither can stream to a browser. When this sample was written, this repository's setup (mainline kernel, Debian 13) did not support the GPU or HDMI, so neither sample could be used as it was. The GPU and HDMI work now (<a href="../../technical/linux_mainline_port/">Porting to mainline Linux 7.3</a>), but the official samples have not been tested on this setup. This sample uses the PyCoral detection API in the same way as <code>opencv/detect.py</code>, with new code for capture and streaming.</p>
 <h2 id="reading-the-capture-buffers">Reading the capture buffers<a class="headerlink" href="#reading-the-capture-buffers" title="Permanent link">&para;</a></h2>
-<p>As described in <a href="../../technical/linux_mainline_port/">Porting to mainline Linux 7.3</a>, with the mainline driver as is, reading a capture buffer is about 15 times slower than ordinary memory: just copying one 1280x960 frame takes 18.8 ms. The sample keeps those reads to a minimum. With the kernel patch that makes the capture buffers cached (<code>kernel/patches/0020</code>) the copy takes 2.9 ms, but this design does no harm either way.</p>
+<p>As described in <a href="../../technical/linux_mainline_port/">Porting to mainline Linux 7.3</a>, with the unmodified mainline driver, reading a capture buffer is about 15 times slower than reading ordinary memory. In the measurement, copying one 1280 × 960 frame took 18.8 ms. This sample reduces the amount it reads as follows. With the kernel patch that makes the capture buffers cached (<code>kernel/patches/0020</code>), the same copy took 2.9 ms. This implementation also works unchanged on a kernel with the patch.</p>
 <ul>
-<li><strong>No OpenCV <code>VideoCapture</code></strong>: it calls V4L2 directly and treats the <code>mmap</code>ed buffers as NumPy arrays.</li>
-<li><strong>One read, only the rows needed</strong>: with the default <code>--step 2</code> it copies every other row. That halves the amount read, and the copy takes 7.8 ms (1.0 ms with the patch). Columns are dropped afterwards, in ordinary memory.</li>
-<li><strong>The buffer goes back right after the copy</strong>: color conversion, resizing, drawing and JPEG encoding all work on the copy. The driver does not run out of buffers when inference falls behind.</li>
-<li><strong>Capture and inference in separate threads</strong>: the inference thread always takes the newest frame. Frames it cannot keep up with are dropped by the application.</li>
+<li><strong>No OpenCV <code>VideoCapture</code></strong>: it calls the V4L2 API directly and treats the buffers mapped with <code>mmap</code> as NumPy arrays.</li>
+<li><strong>One read, only the rows needed</strong>: with the default <code>--step 2</code>, it copies every other row. This halves the amount read, and the copy took 7.8 ms in the measurement (1.0 ms with the patch). Columns are dropped afterwards, in the ordinary memory of the copy.</li>
+<li><strong>The buffer is returned to the driver right after the copy</strong>: color conversion, downscaling, drawing and JPEG encoding all work on the copied data. The driver does not run out of buffers when inference falls behind.</li>
+<li><strong>Capture and inference run in separate threads</strong>: the inference thread always processes only the newest frame. When several frames arrive while the inference thread is processing one frame, every frame except the last is overwritten by the next frame and is not processed.</li>
 </ul>
 <p><code>Camera.read()</code> in <a href="https://github.com/owhinata/coral-dev/blob/9ad3dc69d633a9b20b03ebe1799512b82f6fafd4/apps/camera-detect-stream/src/camera_detect_stream.py#L104-L125">camera_detect_stream.py</a> is the only place that reads the buffers.</p>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
 <li>CMake 3.16 or later</li>
-<li>Internet access (only for the first model download)</li>
-<li>The board booted with the camera-enabled kernel and device tree (<code>/dev/video0</code> is <code>csi capture</code>)</li>
-<li><code>~/.litert</code> (PyCoral, OpenCV) and <code>v4l-utils</code> on the board, and the user in the <code>video</code> group (already set up in a rootfs made by <code>prepare-rootfs.sh</code>)</li>
+<li>Internet access (only for the first download of the model and the label file)</li>
+<li>The board booted with a kernel and device tree that support the camera (<code>/dev/video0</code> is <code>csi capture</code>)</li>
+<li><code>~/.litert</code> (PyCoral, OpenCV) and <code>v4l-utils</code> on the board, and the user in the <code>video</code> group (already set up in a rootfs created by <code>prepare-rootfs.sh</code>)</li>
 </ul>
 <h2 id="build-deploy-run">Build, deploy, run<a class="headerlink" href="#build-deploy-run" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/camera-detect-stream<span class="w"> </span>-S<span class="w"> </span>apps/camera-detect-stream<span class="w">   </span><span class="c1"># download the model and labels</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/camera-detect-stream<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">           </span><span class="c1"># copy to the board</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/camera-detect-stream<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">           </span><span class="c1"># transfer to the board</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/camera-detect-stream<span class="w"> </span>--target<span class="w"> </span>run<span class="w">              </span><span class="c1"># run (Ctrl-C to stop)</span>
 </code></pre></div>
-<p>It prints the following on start. Open <code>http://&lt;board IP&gt;:8080/</code> in a browser on the PC.</p>
+<p>On start, it prints the following. Open <code>http://&lt;board IP&gt;:8080/</code> in a browser on the PC.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Serving on http://0.0.0.0:8080/ (sensor 1280x960, stream 640x480)
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>{"capture_fps": 30.0, "driver_missed_frames": 0, "buffer_copy_ms": 1.0, "processed_fps": 30.0, ...}
 </code></pre></div>
@@ -1320,7 +1320,7 @@
 </table>
 <div class="admonition warning">
 <p class="admonition-title">There is no authentication</p>
-<p>By default it listens on every network interface, and anyone on the same network can watch the video. Use it only on a network you trust. With <code>--host 127.0.0.1</code> it accepts connections from the board itself only.</p>
+<p>By default, it listens on all IPv4 addresses of the board (<code>0.0.0.0</code>). Anyone on a network that can reach the board can watch the video, so use it only on a network you trust. With <code>--host 127.0.0.1</code>, it accepts connections only from the board itself.</p>
 </div>
 <p>Main options:</p>
 <table>
@@ -1340,7 +1340,7 @@
 <tr>
 <td><code>--step</code></td>
 <td><code>2</code></td>
-<td>read every n-th row and column of the buffer (<code>1</code>, <code>2</code>, <code>4</code>)</td>
+<td>interval of the rows and columns read from the buffer (<code>1</code>, <code>2</code>, <code>4</code>)</td>
 </tr>
 <tr>
 <td><code>-m</code> / <code>-l</code></td>
@@ -1350,7 +1350,7 @@
 <tr>
 <td><code>-t</code></td>
 <td><code>0.4</code></td>
-<td>detection threshold</td>
+<td>confidence threshold</td>
 </tr>
 <tr>
 <td><code>--device</code></td>
@@ -1365,15 +1365,15 @@
 <tr>
 <td><code>--duration</code></td>
 <td><code>0</code></td>
-<td>stop after this many seconds (0: no limit)</td>
+<td>exit after this many seconds (0: no limit)</td>
 </tr>
 </tbody>
 </table>
-<p>ctest runs it for 10 seconds and checks that frames were processed.</p>
+<p>ctest runs the application for 10 seconds and checks that frames were processed.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">cd</span><span class="w"> </span>build/camera-detect-stream<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest
 </code></pre></div>
-<h2 id="measurements">Measurements<a class="headerlink" href="#measurements" title="Permanent link">&para;</a></h2>
-<p>Coral Dev Board, sensor at 1280x960 (30 fps), built-in Edge TPU, with kernel patch <code>0020</code>. Values after running for 10 seconds; times are averages over the last 30 frames.</p>
+<h2 id="results">Measurements<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
+<p>Measurement conditions: Coral Dev Board, sensor mode 1280 × 960 (30 fps), built-in Edge TPU, with kernel patch <code>0020</code>. The values are from a 10-second run of the application, and the times are averages over the last 30 frames. "Detection" is the sum of inference on the Edge TPU (<code>interpreter.invoke()</code>) and post-processing (<code>detect.get_objects()</code>).</p>
 <table>
 <thead>
 <tr>
@@ -1382,15 +1382,15 @@
 <th>Capture</th>
 <th>Processing</th>
 <th>Buffer copy</th>
-<th>Convert and resize</th>
-<th>Inference</th>
-<th>Draw and JPEG</th>
+<th>Color conversion and downscaling</th>
+<th>Detection</th>
+<th>Drawing and JPEG encoding</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>1</td>
-<td>1280x960</td>
+<td>1280 × 960</td>
 <td>30.0 fps</td>
 <td>22.4 fps</td>
 <td>1.5 ms</td>
@@ -1400,7 +1400,7 @@
 </tr>
 <tr>
 <td>2 (default)</td>
-<td>640x480</td>
+<td>640 × 480</td>
 <td>30.0 fps</td>
 <td>30.0 fps</td>
 <td>1.0 ms</td>
@@ -1410,7 +1410,7 @@
 </tr>
 <tr>
 <td>4</td>
-<td>320x240</td>
+<td>320 × 240</td>
 <td>30.0 fps</td>
 <td>30.0 fps</td>
 <td>0.5 ms</td>
@@ -1421,12 +1421,12 @@
 </tbody>
 </table>
 <ul>
-<li>The driver lost no frames (<code>driver_missed_frames</code> was 0) with any setting.</li>
-<li>On a kernel without the patch the buffer copy took 16.9 ms, 7.8 ms and 4.2 ms respectively. The other values were about the same.</li>
-<li>Processing drops to 22.4 fps with <code>--step 1</code> because JPEG encoding at 1280x960 takes long. Capture stays at 30 fps.</li>
+<li>The driver dropped no frames (<code>driver_missed_frames</code> was 0) with any setting.</li>
+<li>On a kernel without the patch, the buffer copy took 16.9 ms, 7.8 ms and 4.2 ms, in the order of the rows of the table. The other values were about the same.</li>
+<li>The processing frame rate dropped to 22.4 fps with <code>--step 1</code> because JPEG encoding at 1280 × 960 takes a long time. Capture stayed at 30 fps.</li>
 <li>With the default settings, streaming stayed at 30 fps with three simultaneous clients (181 frames in 6 seconds).</li>
 </ul>
-<p>The 1920x1080 and 2592x1944 modes were not measured.</p>
+<p>The 1920 × 1080 and 2592 × 1944 modes were not measured.</p>
 
 
 

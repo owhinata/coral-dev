@@ -1094,10 +1094,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1" class="md-nav__link">
+  <a href="#inference-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1 回の推論で起きること
+        1 回の推論の処理の流れ
       
     </span>
   </a>
@@ -1130,7 +1130,7 @@
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
-        図の根拠にしたソース
+        図の根拠としたソース
       
     </span>
   </a>
@@ -1230,63 +1230,63 @@
 
 
 <h1 id="edge-tpu">Edge TPU のソフトウェア構成<a class="headerlink" href="#edge-tpu" title="Permanent link">&para;</a></h1>
-<p>Coral Dev Board（Debian 13、Linux 7.3）で、アプリから Edge TPU までの経路を libedgetpu と gasket の内部モジュールの粒度で描いたものです。推論の要求は <code>/dev/apex_0</code> への mmap と ioctl でカーネルに入りますが、キューを進めるレジスタ書き込みはユーザー空間から直接行います。完了は MSI-X 割り込みが eventfd になって戻ってきます。</p>
+<p>このページは、Coral Dev Board（Debian 13、Linux 7.3）で、アプリから Edge TPU までの経路を、libedgetpu と gasket の内部モジュールの粒度で示します。libedgetpu は、<code>/dev/apex_0</code> に対する mmap と ioctl で、推論の要求をカーネルに渡します。ただし、キューを進めるレジスターへの書き込みは、ユーザー空間から直接行います。推論の完了は、Edge TPU の MSI-X 割り込みを gasket が eventfd に通知することで、libedgetpu に伝わります。</p>
 <p><img alt="Edge TPU のソフトウェアスタック" src="../images/edgetpu_software_stack.svg" /></p>
-<p>太い青の矢印が推論要求の経路、点線が完了通知（割り込み）の経路です。<code>/dev/apex_0</code> の線をまたぐ矢印は、libedgetpu が使うシステムコール（mmap と ioctl）です。ioctl は gasket の 0xDC 番台と apex の 0x7F 番台に分かれます。gasket は Google の PCIe アクセラレータ向けの共通の枠組みで、apex が Edge TPU 固有の部分です。gasket_sysfs など、図から省いたモジュールもあります。</p>
-<h2 id="1">1 回の推論で起きること<a class="headerlink" href="#1" title="Permanent link">&para;</a></h2>
+<p>図の太い青の矢印は推論要求の経路で、点線は完了通知（割り込み）の経路です。<code>/dev/apex_0</code> の線をまたぐ矢印は、libedgetpu が使うシステムコール（mmap と ioctl）を表します。ioctl は、gasket の 0xDC 番台と apex の 0x7F 番台に分かれます。gasket は Google の PCIe アクセラレーター向けの共通のフレームワークで、apex は Edge TPU 固有の部分です。gasket_sysfs など、一部のモジュールは図から省いています。</p>
+<h2 id="inference-flow">1 回の推論の処理の流れ<a class="headerlink" href="#inference-flow" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong>モデルを読み込む</strong>: LiteRT がモデルを開き、<code>edgetpu-custom-op</code> ノードを libedgetpu の <code>tflite/</code> に渡します。Edge TPU 用にコンパイル済みの命令列とパラメータは、このノードのデータとして入っています。</li>
-<li><strong>デバイスを開く</strong>: <code>api/</code> の EdgeTpuManager が <code>/dev/apex_0</code> を開きます。KernelRegisters が BAR2 を mmap し、KernelEventHandler が割り込みごとに eventfd を登録し（<code>SET_EVENTFD</code>）、KernelMmuMapper がページテーブルを分割します。</li>
-<li><strong>実行形式を登録する</strong>: PackageRegistry が実行形式（<code>executable.fbs</code>）を解析します。パラメータは DRAM に置いて Edge TPU のページテーブルに載せ、Edge TPU の SRAM（8 MiB）にキャッシュします。</li>
-<li><strong>入出力を載せる</strong>: <code>invoke()</code> が custom op の Invoke を経て Request になります。入出力のバッファは <code>MAP_BUFFER</code> で Edge TPU のページテーブルに載ります。gasket がページを固定し（<code>get_user_pages_fast</code>）、<code>dma_map_page</code> で DMA アドレスにします。</li>
-<li><strong>起動する</strong>: InstructionBuffers が命令列を用意し、DmaScheduler がキューに積みます。キューを進めるのは、mmap した BAR2 のレジスタへの書き込みです。システムコールは使わず、ユーザー空間から直接書きます。</li>
-<li><strong>実行する</strong>: Edge TPU は自分の MMU でページテーブルを引き、DRAM から命令・入力と、キャッシュにないパラメータを DMA で読み、結果を DMA で書き戻します。</li>
-<li><strong>完了を知らせる</strong>: Edge TPU が MSI-X 割り込みを上げ、gasket_interrupt が eventfd に通知します。KernelEventHandler の待ちが解け、RunController が Request を完了させて <code>invoke()</code> が戻ります。</li>
+<li><strong>モデルを読み込む</strong>: LiteRT がモデルを開き、<code>edgetpu-custom-op</code> ノードを libedgetpu の <code>tflite/</code> に渡します。このノードのデータには、Edge TPU 用にコンパイルされた命令列とパラメーターが格納されています。</li>
+<li><strong>デバイスを開く</strong>: <code>api/</code> の EdgeTpuManager が <code>/dev/apex_0</code> を開きます。KernelRegisters は、BAR2 を mmap でマップします。KernelEventHandler は、割り込みごとに eventfd を登録します（<code>SET_EVENTFD</code>）。KernelMmuMapper は、ページテーブルを分割します。</li>
+<li><strong>実行形式を登録する</strong>: PackageRegistry が実行形式（<code>executable.fbs</code>）を解析します。libedgetpu は、パラメーターを DRAM に配置し、そのバッファーを Edge TPU のページテーブルに登録します。さらに、パラメーターを Edge TPU の SRAM（8 MiB）のキャッシュに格納します。</li>
+<li><strong>入出力のバッファーをマップする</strong>: <code>invoke()</code> の呼び出しは、カスタム演算（custom op）の Invoke を経て Request になります。libedgetpu は、<code>MAP_BUFFER</code> で入出力のバッファーを Edge TPU のページテーブルに登録します。このとき、gasket はページを固定し（<code>get_user_pages_fast</code>）、<code>dma_map_page</code> で DMA アドレスに変換します。</li>
+<li><strong>実行を開始する</strong>: InstructionBuffers が命令列を用意し、DmaScheduler がその命令列をキューに追加します。キューを進める処理は、mmap でマップした BAR2 のレジスターへの書き込みです。libedgetpu は、システムコールを使わず、ユーザー空間からレジスターに直接書き込みます。</li>
+<li><strong>実行する</strong>: Edge TPU は、内蔵の MMU でページテーブルを参照します。命令列、入力、キャッシュにないパラメーターを、DMA で DRAM から読み出します。結果は、DMA で DRAM に書き戻します。</li>
+<li><strong>完了を通知する</strong>: Edge TPU が MSI-X 割り込みを発生させ、gasket_interrupt が eventfd に通知します。eventfd を待っていた KernelEventHandler が、処理を再開します。RunController が Request を完了させ、<code>invoke()</code> が戻ります。</li>
 </ol>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>5 の「レジスタへの直接書き込み」は、libedgetpu が BAR2 を mmap していることと HostQueue のコードから読み取ったもので、実際の動作は追っていません。Edge TPU 内部の分け方（スカラーコア、タイル、DMA キューなど）は、apex ドライバのレジスタ名と公開情報からの概略です。</p>
+<p>手順 5 の「レジスターへの直接の書き込み」は、libedgetpu が BAR2 を mmap でマップしていることと、HostQueue のコードから判断したものです。実行時の動作は未確認です。Edge TPU 内部の構成（スカラーコア、タイル、DMA キューなど）は、apex ドライバーのレジスター名と公開情報に基づく概略です。</p>
 </div>
 <h2 id="_1">このリポジトリでの各層<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
 <th>層</th>
-<th>版</th>
+<th>バージョン</th>
 <th>入手とビルド</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>アプリ・Python</td>
-<td>PyCoral 2.0.3（feranick 版にパッチ）、ai-edge-litert 2.4.1</td>
-<td><code>edgetpu/</code>（CMake）で wheel を作り、<code>install-board.sh</code> でボードの <code>~/.litert</code> に入れる</td>
+<td>PyCoral 2.0.3（feranick 版にパッチを適用）、ai-edge-litert 2.4.1</td>
+<td><code>edgetpu/</code>（CMake）で wheel をビルドし、<code>install-board.sh</code> でボードの <code>~/.litert</code> にインストールする</td>
 </tr>
 <tr>
 <td>LiteRT</td>
 <td>LiteRT 2.4.2 の <code>tflite/</code></td>
-<td>PyPI の ai-edge-litert。PyCoral の C++ 部分は同じ版のソースに対してビルド</td>
+<td>PyPI の ai-edge-litert を使う。PyCoral の C++ 部分は、同じバージョンのソースに対してビルドする</td>
 </tr>
 <tr>
 <td>libedgetpu</td>
 <td>feranick 版 <a href="https://github.com/feranick/libedgetpu/tree/c38ac3f6d67dcb726e5a9339ac54527868c38598">c38ac3f</a>（16.0）</td>
-<td><code>.deb</code>（<code>/usr/lib/aarch64-linux-gnu/libedgetpu.so.1</code>）と、wheel に同梱したものの 2 つ。PyCoral は同梱の方を使う</td>
+<td><code>.deb</code>（<code>/usr/lib/aarch64-linux-gnu/libedgetpu.so.1</code>）と、wheel に同梱したものの 2 つがある。PyCoral は、wheel に同梱したものを使う</td>
 </tr>
 <tr>
 <td>gasket / apex</td>
 <td>google/gasket-driver <a href="https://github.com/google/gasket-driver/tree/5815ee3908a46a415aac616ac7b9aedcb98a504c/src">5815ee3</a> + Linux 7.3 向けパッチ</td>
-<td><code>kernel/build.sh gasket</code> で外部モジュールとしてビルド（<a href="https://github.com/owhinata/coral-dev/blob/b9feab9f1442a48e22703443e4c28d774986aa67/kernel/patches/gasket-driver-linux-7.3.patch">パッチ</a>）</td>
+<td><code>kernel/build.sh gasket</code> で外部モジュールとしてビルドする（<a href="https://github.com/owhinata/coral-dev/blob/b9feab9f1442a48e22703443e4c28d774986aa67/kernel/patches/gasket-driver-linux-7.3.patch">パッチ</a>）</td>
 </tr>
 <tr>
 <td>PCIe ホスト</td>
 <td>Mainline 7.3 の pci-imx6</td>
-<td>Device Tree に PCIe ノードを追加（<a href="https://github.com/owhinata/coral-dev/blob/b9feab9f1442a48e22703443e4c28d774986aa67/kernel/patches/0001-arm64-dts-imx8mq-phanbell-add-PCIe-root-ports-for-Ed.patch">0001</a>）</td>
+<td>デバイスツリーに PCIe ノードを追加する（<a href="https://github.com/owhinata/coral-dev/blob/b9feab9f1442a48e22703443e4c28d774986aa67/kernel/patches/0001-arm64-dts-imx8mq-phanbell-add-PCIe-root-ports-for-Ed.patch">0001</a>）</td>
 </tr>
 </tbody>
 </table>
-<p>詳しい手順は <a href="../litert_pycoral/">LiteRT + Python 3.13 で PyCoral を使う</a>と <a href="../linux_mainline_port/">Mainline Linux 7.3 への移植</a>にあります。</p>
+<p>詳しい手順は、<a href="../litert_pycoral/">LiteRT + Python 3.13 で PyCoral を使う</a> と <a href="../linux_mainline_port/">Mainline Linux 7.3 への移植</a> を参照してください。</p>
 <h2 id="api">各層の API<a class="headerlink" href="#api" title="Permanent link">&para;</a></h2>
-<p>図の上の層から順に、その層が上に見せている API と、使っている側を並べました。「公開」は外部から使える API、「内部」は libedgetpu やカーネルの中だけで使われる API です。内部 API は主なものだけを挙げています。</p>
+<p>次の表は、図の上の層から順に、各層が上位の層に提供する API と、その API を使う側を示します。「公開」は外部から使える API で、「内部」は libedgetpu またはカーネルの中だけで使われる API です。内部 API は、主なものだけを記載しています。</p>
 <table>
 <thead>
 <tr>
@@ -1308,52 +1308,52 @@
 </tr>
 <tr>
 <td>LiteRT（C/C++・公開）</td>
-<td><code>tflite::FlatBufferModel::BuildFromFile()</code> · <code>tflite::InterpreterBuilder</code> · <code>Interpreter::ModifyGraphWithDelegate()</code> · <code>AllocateTensors()</code> · <code>Invoke()</code><br>デリゲートの口: <code>TfLiteDelegate</code>（<code>Prepare</code> → <code>ReplaceNodeSubsetsWithDelegateKernels()</code>）、カスタム演算の口: <code>TfLiteRegistration</code>（init / prepare / invoke / free）</td>
+<td><code>tflite::FlatBufferModel::BuildFromFile()</code> · <code>tflite::InterpreterBuilder</code> · <code>Interpreter::ModifyGraphWithDelegate()</code> · <code>AllocateTensors()</code> · <code>Invoke()</code><br>デリゲートのインターフェース: <code>TfLiteDelegate</code>（<code>Prepare</code> → <code>ReplaceNodeSubsetsWithDelegateKernels()</code>）、カスタム演算のインターフェース: <code>TfLiteRegistration</code>（init / prepare / invoke / free）</td>
 <td>C++ アプリ、ai-edge-litert の内部</td>
 </tr>
 <tr>
 <td>libedgetpu（公開）</td>
-<td>C++ <code>edgetpu.h</code>: <code>EdgeTpuManager::GetSingleton()</code> · <code>EnumerateEdgeTpu()</code> · <code>OpenDevice()</code> · <code>GetOpenedDevices()</code> · <code>SetVerbosity()</code> · <code>Version()</code>、<code>EdgeTpuContext</code>（<code>GetDeviceEnumRecord()</code> · <code>GetDeviceOptions()</code> · <code>IsReady()</code>）、<code>RegisterCustomOp()</code> · <code>kCustomOp</code>（<code>"edgetpu-custom-op"</code>）<br>C <code>edgetpu_c.h</code>: <code>edgetpu_list_devices()</code> · <code>edgetpu_free_devices()</code> · <code>edgetpu_create_delegate()</code> · <code>edgetpu_free_delegate()</code> · <code>edgetpu_verbosity()</code> · <code>edgetpu_version()</code><br>外部デリゲートの入口: <code>tflite_plugin_create_delegate()</code> · <code>tflite_plugin_destroy_delegate()</code></td>
-<td><code>load_delegate("libedgetpu.so.1")</code> 経由で PyCoral、C++ アプリ</td>
+<td>C++ <code>edgetpu.h</code>: <code>EdgeTpuManager::GetSingleton()</code> · <code>EnumerateEdgeTpu()</code> · <code>OpenDevice()</code> · <code>GetOpenedDevices()</code> · <code>SetVerbosity()</code> · <code>Version()</code>、<code>EdgeTpuContext</code>（<code>GetDeviceEnumRecord()</code> · <code>GetDeviceOptions()</code> · <code>IsReady()</code>）、<code>RegisterCustomOp()</code> · <code>kCustomOp</code>（<code>"edgetpu-custom-op"</code>）<br>C <code>edgetpu_c.h</code>: <code>edgetpu_list_devices()</code> · <code>edgetpu_free_devices()</code> · <code>edgetpu_create_delegate()</code> · <code>edgetpu_free_delegate()</code> · <code>edgetpu_verbosity()</code> · <code>edgetpu_version()</code><br>外部デリゲートのエントリポイント: <code>tflite_plugin_create_delegate()</code> · <code>tflite_plugin_destroy_delegate()</code></td>
+<td>PyCoral（<code>load_delegate("libedgetpu.so.1")</code> 経由）、C++ アプリ</td>
 </tr>
 <tr>
 <td>libedgetpu <code>api/</code>（内部）</td>
 <td><code>api::DriverFactory</code>: <code>Enumerate()</code> · <code>CreateDriver()</code><br><code>api::Driver</code>: <code>Open()</code> · <code>RegisterExecutableSerialized()</code> · <code>RegisterExecutableFile()</code> · <code>UnregisterExecutable()</code> · <code>CreateRequest()</code> · <code>Submit()</code> · <code>Execute()</code> · <code>Cancel()</code> · <code>Close()</code> · <code>SetRealtimeMode()</code> · <code>SetFatalErrorCallback()</code> · <code>SetThermalWarningCallback()</code><br><code>api::Request</code>: <code>AddInput()</code> · <code>AddOutput()</code> · <code>SetPriority()</code> · <code>GetTiming()</code></td>
-<td><code>tflite/</code> のカスタム演算（モデル登録と推論要求）</td>
+<td><code>tflite/</code> のカスタム演算（モデルの登録と推論の要求）</td>
 </tr>
 <tr>
 <td>libedgetpu <code>driver/</code>（内部）</td>
-<td>レジスタ: <code>KernelRegisters</code> の <code>MapRegion()</code> · <code>Read()</code> · <code>Write()</code> · <code>Read32()</code> · <code>Write32()</code> · <code>Poll()</code><br>キュー: <code>HostQueue</code> の <code>Open()</code> · <code>Enqueue()</code> · <code>EnableInterrupts()</code><br>メモリ: <code>KernelMmuMapper</code> の <code>Open()</code> · <code>DoMap()</code> · <code>DoUnmap()</code>、<code>KernelCoherentAllocator</code> の <code>Map()</code> · <code>Unmap()</code><br>割り込み: <code>KernelEventHandler</code> の <code>SetEventFd()</code> · <code>ReleaseEventFd()</code><br>電源とクロック: <code>BeagleKernelTopLevelHandler</code>（<code>TopLevelHandler</code> の <code>EnableSoftwareClockGate()</code> · <code>DisableSoftwareClockGate()</code> など）</td>
-<td><code>RunController</code> · <code>DmaScheduler</code> · <code>InstructionBuffers</code> など <code>driver/</code> の上位部分</td>
+<td>レジスター: <code>KernelRegisters</code> の <code>MapRegion()</code> · <code>Read()</code> · <code>Write()</code> · <code>Read32()</code> · <code>Write32()</code> · <code>Poll()</code><br>キュー: <code>HostQueue</code> の <code>Open()</code> · <code>Enqueue()</code> · <code>EnableInterrupts()</code><br>メモリー: <code>KernelMmuMapper</code> の <code>Open()</code> · <code>DoMap()</code> · <code>DoUnmap()</code>、<code>KernelCoherentAllocator</code> の <code>Map()</code> · <code>Unmap()</code><br>割り込み: <code>KernelEventHandler</code> の <code>SetEventFd()</code> · <code>ReleaseEventFd()</code><br>電源とクロック: <code>BeagleKernelTopLevelHandler</code>（<code>TopLevelHandler</code> の <code>EnableSoftwareClockGate()</code> · <code>DisableSoftwareClockGate()</code> など）</td>
+<td><code>RunController</code> · <code>DmaScheduler</code> · <code>InstructionBuffers</code> など、<code>driver/</code> の上位の部分</td>
 </tr>
 <tr>
 <td><code>/dev/apex_0</code>（システムコール）</td>
-<td><code>open()</code> · <code>close()</code> · <code>mmap()</code>（BAR2 のレジスタ、コヒーレントバッファ） · <code>read()</code>（eventfd で完了待ち）<br>gasket の ioctl（<code>0xDC</code>）: <code>RESET</code> · <code>SET_EVENTFD</code> · <code>CLEAR_EVENTFD</code> · <code>LOOPBACK_INTERRUPT</code> · <code>NUMBER_PAGE_TABLES</code> · <code>PAGE_TABLE_SIZE</code> · <code>SIMPLE_PAGE_TABLE_SIZE</code> · <code>PARTITION_PAGE_TABLE</code> · <code>MAP_BUFFER</code> · <code>UNMAP_BUFFER</code> · <code>MAP_BUFFER_FLAGS</code> · <code>MAP_DMABUF</code> · <code>CLEAR_INTERRUPT_COUNTS</code> · <code>CONFIG_COHERENT_ALLOCATOR</code>（いずれも <code>GASKET_IOCTL_</code> が付く）<br>apex の ioctl（<code>0x7F</code>）: <code>APEX_IOCTL_GATE_CLOCK</code> · <code>APEX_IOCTL_PERFORMANCE_EXPECTATION</code></td>
+<td><code>open()</code> · <code>close()</code> · <code>mmap()</code>（BAR2 のレジスター、コヒーレントバッファー） · <code>read()</code>（eventfd で完了を待つ）<br>gasket の ioctl（<code>0xDC</code>）: <code>RESET</code> · <code>SET_EVENTFD</code> · <code>CLEAR_EVENTFD</code> · <code>LOOPBACK_INTERRUPT</code> · <code>NUMBER_PAGE_TABLES</code> · <code>PAGE_TABLE_SIZE</code> · <code>SIMPLE_PAGE_TABLE_SIZE</code> · <code>PARTITION_PAGE_TABLE</code> · <code>MAP_BUFFER</code> · <code>UNMAP_BUFFER</code> · <code>MAP_BUFFER_FLAGS</code> · <code>MAP_DMABUF</code> · <code>CLEAR_INTERRUPT_COUNTS</code> · <code>CONFIG_COHERENT_ALLOCATOR</code>（いずれも、先頭に <code>GASKET_IOCTL_</code> が付く）<br>apex の ioctl（<code>0x7F</code>）: <code>APEX_IOCTL_GATE_CLOCK</code> · <code>APEX_IOCTL_PERFORMANCE_EXPECTATION</code></td>
 <td>libedgetpu の <code>driver/kernel</code> と <code>driver/beagle</code></td>
 </tr>
 <tr>
 <td>sysfs（公開）</td>
 <td><code>/sys/class/apex/apex_0/</code>: <code>temp</code> · <code>trip_point0_temp</code>〜<code>trip_point2_temp</code> · <code>hw_temp_warn1</code> · <code>hw_temp_warn2</code>（と <code>_en</code>） · <code>temp_poll_interval</code> · <code>unique_id</code> · <code>node_0_page_table_entries</code> · <code>node_0_simple_page_table_entries</code> · <code>node_0_num_mapped_pages</code></td>
-<td>人や監視ツール（温度確認など）</td>
+<td>ユーザーや監視ツール（温度の確認など）</td>
 </tr>
 <tr>
 <td>gasket.ko → apex.ko（カーネル内）</td>
 <td>エクスポート関数: <code>gasket_register_device()</code> · <code>gasket_pci_add_device()</code> · <code>gasket_enable_device()</code> · <code>gasket_disable_device()</code> · <code>gasket_reset()</code> · <code>gasket_page_table_map()</code> · <code>gasket_page_table_unmap()</code> · <code>gasket_page_table_partition()</code> · <code>gasket_page_table_map_dmabuf()</code> · <code>gasket_interrupt_init()</code> · <code>gasket_sysfs_create_entries()</code> など<br>apex が渡すコールバック（<code>struct gasket_driver_desc</code>）: <code>device_open_cb</code> · <code>device_close_cb</code> · <code>ioctl_handler_cb</code> · <code>device_status_cb</code> · <code>device_reset_cb</code></td>
-<td>apex.ko（PCI ドライバの <code>apex_pci_probe()</code> · <code>apex_pci_remove()</code> から呼ぶ）</td>
+<td>apex.ko（PCI ドライバーの <code>apex_pci_probe()</code> · <code>apex_pci_remove()</code> から呼び出す）</td>
 </tr>
 <tr>
 <td>Linux カーネル API</td>
-<td>PCI: <code>pci_register_driver()</code> · <code>pci_enable_device()</code> · <code>pci_set_master()</code> · <code>pci_resource_start()</code> · <code>ioremap()</code> · <code>pci_enable_msix_exact()</code> · <code>request_irq()</code><br>DMA: <code>dma_set_mask()</code> · <code>dma_map_page()</code> · <code>dma_unmap_page()</code> · <code>dma_alloc_coherent()</code> · <code>dma_mmap_coherent()</code> · <code>dma_sync_single_for_device()</code> · <code>dma_buf_get()</code> · <code>dma_buf_attach()</code> · <code>dma_buf_map_attachment()</code><br>メモリとイベント: <code>get_user_pages_fast()</code> · <code>io_remap_pfn_range()</code> · <code>eventfd_ctx_fdget()</code> · <code>eventfd_signal()</code><br>キャラクタデバイス: <code>register_chrdev_region()</code> · <code>cdev_init()</code> · <code>cdev_add()</code> · <code>class_create()</code> · <code>device_create()</code></td>
+<td>PCI: <code>pci_register_driver()</code> · <code>pci_enable_device()</code> · <code>pci_set_master()</code> · <code>pci_resource_start()</code> · <code>ioremap()</code> · <code>pci_enable_msix_exact()</code> · <code>request_irq()</code><br>DMA: <code>dma_set_mask()</code> · <code>dma_map_page()</code> · <code>dma_unmap_page()</code> · <code>dma_alloc_coherent()</code> · <code>dma_mmap_coherent()</code> · <code>dma_sync_single_for_device()</code> · <code>dma_buf_get()</code> · <code>dma_buf_attach()</code> · <code>dma_buf_map_attachment()</code><br>メモリーとイベント: <code>get_user_pages_fast()</code> · <code>io_remap_pfn_range()</code> · <code>eventfd_ctx_fdget()</code> · <code>eventfd_signal()</code><br>キャラクターデバイス: <code>register_chrdev_region()</code> · <code>cdev_init()</code> · <code>cdev_add()</code> · <code>class_create()</code> · <code>device_create()</code></td>
 <td>gasket.ko（と apex.ko）</td>
 </tr>
 <tr>
 <td>ハードウェア</td>
-<td>BAR2（1 MiB）の 64 ビットレジスタを <code>writeq()</code> / <code>readq_relaxed()</code>（カーネル内）または mmap 経由の直接読み書き（libedgetpu）で操作。割り込みは MSI-X（13 本）、データは Edge TPU 側 MMU のページテーブルを通した DMA</td>
+<td>BAR2（1 MiB）の 64 ビットレジスターを、<code>writeq()</code> / <code>readq_relaxed()</code>（カーネル内）または mmap 経由の直接の読み書き（libedgetpu）で操作する。割り込みは MSI-X（13 本）。データは、Edge TPU 側の MMU のページテーブルを通した DMA で転送する</td>
 <td>gasket.ko、libedgetpu</td>
 </tr>
 </tbody>
 </table>
-<h2 id="_2">図の根拠にしたソース<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
+<h2 id="_2">図の根拠としたソース<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <ul>
 <li>libedgetpu（feranick 版 <code>c38ac3f</code>）<ul>
 <li><a href="https://github.com/feranick/libedgetpu/blob/c38ac3f6d67dcb726e5a9339ac54527868c38598/tflite/public/edgetpu.h">tflite/public/edgetpu.h</a>、<a href="https://github.com/feranick/libedgetpu/blob/c38ac3f6d67dcb726e5a9339ac54527868c38598/tflite/public/edgetpu_c.h">tflite/public/edgetpu_c.h</a></li>

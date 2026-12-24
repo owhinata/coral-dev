@@ -1263,10 +1263,10 @@
 
 
 <h1 id="migrating-the-coral-dev-board-to-debian-13">Migrating the Coral Dev Board to Debian 13<a class="headerlink" href="#migrating-the-coral-dev-board-to-debian-13" title="Permanent link">&para;</a></h1>
-<p>This records the migration of an original i.MX 8MQ / Phanbell Coral Dev Board from Mendel Linux 5 to Debian 13. First boot a separate trial SD card, back up the eMMC to the PC, install the new root filesystem, and restore the original <code>/home</code> SD card.</p>
+<p>This page records the migration of an original Coral Dev Board (i.MX 8MQ / Phanbell) from Mendel Linux 5 on the eMMC to Debian 13, and gives the steps to reproduce the same setup. First, boot Debian 13 from a separate SD card (the trial SD card) and check it. Next, back up the eMMC to the PC, and then rewrite the eMMC. Finally, restore the original <code>/home</code> SD card.</p>
 <div class="admonition warning">
-<p class="admonition-title">Device-specific scripts</p>
-<p>The eMMC and home scripts check the partition layout and UUIDs of the board used for this migration. They stop on other layouts. Before adapting them to another board, inspect its devices with <code>lsblk -f</code> and keep a serial console connected.</p>
+<p class="admonition-title">Board-specific scripts</p>
+<p>The scripts on this page assume the partition layout and UUIDs of the board used for this migration. <code>install-emmc.sh</code> and <code>restore-home.sh</code> exit with an error on a different layout. Before using them on another board, connect a serial console, check the board's layout with <code>lsblk -f</code>, and modify the scripts.</p>
 </div>
 <h2 id="verified-setup-and-limitations">Verified setup and limitations<a class="headerlink" href="#verified-setup-and-limitations" title="Permanent link">&para;</a></h2>
 <table>
@@ -1287,11 +1287,11 @@
 </tr>
 <tr>
 <td><code>/home</code></td>
-<td>Original SD <code>mmcblk1p1</code>, UUID <code>395738a2-5c37-4441-aa21-78126cbb9a0c</code></td>
+<td>Original SD card <code>mmcblk1p1</code>, UUID <code>395738a2-5c37-4441-aa21-78126cbb9a0c</code></td>
 </tr>
 <tr>
 <td>Wi-Fi / mdt</td>
-<td>Wi-Fi, <code>mdt devices</code>, and <code>mdt exec</code> verified</td>
+<td>Wi-Fi connection, <code>mdt devices</code>, and <code>mdt exec</code> verified</td>
 </tr>
 <tr>
 <td>Edge TPU / PyCoral</td>
@@ -1303,58 +1303,58 @@
 </tr>
 </tbody>
 </table>
-<p>USB gadget services started, but mdt over USB was not tested. Debian's system <code>python3</code> is version 3.13.</p>
-<p>The Edge TPU is used through libedgetpu and PyCoral built for LiteRT. The migration script installs the <code>libedgetpu1-std</code> and <code>libedgetpu-dev</code> <code>.deb</code> packages system-wide, creates a venv in <code>/home/mendel/.litert</code>, and installs <code>ai-edge-litert</code> and PyCoral into it. See <a href="../litert_pycoral/">PyCoral on LiteRT and Python 3.13</a> for the build and how it works. To use it on the board:</p>
+<p>The USB gadget services started, but mdt over USB was not tested. Debian's system <code>python3</code> is version 3.13.</p>
+<p>The Edge TPU is used through libedgetpu and PyCoral built for LiteRT. The migration script installs the <code>libedgetpu1-std</code> and <code>libedgetpu-dev</code> <code>.deb</code> packages system-wide. It also creates a venv in <code>/home/mendel/.litert</code> and installs <code>ai-edge-litert</code> and PyCoral into it. See <a href="../litert_pycoral/">PyCoral on LiteRT and Python 3.13</a> for the build steps and how it works. To use it, run the following commands on the board.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>~/.litert/bin/activate
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'</span>
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Difference from the setup at migration time</p>
-<p>When this migration was performed, the board used Python 3.7 and the old PyCoral / libedgetpu copied from Mendel in <code>~/.venvs/pycoral</code>. The board was later switched to the setup above and the scripts were changed to match. The changed scripts were checked as follows.</p>
+<p>When this migration was performed, the board used Python 3.7 and the old PyCoral / libedgetpu copied from Mendel, in <code>~/.venvs/pycoral</code>. The board was later changed to the setup above, and the scripts were changed to match. The changed scripts were verified to the following extent.</p>
 <ul>
-<li><code>prepare-rootfs.sh</code> was run end to end on the migrated Debian board and completed (with only the existence check for <code>/lib/firmware/bdwlan30.bin</code>, which identifies Mendel, removed). The pre-migration eMMC backup (Mendel) contains that file and every other file the script reads.</li>
-<li>In a chroot of the generated rootfs, classification and detection ran on the Edge TPU from its <code>~/.litert</code> (Scarlet Macaw 0.78516, 2nd inference 2.84 ms).</li>
+<li><code>prepare-rootfs.sh</code> was run from start to finish on the migrated Debian board and succeeded. For this run, only the existence check for <code>/lib/firmware/bdwlan30.bin</code>, which identifies Mendel, was removed. The pre-migration eMMC backup (Mendel) contains that file and every other file that the script reads.</li>
+<li>In a chroot of the generated rootfs, classification and detection on the Edge TPU ran from its <code>~/.litert</code> (Scarlet Macaw 0.78516, 2nd inference 2.84 ms).</li>
 <li>
-<p>The rootfs was exported to the PC and passed the archive checks of <code>write-sd.sh</code>.</p>
+<p>The rootfs was exported to the PC. The archive passed the archive checks of <code>write-sd.sh</code>.</p>
 </li>
 <li>
-<p><code>write-sd.sh</code> wrote that rootfs to the trial SD card and the board booted from it. Wi-Fi, <code>mdt devices</code>, access to <code>/dev/apex_0</code> as a normal user, and Edge TPU classification and detection (Scarlet Macaw 0.78516, 2nd inference 2.95 ms) were verified.</p>
+<p><code>write-sd.sh</code> wrote that rootfs to the trial SD card, and the board booted from it. The Wi-Fi connection, <code>mdt devices</code>, access to <code>/dev/apex_0</code> as a normal user, and classification and detection on the Edge TPU (Scarlet Macaw 0.78516, 2nd inference 2.95 ms) were verified.</p>
 </li>
 <li>
-<p>With the board booted from that SD card, <code>install-emmc.sh</code> rewrote the eMMC rootfs; the board then booted from the eMMC and ran inference.</p>
+<p>With the board booted from that SD card, <code>install-emmc.sh</code> rewrote the eMMC rootfs. The board then booted from the eMMC, and inference was verified.</p>
 </li>
 <li>
-<p><code>restore-home.sh</code> merged and mounted the original <code>/home</code> SD card; after a reboot, the <code>/home</code> mount, <code>mdt devices</code>, and classification, detection, and imprinting (Top-1 98%) were verified.</p>
+<p><code>restore-home.sh</code> merged the files of the eMMC <code>/home</code> into the original <code>/home</code> SD card and mounted the card on <code>/home</code>. After a reboot, the <code>/home</code> mount, <code>mdt devices</code>, classification, detection, and imprinting (Top-1 98 %) were verified.</p>
 </li>
 <li>
-<p>Later, the Mendel rootfs taken from the pre-migration eMMC backup was booted from the trial SD card (only the <code>fstab</code> lines that refer to the eMMC and the U-Boot install service were disabled), and the unmodified <code>prepare-rootfs.sh</code> ran successfully on it. This was the version with <code>git</code>, <code>vim</code>, <code>less</code>, and <code>patch</code> in the apt list: the generated rootfs contains them, Edge TPU classification works in a chroot (Scarlet Macaw 0.78516, 2nd inference 2.84 ms), and the archive passes the checks in <code>write-sd.sh</code>.</p>
+<p>Later, the Mendel rootfs extracted from the pre-migration eMMC backup was booted from the trial SD card. For this, only the <code>fstab</code> lines that refer to the eMMC and the service that writes U-Boot were disabled. The unmodified <code>prepare-rootfs.sh</code> was run on that Mendel system and succeeded. This was the script with <code>git</code>, <code>vim</code>, <code>less</code>, and <code>patch</code> added to the apt package list. The generated rootfs contained these packages, classification on the Edge TPU ran in a chroot (Scarlet Macaw 0.78516, 2nd inference 2.84 ms), and the archive passed the checks of <code>write-sd.sh</code>.</p>
 </li>
 <li>
-<p>After adding camera support (<code>v4l-utils</code>, the <code>video</code> group, the camera kernel modules), Mendel was booted from the trial SD card the same way and the unmodified <code>prepare-rootfs.sh</code> was run. That rootfs was written to the trial SD card with <code>write-sd.sh</code> and booted: <code>running</code>, Wi-Fi, <code>/dev/apex_0</code>, classification (Scarlet Macaw 0.78516, 2.9 ms), camera capture as the <code>mendel</code> user, and Edge TPU classification of camera frames (25.0 fps) were verified.</p>
+<p>After camera support (<code>v4l-utils</code>, the <code>video</code> group, the camera kernel modules) was added, Mendel was booted from the trial SD card in the same way, and the unmodified <code>prepare-rootfs.sh</code> was run. <code>write-sd.sh</code> wrote that rootfs to the trial SD card, and the board booted from it. <code>running</code>, Wi-Fi, <code>/dev/apex_0</code>, classification (Scarlet Macaw 0.78516, 2.9 ms), camera capture as the <code>mendel</code> user, and classification of camera video on the Edge TPU (25.0 fps) were verified.</p>
 </li>
 <li>
-<p><code>install-emmc.sh</code> was then run from that SD card to rewrite the eMMC rootfs, and the board was booted from eMMC. <code>restore-home.sh</code> mounted the <code>/home</code> SD card; after a reboot, the <code>/home</code> mount, <code>running</code>, classification and detection (Scarlet Macaw 0.78516, tie 0.840 / person 0.805), camera capture, and Edge TPU classification of camera frames (25.0 fps) were verified.</p>
+<p>Next, with the board booted from that SD card, <code>install-emmc.sh</code> rewrote the eMMC rootfs, and the board booted from the eMMC. <code>restore-home.sh</code> mounted the <code>/home</code> SD card. After a reboot, the <code>/home</code> mount, <code>running</code>, classification and detection (Scarlet Macaw 0.78516, tie 0.840 / person 0.805), camera capture, and classification of camera video on the Edge TPU (25.0 fps) were verified.</p>
 </li>
 <li>
-<p>After adding the Wi-Fi regulatory database (<code>wireless-regdb</code>), the camera pixel clock fix (patch <code>0021</code>), the packages for edgetpuvision, and the max variant of libedgetpu, <code>prepare-rootfs.sh</code> was run end to end as the max variant on the migrated Debian board (with only the <code>/lib/firmware/bdwlan30.bin</code> existence check removed). That rootfs was written to the trial SD card with <code>export-rootfs.sh</code> and <code>write-sd.sh</code> and booted: <code>running</code>, the Wi-Fi connection on 5 GHz channel 100 (DFS), <code>/dev/apex_0</code>, camera capture (30.0 fps, no stale rows in 120 frames), five PyCoral examples, and edgetpuvision detection (30.0 fps without a display, and a response from the streaming server) were verified.</p>
+<p>After the Wi-Fi regulatory database (<code>wireless-regdb</code>), the camera pixel clock fix (patch <code>0021</code>), the packages for edgetpuvision, and the max variant of libedgetpu were added, <code>prepare-rootfs.sh</code> was run from start to finish with the max variant on the migrated Debian board (only the existence check for <code>/lib/firmware/bdwlan30.bin</code> was removed). <code>export-rootfs.sh</code> and <code>write-sd.sh</code> wrote that rootfs to the trial SD card, and the board booted from it. <code>running</code>, the Wi-Fi connection on 5 GHz channel 100 (DFS), <code>/dev/apex_0</code>, camera capture (30.0 fps, no stale rows in 120 frames), five PyCoral examples, and edgetpuvision detection (30.0 fps without a display, and a response from the streaming server) were verified.</p>
 </li>
 <li>
-<p><code>install-emmc.sh</code> was then run from that SD card to rewrite the eMMC rootfs, and the board was booted from eMMC. <code>restore-home.sh</code> mounted the <code>/home</code> SD card; after a reboot, the <code>/home</code> mount, <code>running</code>, the Wi-Fi connection on channel 100, camera capture, seven PyCoral examples (including transfer learning), and edgetpuvision detection (30.0 fps without a display) were verified. HDMI was plugged in afterwards (hot-plug), and the edgetpuvision on-screen display (30.0 fps for both detection and classification) and <code>mdt devices</code> were verified as well.</p>
+<p>Next, with the board booted from that SD card, <code>install-emmc.sh</code> rewrote the eMMC rootfs, and the board booted from the eMMC. <code>restore-home.sh</code> mounted the <code>/home</code> SD card. After a reboot, the <code>/home</code> mount, <code>running</code>, the Wi-Fi connection on channel 100, camera capture, seven PyCoral examples (including transfer learning), and edgetpuvision detection (30.0 fps without a display) were verified. HDMI was then connected while the board was running (hot-plug), and the edgetpuvision on-screen display (30.0 fps for both detection and classification) and <code>mdt devices</code> were also verified.</p>
 </li>
 </ul>
 <p><code>backup-emmc.sh</code> was not rerun.</p>
 </div>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
-<li>A serial console, a separate expendable SD card of at least 8 GB, and the original <code>/home</code> SD card.</li>
-<li>The original Mendel environment with the <code>mendel</code> SSH key, Wi-Fi configuration, <code>mdt-services</code>, and <code>usb-gadget</code>. The rootfs preparation script copies these files; it cannot prepare a fresh rootfs from Debian alone.</li>
-<li>The patched <a href="../linux_mainline_port/">mainline kernel</a>, version 7.3.0-imx-coral+, running on the board, with its Image and DTB in <code>kernel/out/</code>. The Wi-Fi board data and DTB are specific to the board.</li>
-<li>The <code>.deb</code> packages and PyCoral wheel in <code>build/edgetpu/dist/</code>, created by building <code>edgetpu/</code> (<a href="../litert_pycoral/#build">steps</a>).</li>
-<li>Docker, <code>sgdisk</code>, <code>partprobe</code>, <code>mkimage</code> (u-boot-tools), <code>e2fsprogs</code>, <code>python3</code>, SSH, <code>gzip</code>, and enough backup space on the PC. The board needs network access.</li>
-<li>Run host commands from the repository root. Set <code>export CORAL_IP=&lt;board-ip&gt;</code> if automatic detection fails.</li>
+<li>A serial console, a <strong>trial SD card</strong> (8 GB or larger; a card separate from the <code>/home</code> card that can be erased), and the existing <code>/home</code> SD card.</li>
+<li>The original Mendel environment with the <code>mendel</code> user's SSH key, the Wi-Fi configuration, <code>mdt-services</code>, and <code>usb-gadget</code>. <code>prepare-rootfs.sh</code> copies these, so it cannot create a new rootfs from the migrated Debian alone.</li>
+<li>The 7.3.0-imx-coral+ kernel of the <a href="../linux_mainline_port/">mainline kernel port</a> running on the original board, with its Image and DTB in <code>kernel/out/</code>. The Wi-Fi board data and the DTB are the ones specific to the board.</li>
+<li>The <code>.deb</code> packages and the PyCoral wheel in <code>build/edgetpu/dist/</code>, created by building <code>edgetpu/</code> (<a href="../litert_pycoral/#build">steps</a>).</li>
+<li>On the PC: Docker, <code>sgdisk</code>, <code>partprobe</code>, <code>mkimage</code> (u-boot-tools), <code>e2fsprogs</code>, <code>python3</code>, SSH, <code>gzip</code>, and enough free space to store the backup. The board must be connected to a network.</li>
+<li>Run the PC commands from the repository root. If the board's IP address cannot be detected automatically, set it with <code>export CORAL_IP=&lt;board-ip&gt;</code>.</li>
 </ul>
 <h2 id="1-prepare-the-rootfs">1. Prepare the rootfs<a class="headerlink" href="#1-prepare-the-rootfs" title="Permanent link">&para;</a></h2>
-<p>On the PC, export the arm64 Debian base image and transfer it to the original Mendel system:</p>
+<p>On the PC, get the arm64 Debian base image and transfer it to the original Mendel board. Getting the image requires network access.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>build
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>--platform<span class="w"> </span>linux/arm64<span class="w"> </span>debian:13
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>docker<span class="w"> </span>create<span class="w"> </span>--platform<span class="w"> </span>linux/arm64<span class="w"> </span>--name<span class="w"> </span>coral-debian13-base<span class="w"> </span>debian:13
@@ -1368,49 +1368,49 @@
 <a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/debian13-build/edgetpu-dist<span class="w"> </span>scripts/deploy.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">:</span><span class="k">$(</span>basename<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="k">)</span><span class="s2">"</span>
 <a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="k">done</span>
 </code></pre></div>
-<p>Log into the board, for example with <code>mdt shell</code>, and run the following. The output directory must not exist; partial files are not automatically removed on failure.</p>
+<p>Log in to the board, for example with <code>mdt shell</code>, and run the following command. Specify an output directory that does not exist. If the script fails, the files created up to that point are not removed automatically.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>sudo<span class="w"> </span>bash<span class="w"> </span>/home/mendel/debian13-build/prepare-rootfs.sh<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>/home/mendel/debian13-build/base.tar<span class="w"> </span>/home/mendel/debian13-build/rootfs<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>/home/mendel/debian13-build/edgetpu-dist
 </code></pre></div>
-<p>For the max variant of libedgetpu, replace <code>std</code> with <code>max</code> in the transfer above and append <code>max --accept-max-warning</code> to the <code>prepare-rootfs.sh</code> command. max makes a USB Accelerator run hot, so read the <a href="../litert_pycoral/#switching-between-std-and-max">warning</a> first. The default is std.</p>
-<p>The result includes the existing account password hash, SSH public keys, NetworkManager profiles, board Wi-Fi firmware, kernel modules, and mdt services, plus the installed libedgetpu <code>.deb</code> packages and the PyCoral venv. The rootfs and archive contain private configuration.</p>
-<p>On the PC, export the prepared rootfs; the board's sudo password is entered at the terminal and is not saved:</p>
+<p>For the max variant of libedgetpu, replace <code>std</code> with <code>max</code> in the transfer commands above and append <code>max --accept-max-warning</code> to the <code>prepare-rootfs.sh</code> command. The max variant makes a USB Accelerator run hot, so read the <a href="../litert_pycoral/#std-max">warning</a> before specifying it. The default is the std variant.</p>
+<p>The script copies the password hash of the board's existing account, the SSH public keys, the NetworkManager connection profiles, the Wi-Fi firmware, the kernel modules, and the mdt services into the rootfs. It also installs the libedgetpu <code>.deb</code> packages and the PyCoral venv into the rootfs. The rootfs and the tar archive created in the next step contain secrets such as the connection profiles, so handle them with care.</p>
+<p>On the PC, get the rootfs from the board. Enter the board's sudo password at the terminal. The script does not save the password.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>kernel/debian13/export-rootfs.sh<span class="w"> </span>/home/mendel/debian13-build/rootfs<span class="w"> </span>build/debian13-rootfs.tar
 </code></pre></div>
 <h2 id="2-create-and-boot-a-trial-sd-card">2. Create and boot a trial SD card<a class="headerlink" href="#2-create-and-boot-a-trial-sd-card" title="Permanent link">&para;</a></h2>
-<p>Extract <code>recovery.img</code> from the <a href="https://coral.ai/docs/dev-board/reflash/">official Coral flash package</a>. On the PC, identify the expendable card with <code>lsblk</code> and unmount all its partitions. <code>&lt;sd-device&gt;</code> is the <strong>whole disk to erase</strong>, for example <code>/dev/sda</code>:</p>
+<p>Extract <code>recovery.img</code> from the <a href="https://coral.ai/docs/dev-board/reflash/">official Coral flash package</a>. On the PC, identify the device of the trial SD card with <code>lsblk</code> and unmount all of its partitions. For <code>&lt;sd-device&gt;</code> in the following command, specify the device of the <strong>whole card to erase</strong> (for example, <code>/dev/sda</code>).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>sudo<span class="w"> </span>kernel/debian13/write-sd.sh<span class="w"> </span>--write<span class="w"> </span>&lt;sd-device&gt;<span class="w"> </span>&lt;recovery.img&gt;<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span>build/debian13-rootfs.tar<span class="w"> </span>kernel/out/arch/arm64/boot/Image<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span>kernel/out/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dtb
 </code></pre></div>
-<p>This command erases the selected disk. Power off, insert the trial card, set the switches to SD mode (1 ON, 2 OFF, 3 ON, 4 ON), and monitor the serial console during boot. Verify Wi-Fi, SSH, <code>mdt devices</code>, and inference with a real model using <code>python</code> in the activated venv. APT signature checks may fail until the clock synchronizes.</p>
+<p>This command erases the contents of the specified disk. When the write finishes, power off the board, insert the trial SD card, and set the boot switches to SD mode (1 ON, 2 OFF, 3 ON, 4 ON). Boot the board while watching the log on the serial console. After boot, verify Wi-Fi, SSH, <code>mdt devices</code>, and inference with a real model using <code>python</code> in the activated venv. Until the clock is synchronized, APT signature verification may fail.</p>
 <h2 id="3-back-up-emmc-to-the-pc">3. Back up eMMC to the PC<a class="headerlink" href="#3-back-up-emmc-to-the-pc" title="Permanent link">&para;</a></h2>
-<p>While the board runs from the trial SD, run the following on the PC with a new backup directory:</p>
+<p>While the board is booted from the trial SD card, run the following command on the PC. Specify a backup directory that does not exist. After you enter the board's sudo password, the script compresses and saves the eMMC user area and boot areas 0 and 1 separately, and verifies the decompressed sizes and the checksums. The backup contains personal data.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>kernel/debian13/backup-emmc.sh<span class="w"> </span>backups/emmc-before-debian13
 </code></pre></div>
-<p>The script prompts for the board's sudo password, compresses the eMMC user area and boot areas 0 and 1, and checks decompressed sizes and checksums. Backups contain private data. The backup from this migration is in <code>backups/emmc-before-debian13/</code>; <code>SHA256SUMS</code> can be used to recheck it. The separate <code>/home</code> SD card is <strong>not</strong> included. Restoration requires booting from a different device and checking the target and boot-area write protection.</p>
+<p>The backup from this migration is in <code>backups/emmc-before-debian13/</code> and can be verified again with <code>SHA256SUMS</code>. It is a backup of the eMMC and does not include the data on the separate <code>/home</code> SD card. To restore it, boot from a device other than the eMMC, such as the trial SD card, and check the target device and the write protection of the boot areas.</p>
 <h2 id="4-install-to-emmc">4. Install to eMMC<a class="headerlink" href="#4-install-to-emmc" title="Permanent link">&para;</a></h2>
-<p>After verifying both the backup and trial boot, transfer the installer:</p>
+<p>After verifying that the backup succeeded and that the board boots from the trial SD card, transfer the script from the PC.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/debian13-build<span class="w"> </span>scripts/deploy.sh<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span>kernel/debian13/install-emmc.sh:install-emmc.sh
 </code></pre></div>
-<p>Log into the board while it is running from the trial SD and run the following. It formats the eMMC root partition. It checks the existing eMMC <code>/boot</code> read-only and proceeds only if its kernel and DTB match the trial SD. It does not change the partition table or eMMC U-Boot.</p>
+<p>Log in to the board while it is booted from the trial SD card, and run the following commands. The script formats the eMMC root partition and copies the rootfs of the trial SD card to it. Before that, it mounts the existing eMMC <code>/boot</code> read-only and continues only if its kernel and DTB match those on the trial SD card. It does not change the partition table or the U-Boot on the eMMC.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>sudo<span class="w"> </span>bash<span class="w"> </span>/home/mendel/debian13-build/install-emmc.sh<span class="w"> </span>--write-emmc
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>sudo<span class="w"> </span>poweroff
 </code></pre></div>
-<p>Disconnect power, set eMMC mode (1 ON, 2 OFF, 3 OFF, 4 OFF), and boot. Verify <code>findmnt /</code>, <code>findmnt /boot</code>, <code>mdt devices</code>, and PyCoral inference. Keep the trial SD for recovery.</p>
+<p>Disconnect power, set the boot switches back to eMMC mode (1 ON, 2 OFF, 3 OFF, 4 OFF), and boot. Verify <code>findmnt /</code>, <code>findmnt /boot</code>, <code>mdt devices</code>, and inference with PyCoral. The trial SD card can be kept for recovery.</p>
 <h2 id="5-restore-the-original-home-sd">5. Restore the original <code>/home</code> SD<a class="headerlink" href="#5-restore-the-original-home-sd" title="Permanent link">&para;</a></h2>
-<p>Shut down, disconnect power, replace the trial card with the original home card, and boot in eMMC mode. Verify the UUID with <code>lsblk -f</code> and transfer the script from the PC:</p>
+<p>Shut down the board, disconnect power, replace the trial SD card with the original <code>/home</code> SD card, and boot in eMMC mode. Check the UUID of the SD card with <code>lsblk -f</code>, and transfer the script from the PC.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/debian13-build<span class="w"> </span>scripts/deploy.sh<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span>kernel/debian13/restore-home.sh:restore-home.sh
 </code></pre></div>
-<p>Log into the board and run the commands below. Existing SD files are not overwritten; new files from the eMMC <code>/home</code> are copied. If a PyCoral venv (<code>~/.litert</code>) already exists on the SD, it is preserved without merging. If the SSH keys differ, the script stops so they can be reviewed and merged manually.</p>
+<p>Log in to the board and run the following commands. The script does not overwrite existing files on the SD card. It copies only the files that exist only in the eMMC <code>/home</code> to the SD card. If a PyCoral venv (<code>~/.litert</code>) already exists on the SD card, the script does not merge the eMMC venv into it and keeps the venv on the SD card as it is. If the SSH keys differ between the eMMC and the SD card, the script exits with an error. Review the contents, and then merge them manually.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>sudo<span class="w"> </span>bash<span class="w"> </span>/home/mendel/debian13-build/restore-home.sh<span class="w"> </span>--mount-home
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>sudo<span class="w"> </span>reboot
 </code></pre></div>
-<p>After reboot, verify <code>findmnt /home</code>, the original files, SSH, and inference. The previous <code>fstab</code> is saved as <code>/etc/fstab.before-home-sd</code>.</p>
-<p>For what was checked with the reusable scripts, see "Difference from the setup at migration time" at the top.</p>
+<p>After the reboot, verify <code>findmnt /home</code>, the original data, SSH, and inference. The <code>fstab</code> from before the change is saved as <code>/etc/fstab.before-home-sd</code>.</p>
+<p>For the extent to which the changed scripts were verified, see "Difference from the setup at migration time" at the top.</p>
 
 
 

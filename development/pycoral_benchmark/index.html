@@ -725,7 +725,7 @@
   <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        自己完結型の理由
+        自己完結型にした理由
       
     </span>
   </a>
@@ -747,7 +747,7 @@
   <a href="#ctest" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ctest によるベンチマーク管理
+        ctest によるベンチマークの管理
       
     </span>
   </a>
@@ -825,7 +825,7 @@
   <a href="#ctest_1" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ベンチマーク実行（ctest）
+        ベンチマークの実行（ctest）
       
     </span>
   </a>
@@ -883,7 +883,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#ctest_2" class="md-nav__link">
+  <a href="#ctest-list" class="md-nav__link">
     <span class="md-ellipsis">
       
         ctest 一覧
@@ -913,19 +913,19 @@
   <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
-        実行結果
+        測定結果
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="実行結果">
+    <nav class="md-nav" aria-label="測定結果">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#edge-tpu200-iterations" class="md-nav__link">
+  <a href="#edge-tpu-board-200-iterations" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Edge TPU（ボード、200 iterations）
+        Edge TPU の推論時間（ボード、200 回）
       
     </span>
   </a>
@@ -933,10 +933,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#cpu20-iterations" class="md-nav__link">
+  <a href="#cpu-board-20-iterations" class="md-nav__link">
     <span class="md-ellipsis">
       
-        CPU（ボード、20 iterations）
+        CPU の推論時間（ボード、20 回）
       
     </span>
   </a>
@@ -944,10 +944,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#cpu-pc20-iterations" class="md-nav__link">
+  <a href="#cpu-dev-pc-20-iterations" class="md-nav__link">
     <span class="md-ellipsis">
       
-        CPU（開発 PC、20 iterations）
+        CPU の推論時間（開発 PC、20 回）
       
     </span>
   </a>
@@ -955,10 +955,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#softmax-cpu500-sgd-iterations" class="md-nav__link">
+  <a href="#softmax-cpusgd-500" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Softmax 回帰学習（ボード CPU、500 SGD iterations）
+        Softmax 回帰の学習（ボードの CPU、SGD 500 回）
       
     </span>
   </a>
@@ -969,7 +969,7 @@
   <a href="#weight-imprinting-edge-tpu10-20" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Weight Imprinting 学習（ボード Edge TPU、10 カテゴリ × 20 画像）
+        Weight imprinting の学習（ボードの Edge TPU、10 カテゴリ × 20 枚）
       
     </span>
   </a>
@@ -980,7 +980,7 @@
   <a href="#imprinting-edge-tpu10-20" class="md-nav__link">
     <span class="md-ellipsis">
       
-        オンライン Imprinting 推論（ボード Edge TPU、10 カテゴリ × 20 画像）
+        オンライン imprinting の推論（ボードの Edge TPU、10 カテゴリ × 20 枚）
       
     </span>
   </a>
@@ -1480,23 +1480,23 @@
 
 
 <h1 id="pycoral">pycoral ベンチマーク<a class="headerlink" href="#pycoral" title="Permanent link">&para;</a></h1>
-<p><a href="https://github.com/google-coral/pycoral">pycoral</a> の推論ベンチマークを自己完結型で実行するアプリです。元リポジトリのクローンや <code>PYTHONPATH</code> 設定が不要で、Edge TPU / ボード CPU / 開発 PC CPU の 3 環境で実行できます。</p>
+<p><a href="https://github.com/google-coral/pycoral">pycoral</a> の推論ベンチマークを実行する、自己完結型のアプリです。pycoral リポジトリのクローンと <code>PYTHONPATH</code> の設定は不要です。ベンチマークは、Edge TPU、ボードの CPU、開発 PC の CPU の 3 つの環境で実行できます。</p>
 <h2 id="_1">前提条件<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <ul>
 <li>CMake 3.16 以上</li>
-<li>インターネット接続（初回のモデルダウンロード時のみ）</li>
-<li>ボード実行: ボードの venv <code>~/.litert</code> に <code>ai-edge-litert</code> と PyCoral がインストール済み（<a href="../../technical/litert_pycoral/">LiteRT + PyCoral</a> 参照）</li>
-<li>開発 PC 実行: Python 3 + venv 環境に <code>ai-edge-litert</code>（<code>tflite-runtime</code> の後継）と <code>numpy</code> をインストール</li>
+<li>インターネット接続（初回のモデルのダウンロード時のみ）</li>
+<li>ボードで実行する場合: ボードの venv <code>~/.litert</code> に、<code>ai-edge-litert</code> と PyCoral がインストールされていること（<a href="../../technical/litert_pycoral/">LiteRT + PyCoral</a> を参照）</li>
+<li>開発 PC で実行する場合: Python 3 の venv に、<code>ai-edge-litert</code>（<code>tflite-runtime</code> の後継）と <code>numpy</code> がインストールされていること</li>
 </ul>
 <h2 id="_2">設計<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
-<h3 id="_3">自己完結型の理由<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
-<p>pycoral リポジトリのベンチマークを実行するには、リポジトリのクローンと <code>PYTHONPATH</code> 設定が必要です。また、システムの pycoral パッケージと衝突する問題があります。本アプリではベンチマークスクリプトとモデルファイルを <code>apps/pycoral-benchmark/</code> に集約し、これらの問題を解消しています。</p>
+<h3 id="_3">自己完結型にした理由<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
+<p>pycoral リポジトリのベンチマークを実行するには、リポジトリのクローンと <code>PYTHONPATH</code> の設定が必要です。この方法には、システムの pycoral パッケージと競合する問題もあります。このアプリは、ベンチマークスクリプトと、モデルファイルをダウンロードする処理を <code>apps/pycoral-benchmark/</code> にまとめ、これらの問題を解消しています。</p>
 <h3 id="import">条件付き import<a class="headerlink" href="#import" title="Permanent link">&para;</a></h3>
-<p><code>pycoral</code> は Edge TPU モード時のみ import します。CPU モードでは <code>ai_edge_litert</code> のみを使用するため（無ければ <code>tflite_runtime</code> を使います）、pycoral がインストールされていない開発 PC でも CPU ベンチマークを実行できます。</p>
-<h3 id="ctest">ctest によるベンチマーク管理<a class="headerlink" href="#ctest" title="Permanent link">&para;</a></h3>
-<p><code>enable_testing()</code> + <code>add_test()</code> でベンチマークを登録し、ラベルで分類しています。<code>ctest</code> のフィルタ機能で Edge TPU / CPU を選択的に実行できます。将来のベンチマーク追加時は <code>add_test()</code> + <code>set_tests_properties()</code> を追加するだけです。</p>
+<p>推論ベンチマークのスクリプトは、Edge TPU モード（<code>--device edgetpu</code>）のときだけ <code>pycoral</code> を import します。CPU モード（<code>--device cpu</code>）では、<code>ai_edge_litert</code> だけを使います。<code>ai_edge_litert</code> がない環境では、<code>tflite_runtime</code> を使います。そのため、pycoral がインストールされていない開発 PC でも、CPU のベンチマークを実行できます。</p>
+<h3 id="ctest">ctest によるベンチマークの管理<a class="headerlink" href="#ctest" title="Permanent link">&para;</a></h3>
+<p>ベンチマークは、<code>enable_testing()</code> と <code>add_test()</code> で ctest のテストとして登録し、ラベルで分類しています。<code>ctest</code> のフィルター機能を使うと、Edge TPU のベンチマークと CPU のベンチマークを選択して実行できます。ベンチマークを追加するときは、<code>add_test()</code> と <code>set_tests_properties()</code> を追加します。</p>
 <h2 id="cmakeliststxt">CMakeLists.txt<a class="headerlink" href="#cmakeliststxt" title="Permanent link">&para;</a></h2>
-<p><strong><code>apps/pycoral-benchmark/CMakeLists.txt</code></strong>:</p>
+<p><strong><code>apps/pycoral-benchmark/CMakeLists.txt</code></strong>（推論ベンチマークに関係する部分の抜粋）:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cmake_minimum_required</span><span class="p">(</span><span class="s">VERSION</span><span class="w"> </span><span class="s">3.16</span><span class="p">)</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">project</span><span class="p">(</span><span class="s">pycoral-benchmark</span><span class="w"> </span><span class="s">NONE</span><span class="p">)</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
@@ -1577,19 +1577,19 @@
 <a id="__codelineno-0-78" name="__codelineno-0-78" href="#__codelineno-0-78"></a><span class="p">)</span>
 <a id="__codelineno-0-79" name="__codelineno-0-79" href="#__codelineno-0-79"></a><span class="nb">set_tests_properties</span><span class="p">(</span><span class="s">inference-cpu</span><span class="w"> </span><span class="s">PROPERTIES</span><span class="w"> </span><span class="s">LABELS</span><span class="w"> </span><span class="s2">"cpu;inference"</span><span class="p">)</span>
 </code></pre></div>
-<p><code>project(pycoral-benchmark NONE)</code> でコンパイラ検出をスキップし、ツールチェーンファイル不要で configure できます。<code>file(DOWNLOAD ...)</code> で google-coral/test_data から 12 モデル（6 モデル x CPU/TPU）を自動ダウンロードします。</p>
+<p><code>project(pycoral-benchmark NONE)</code> は、コンパイラーの検出をスキップします。そのため、ツールチェーンファイルを指定せずに、CMake の設定（configure）を実行できます。<code>file(DOWNLOAD ...)</code> は、google-coral/test_data から 12 個のモデルファイル（6 モデルの CPU 版と Edge TPU 版）を自動でダウンロードします。実際の <code>CMakeLists.txt</code> は、このほかに、imprinting 用のモデル（Edge TPU 版のみ）のダウンロードと、<a href="#ctest-list">ctest 一覧</a> にあるほかのテストも定義しています。</p>
 <h2 id="_4">モデルのダウンロード<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
-<p>リポジトリのルートディレクトリから実行します。ツールチェーンファイルは不要です。</p>
+<p>次のコマンドを、リポジトリのルートディレクトリで実行します。ツールチェーンファイルの指定は不要です。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/pycoral-benchmark<span class="w"> </span>-S<span class="w"> </span>apps/pycoral-benchmark
 </code></pre></div>
-<p>ダウンロードされたモデルは <code>build/pycoral-benchmark/models/</code> に保存されます。</p>
+<p>ダウンロードしたモデルは、<code>build/pycoral-benchmark/models/</code> に保存されます。</p>
 <h3 id="_5">対象モデル<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
 <th>ベース名</th>
 <th>CPU 版</th>
-<th>TPU 版</th>
+<th>Edge TPU 版</th>
 </tr>
 </thead>
 <tbody>
@@ -1629,9 +1629,9 @@
 <h3 id="_7">ボードへのデプロイ<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/pycoral-benchmark<span class="w"> </span>--target<span class="w"> </span>deploy
 </code></pre></div>
-<p>スクリプトとモデルファイルがボードの <code>/home/mendel/work/pycoral-benchmark/</code> に転送されます。</p>
-<h3 id="ctest_1">ベンチマーク実行（ctest）<a class="headerlink" href="#ctest_1" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># 全ベンチマーク実行</span>
+<p><code>deploy</code> ターゲットは、スクリプトとモデルファイルを、ボードの <code>/home/mendel/work/pycoral-benchmark/</code> に転送します。</p>
+<h3 id="ctest_1">ベンチマークの実行（ctest）<a class="headerlink" href="#ctest_1" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># すべてのベンチマークを実行</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build/pycoral-benchmark<span class="w"> </span>-V
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># Edge TPU のみ</span>
@@ -1640,16 +1640,16 @@
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># CPU のみ</span>
 <a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build/pycoral-benchmark<span class="w"> </span>-V<span class="w"> </span>-L<span class="w"> </span>cpu
 <a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="c1"># inference のみ（名前でフィルタ）</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="c1"># inference のみ（名前でフィルター）</span>
 <a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build/pycoral-benchmark<span class="w"> </span>-V<span class="w"> </span>-R<span class="w"> </span>inference
 </code></pre></div>
 <h2 id="pc">開発 PC での実行<a class="headerlink" href="#pc" title="Permanent link">&para;</a></h2>
-<p>venv 環境で ctest から CPU ベンチマークを実行できます。</p>
+<p>開発 PC では、venv を有効にして、ctest から CPU の推論ベンチマークを実行できます。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">source</span><span class="w"> </span>.venv/bin/activate
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build/pycoral-benchmark<span class="w"> </span>-V<span class="w"> </span>-L<span class="w"> </span><span class="nb">local</span>
 </code></pre></div>
-<p>直接実行も可能です:</p>
+<p>スクリプトを直接実行することもできます。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>python3<span class="w"> </span>apps/pycoral-benchmark/src/inference_benchmark.py<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span>--device<span class="w"> </span>cpu<span class="w"> </span>--model-dir<span class="w"> </span>build/pycoral-benchmark/models
 </code></pre></div>
@@ -1671,11 +1671,11 @@
 <tr>
 <td><code>deploy</code></td>
 <td><code>cmake --build build/pycoral-benchmark --target deploy</code></td>
-<td>スクリプト + モデルをボードへ転送</td>
+<td>スクリプトとモデルをボードへ転送</td>
 </tr>
 </tbody>
 </table>
-<h3 id="ctest_2">ctest 一覧<a class="headerlink" href="#ctest_2" title="Permanent link">&para;</a></h3>
+<h3 id="ctest-list">ctest 一覧<a class="headerlink" href="#ctest-list" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -1688,67 +1688,68 @@
 <tr>
 <td><code>inference-edgetpu</code></td>
 <td><code>edgetpu</code>, <code>inference</code></td>
-<td>Edge TPU 推論ベンチマーク</td>
+<td>Edge TPU の推論ベンチマーク</td>
 </tr>
 <tr>
 <td><code>inference-cpu</code></td>
 <td><code>cpu</code>, <code>inference</code></td>
-<td>ボード CPU 推論ベンチマーク</td>
+<td>ボードの CPU の推論ベンチマーク</td>
 </tr>
 <tr>
 <td><code>inference-cpu-local</code></td>
 <td><code>cpu</code>, <code>inference</code>, <code>local</code></td>
-<td>開発 PC CPU 推論ベンチマーク</td>
+<td>開発 PC の CPU の推論ベンチマーク</td>
 </tr>
 <tr>
 <td><code>softmax-regression</code></td>
 <td><code>cpu</code>, <code>softmax-regression</code></td>
-<td>Softmax 回帰学習ベンチマーク</td>
+<td>Softmax 回帰の学習ベンチマーク</td>
 </tr>
 <tr>
 <td><code>imprinting</code></td>
 <td><code>edgetpu</code>, <code>imprinting</code></td>
-<td>Weight imprinting 学習ベンチマーク</td>
+<td>Weight imprinting の学習ベンチマーク</td>
 </tr>
 <tr>
 <td><code>online-imprinting</code></td>
 <td><code>edgetpu</code>, <code>imprinting</code></td>
-<td>オンライン imprinting 推論ベンチマーク</td>
+<td>オンライン imprinting の推論ベンチマーク</td>
 </tr>
 </tbody>
 </table>
 <h3 id="_10">接続設定<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h3>
-<p>CMake キャッシュ変数で接続先をカスタマイズできます:</p>
+<p>接続先は、CMake のキャッシュ変数で変更できます。</p>
 <table>
 <thead>
 <tr>
 <th>変数</th>
-<th>デフォルト</th>
+<th>既定値</th>
 <th>説明</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>CORAL_IP</code></td>
-<td>(空 = mdt で自動検出)</td>
+<td>空（mdt で自動検出）</td>
 <td>Coral Dev Board の IP アドレス</td>
 </tr>
 </tbody>
 </table>
-<h2 id="_11">実行結果<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
-<p>ボードの値は Debian 13、カーネル 7.3、LiteRT 2.4.2（<code>ai-edge-litert</code> 2.4.1）、libedgetpu max 版で測定したものです。ボードの CPU 推論はスレッド数を指定していないため 1 スレッドです。複数スレッドでの値は <a href="../litert_benchmark/">LiteRT ベンチマーク</a> を参照してください。</p>
+<h2 id="_11">測定結果<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
+<p>ボードの値の測定条件は、Debian 13、カーネル 7.3、LiteRT 2.4.2（<code>ai-edge-litert</code> 2.4.1）、libedgetpu の max 版です。ボードの CPU の推論は、スクリプトがスレッド数を指定していないため、1 スレッドで実行されます。複数スレッドでの値は、<a href="../litert_benchmark/">LiteRT ベンチマーク</a> を参照してください。</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Inference</label><label for="__tabbed_1_2">Softmax Regression</label><label for="__tabbed_1_3">Imprinting</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<h3 id="edge-tpu200-iterations">Edge TPU（ボード、200 iterations）<a class="headerlink" href="#edge-tpu200-iterations" title="Permanent link">&para;</a></h3>
+<p>表の値は、<code>interpreter.invoke()</code> の 1 回の実行時間を、見出しに書いた回数だけ測定したときの統計です。入力はランダムなデータで、入力の設定と出力の取得の時間は含みません。モデルの読み込みと、測定の前に 1 回実行する <code>invoke()</code>（ウォームアップ）の時間も含みません。</p>
+<h3 id="edge-tpu-board-200-iterations">Edge TPU の推論時間（ボード、200 回）<a class="headerlink" href="#edge-tpu-board-200-iterations" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
 <th>モデル</th>
-<th>Mean (ms)</th>
-<th>Std (ms)</th>
-<th>Min (ms)</th>
-<th>Max (ms)</th>
+<th>平均（ms）</th>
+<th>標準偏差（ms）</th>
+<th>最小（ms）</th>
+<th>最大（ms）</th>
 </tr>
 </thead>
 <tbody>
@@ -1796,15 +1797,15 @@
 </tr>
 </tbody>
 </table>
-<h3 id="cpu20-iterations">CPU（ボード、20 iterations）<a class="headerlink" href="#cpu20-iterations" title="Permanent link">&para;</a></h3>
+<h3 id="cpu-board-20-iterations">CPU の推論時間（ボード、20 回）<a class="headerlink" href="#cpu-board-20-iterations" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
 <th>モデル</th>
-<th>Mean (ms)</th>
-<th>Std (ms)</th>
-<th>Min (ms)</th>
-<th>Max (ms)</th>
+<th>平均（ms）</th>
+<th>標準偏差（ms）</th>
+<th>最小（ms）</th>
+<th>最大（ms）</th>
 </tr>
 </thead>
 <tbody>
@@ -1852,16 +1853,16 @@
 </tr>
 </tbody>
 </table>
-<h3 id="cpu-pc20-iterations">CPU（開発 PC、20 iterations）<a class="headerlink" href="#cpu-pc20-iterations" title="Permanent link">&para;</a></h3>
-<p>参考スペック: AMD Ryzen 7 8840U（16 スレッド）/ 16 GB RAM</p>
+<h3 id="cpu-dev-pc-20-iterations">CPU の推論時間（開発 PC、20 回）<a class="headerlink" href="#cpu-dev-pc-20-iterations" title="Permanent link">&para;</a></h3>
+<p>測定した開発 PC の仕様は、AMD Ryzen 7 8840U（16 スレッド）、メモリー 16 GB です。</p>
 <table>
 <thead>
 <tr>
 <th>モデル</th>
-<th>Mean (ms)</th>
-<th>Std (ms)</th>
-<th>Min (ms)</th>
-<th>Max (ms)</th>
+<th>平均（ms）</th>
+<th>標準偏差（ms）</th>
+<th>最小（ms）</th>
+<th>最大（ms）</th>
 </tr>
 </thead>
 <tbody>
@@ -1911,14 +1912,14 @@
 </table>
 </div>
 <div class="tabbed-block">
-<h3 id="softmax-cpu500-sgd-iterations">Softmax 回帰学習（ボード CPU、500 SGD iterations）<a class="headerlink" href="#softmax-cpu500-sgd-iterations" title="Permanent link">&para;</a></h3>
+<h3 id="softmax-cpusgd-500">Softmax 回帰の学習（ボードの CPU、SGD 500 回）<a class="headerlink" href="#softmax-cpusgd-500" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
-<th>Classes</th>
-<th>Features</th>
-<th>Time (ms)</th>
-<th>Accuracy</th>
+<th>クラス数</th>
+<th>特徴量の次元数</th>
+<th>学習時間（ms）</th>
+<th>検証データでの精度</th>
 </tr>
 </thead>
 <tbody>
@@ -1926,37 +1927,38 @@
 <td>4</td>
 <td>256</td>
 <td>1002.58</td>
-<td>24.22%</td>
+<td>24.22 %</td>
 </tr>
 <tr>
 <td>16</td>
 <td>256</td>
 <td>1424.94</td>
-<td>7.81%</td>
+<td>7.81 %</td>
 </tr>
 <tr>
 <td>4</td>
 <td>1024</td>
 <td>4929.34</td>
-<td>26.17%</td>
+<td>26.17 %</td>
 </tr>
 <tr>
 <td>16</td>
 <td>1024</td>
 <td>6082.57</td>
-<td>5.08%</td>
+<td>5.08 %</td>
 </tr>
 </tbody>
 </table>
-<p>ランダムデータでの学習のため、精度は低い値になります（正常な動作です）。</p>
+<p>精度が低いのは、学習データと検証データがランダムなためです。これは想定どおりの結果です。</p>
 </div>
 <div class="tabbed-block">
-<h3 id="weight-imprinting-edge-tpu10-20">Weight Imprinting 学習（ボード Edge TPU、10 カテゴリ × 20 画像）<a class="headerlink" href="#weight-imprinting-edge-tpu10-20" title="Permanent link">&para;</a></h3>
+<h3 id="weight-imprinting-edge-tpu10-20">Weight imprinting の学習（ボードの Edge TPU、10 カテゴリ × 20 枚）<a class="headerlink" href="#weight-imprinting-edge-tpu10-20" title="Permanent link">&para;</a></h3>
+<p>学習時間は、すべての画像に対する入力の設定、特徴抽出モデルの推論（Edge TPU）、重みの更新（<code>ImprintingEngine.train()</code>）と、学習後のモデルのシリアライズ（<code>serialize_model()</code>）の合計です。</p>
 <table>
 <thead>
 <tr>
 <th>モデル</th>
-<th>Training time (ms)</th>
+<th>学習時間（ms）</th>
 </tr>
 </thead>
 <tbody>
@@ -1966,13 +1968,13 @@
 </tr>
 </tbody>
 </table>
-<h3 id="imprinting-edge-tpu10-20">オンライン Imprinting 推論（ボード Edge TPU、10 カテゴリ × 20 画像）<a class="headerlink" href="#imprinting-edge-tpu10-20" title="Permanent link">&para;</a></h3>
-<p>各カテゴリの学習後にモデルを再構築し推論を実行。合計推論時間を計測。</p>
+<h3 id="imprinting-edge-tpu10-20">オンライン imprinting の推論（ボードの Edge TPU、10 カテゴリ × 20 枚）<a class="headerlink" href="#imprinting-edge-tpu10-20" title="Permanent link">&para;</a></h3>
+<p>各カテゴリの学習の後に、更新したモデルからインタープリターを作成し、推論を 1 回実行します。表の値は、この処理（モデルのシリアライズ、インタープリターの作成、入力の設定、推論、分類結果の取得）の時間を、10 カテゴリ分合計したものです。</p>
 <table>
 <thead>
 <tr>
 <th>モデル</th>
-<th>Inference time (ms)</th>
+<th>インタープリターの作成と推論の合計時間（ms）</th>
 </tr>
 </thead>
 <tbody>

@@ -1094,10 +1094,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#what-happens-in-one-inference" class="md-nav__link">
+  <a href="#inference-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What happens in one inference
+        Processing flow of one inference
       
     </span>
   </a>
@@ -1230,22 +1230,22 @@
 
 
 <h1 id="edge-tpu-software-stack">Edge TPU Software Stack<a class="headerlink" href="#edge-tpu-software-stack" title="Permanent link">&para;</a></h1>
-<p>The path from the apps to the Edge TPU on the Coral Dev Board (Debian 13, Linux 7.3), drawn at the level of the internal modules of libedgetpu and gasket. An inference request enters the kernel through mmap and ioctl on <code>/dev/apex_0</code>, but the register writes that advance the queues are made directly from user space. Completion comes back as an MSI-X interrupt turned into an eventfd.</p>
+<p>This page shows the path from an application to the Edge TPU on the Coral Dev Board (Debian 13, Linux 7.3), at the level of the internal modules of libedgetpu and gasket. libedgetpu passes an inference request to the kernel through mmap and ioctl on <code>/dev/apex_0</code>. However, it writes the registers that advance the queues directly from user space. Completion reaches libedgetpu when gasket signals an eventfd for the MSI-X interrupt from the Edge TPU.</p>
 <p><img alt="Edge TPU software stack" src="../images/edgetpu_software_stack.svg" /></p>
-<p>The thick blue arrows are the path of an inference request, and the dashed ones the completion (interrupt) path. The arrows that cross the <code>/dev/apex_0</code> line are the system calls libedgetpu uses (mmap and ioctl). The ioctls are split into gasket's 0xDC range and apex's 0x7F range. gasket is Google's common framework for PCIe accelerators, and apex is the Edge TPU specific part. Some modules, such as gasket_sysfs, are left out of the diagram.</p>
-<h2 id="what-happens-in-one-inference">What happens in one inference<a class="headerlink" href="#what-happens-in-one-inference" title="Permanent link">&para;</a></h2>
+<p>In the diagram, the thick blue arrows show the path of an inference request, and the dashed arrows show the completion (interrupt) path. The arrows that cross the <code>/dev/apex_0</code> line are the system calls that libedgetpu uses (mmap and ioctl). The ioctls are split into gasket's 0xDC range and apex's 0x7F range. gasket is Google's common framework for PCIe accelerators, and apex is the Edge TPU-specific part. Some modules, such as gasket_sysfs, are omitted from the diagram.</p>
+<h2 id="inference-flow">Processing flow of one inference<a class="headerlink" href="#inference-flow" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong>Load the model</strong>: LiteRT opens the model and hands the <code>edgetpu-custom-op</code> node to libedgetpu's <code>tflite/</code>. The instruction streams and parameters compiled for the Edge TPU are stored as the data of this node.</li>
-<li><strong>Open the device</strong>: EdgeTpuManager in <code>api/</code> opens <code>/dev/apex_0</code>. KernelRegisters mmaps BAR2, KernelEventHandler registers an eventfd for each interrupt (<code>SET_EVENTFD</code>), and KernelMmuMapper partitions the page table.</li>
-<li><strong>Register the executable</strong>: PackageRegistry parses the executable (<code>executable.fbs</code>). The parameters are placed in DRAM, mapped into the Edge TPU page table, and cached in the Edge TPU's SRAM (8 MiB).</li>
-<li><strong>Map the inputs and outputs</strong>: <code>invoke()</code> becomes a Request through the custom op's Invoke. The input and output buffers are mapped into the Edge TPU page table with <code>MAP_BUFFER</code>. gasket pins the pages (<code>get_user_pages_fast</code>) and turns them into DMA addresses with <code>dma_map_page</code>.</li>
-<li><strong>Start</strong>: InstructionBuffers prepares the instruction stream and DmaScheduler puts it on a queue. The queue is advanced by writing a register in the mmapped BAR2, directly from user space, without a system call.</li>
-<li><strong>Run</strong>: The Edge TPU walks the page table with its own MMU, reads the instructions, the inputs and any parameters not in its cache from DRAM by DMA, and writes the results back by DMA.</li>
-<li><strong>Signal completion</strong>: The Edge TPU raises an MSI-X interrupt and gasket_interrupt signals the eventfd. KernelEventHandler wakes up, RunController completes the Request, and <code>invoke()</code> returns.</li>
+<li><strong>Load the model</strong>: LiteRT opens the model and passes the <code>edgetpu-custom-op</code> node to libedgetpu's <code>tflite/</code>. The data of this node contains the instruction streams and parameters compiled for the Edge TPU.</li>
+<li><strong>Open the device</strong>: EdgeTpuManager in <code>api/</code> opens <code>/dev/apex_0</code>. KernelRegisters maps BAR2 with mmap. KernelEventHandler registers an eventfd for each interrupt (<code>SET_EVENTFD</code>). KernelMmuMapper partitions the page table.</li>
+<li><strong>Register the executable</strong>: PackageRegistry parses the executable (<code>executable.fbs</code>). libedgetpu places the parameters in DRAM and maps them into the Edge TPU page table. It also stores the parameters in the cache in the Edge TPU's SRAM (8 MiB).</li>
+<li><strong>Map the input and output buffers</strong>: The <code>invoke()</code> call becomes a Request through the Invoke of the custom op. libedgetpu maps the input and output buffers into the Edge TPU page table with <code>MAP_BUFFER</code>. For this, gasket pins the pages (<code>get_user_pages_fast</code>) and converts them to DMA addresses with <code>dma_map_page</code>.</li>
+<li><strong>Start execution</strong>: InstructionBuffers prepares the instruction stream, and DmaScheduler adds it to a queue. The queue is advanced by a write to a register in BAR2, which is mapped with mmap. libedgetpu writes the register directly from user space, without a system call.</li>
+<li><strong>Run</strong>: The Edge TPU looks up the page table with its built-in MMU. It reads the instruction stream, the inputs, and any parameters that are not in its cache from DRAM by DMA. It writes the results back to DRAM by DMA.</li>
+<li><strong>Signal completion</strong>: The Edge TPU raises an MSI-X interrupt, and gasket_interrupt signals the eventfd. KernelEventHandler, which was waiting on the eventfd, resumes. RunController completes the Request, and <code>invoke()</code> returns.</li>
 </ol>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>The direct register writes in step 5 are read from the fact that libedgetpu mmaps BAR2 and from the HostQueue code; the actual behaviour was not traced. The breakdown of the Edge TPU itself (scalar core, tiles, DMA queues and so on) is an outline based on the register names in the apex driver and public information.</p>
+<p>The direct register writes in step 5 are inferred from the fact that libedgetpu maps BAR2 with mmap and from the HostQueue code. The runtime behavior has not been verified. The internal structure of the Edge TPU (scalar core, tiles, DMA queues and so on) is an outline based on the register names in the apex driver and on public information.</p>
 </div>
 <h2 id="the-layers-in-this-repository">The layers in this repository<a class="headerlink" href="#the-layers-in-this-repository" title="Permanent link">&para;</a></h2>
 <table>
@@ -1259,18 +1259,18 @@
 <tbody>
 <tr>
 <td>Apps, Python</td>
-<td>PyCoral 2.0.3 (feranick's, patched), ai-edge-litert 2.4.1</td>
-<td><code>edgetpu/</code> (CMake) builds the wheel and <code>install-board.sh</code> installs it into <code>~/.litert</code> on the board</td>
+<td>PyCoral 2.0.3 (feranick's version, patched), ai-edge-litert 2.4.1</td>
+<td><code>edgetpu/</code> (CMake) builds the wheel, and <code>install-board.sh</code> installs it into <code>~/.litert</code> on the board</td>
 </tr>
 <tr>
 <td>LiteRT</td>
 <td><code>tflite/</code> of LiteRT 2.4.2</td>
-<td>ai-edge-litert from PyPI. The C++ part of PyCoral is built against the source of the same version</td>
+<td>Uses ai-edge-litert from PyPI. The C++ part of PyCoral is built against the source of the same version</td>
 </tr>
 <tr>
 <td>libedgetpu</td>
-<td>feranick's <a href="https://github.com/feranick/libedgetpu/tree/c38ac3f6d67dcb726e5a9339ac54527868c38598">c38ac3f</a> (16.0)</td>
-<td>Two copies: the <code>.deb</code> (<code>/usr/lib/aarch64-linux-gnu/libedgetpu.so.1</code>) and the one bundled in the wheel. PyCoral uses the bundled one</td>
+<td>feranick's version <a href="https://github.com/feranick/libedgetpu/tree/c38ac3f6d67dcb726e5a9339ac54527868c38598">c38ac3f</a> (16.0)</td>
+<td>There are two copies: the <code>.deb</code> (<code>/usr/lib/aarch64-linux-gnu/libedgetpu.so.1</code>) and the one bundled in the wheel. PyCoral uses the one bundled in the wheel</td>
 </tr>
 <tr>
 <td>gasket / apex</td>
@@ -1280,13 +1280,13 @@
 <tr>
 <td>PCIe host</td>
 <td>pci-imx6 of mainline 7.3</td>
-<td>PCIe nodes added to the Device Tree (<a href="https://github.com/owhinata/coral-dev/blob/b9feab9f1442a48e22703443e4c28d774986aa67/kernel/patches/0001-arm64-dts-imx8mq-phanbell-add-PCIe-root-ports-for-Ed.patch">0001</a>)</td>
+<td>PCIe nodes are added to the device tree (<a href="https://github.com/owhinata/coral-dev/blob/b9feab9f1442a48e22703443e4c28d774986aa67/kernel/patches/0001-arm64-dts-imx8mq-phanbell-add-PCIe-root-ports-for-Ed.patch">0001</a>)</td>
 </tr>
 </tbody>
 </table>
-<p>The steps are described in <a href="../litert_pycoral/">PyCoral on LiteRT and Python 3.13</a> and <a href="../linux_mainline_port/">Porting Mainline Linux 7.3</a>.</p>
+<p>For the detailed steps, see <a href="../litert_pycoral/">PyCoral on LiteRT and Python 3.13</a> and <a href="../linux_mainline_port/">Porting Mainline Linux 7.3</a>.</p>
 <h2 id="apis-of-each-layer">APIs of each layer<a class="headerlink" href="#apis-of-each-layer" title="Permanent link">&para;</a></h2>
-<p>From the top of the diagram down, the API each layer offers to the one above it, and who uses it. "Public" APIs can be used from outside; "internal" ones are used only inside libedgetpu or the kernel. Only the main internal APIs are listed.</p>
+<p>The following table lists, from the top layer of the diagram down, the API that each layer provides to the layer above it, and the users of that API. "Public" APIs can be used from outside, and "internal" APIs are used only inside libedgetpu or the kernel. Only the main internal APIs are listed.</p>
 <table>
 <thead>
 <tr>
@@ -1314,12 +1314,12 @@
 <tr>
 <td>libedgetpu (public)</td>
 <td>C++ <code>edgetpu.h</code>: <code>EdgeTpuManager::GetSingleton()</code> · <code>EnumerateEdgeTpu()</code> · <code>OpenDevice()</code> · <code>GetOpenedDevices()</code> · <code>SetVerbosity()</code> · <code>Version()</code>, <code>EdgeTpuContext</code> (<code>GetDeviceEnumRecord()</code> · <code>GetDeviceOptions()</code> · <code>IsReady()</code>), <code>RegisterCustomOp()</code> · <code>kCustomOp</code> (<code>"edgetpu-custom-op"</code>)<br>C <code>edgetpu_c.h</code>: <code>edgetpu_list_devices()</code> · <code>edgetpu_free_devices()</code> · <code>edgetpu_create_delegate()</code> · <code>edgetpu_free_delegate()</code> · <code>edgetpu_verbosity()</code> · <code>edgetpu_version()</code><br>External delegate entry points: <code>tflite_plugin_create_delegate()</code> · <code>tflite_plugin_destroy_delegate()</code></td>
-<td>PyCoral through <code>load_delegate("libedgetpu.so.1")</code>, C++ apps</td>
+<td>PyCoral (through <code>load_delegate("libedgetpu.so.1")</code>), C++ apps</td>
 </tr>
 <tr>
 <td>libedgetpu <code>api/</code> (internal)</td>
 <td><code>api::DriverFactory</code>: <code>Enumerate()</code> · <code>CreateDriver()</code><br><code>api::Driver</code>: <code>Open()</code> · <code>RegisterExecutableSerialized()</code> · <code>RegisterExecutableFile()</code> · <code>UnregisterExecutable()</code> · <code>CreateRequest()</code> · <code>Submit()</code> · <code>Execute()</code> · <code>Cancel()</code> · <code>Close()</code> · <code>SetRealtimeMode()</code> · <code>SetFatalErrorCallback()</code> · <code>SetThermalWarningCallback()</code><br><code>api::Request</code>: <code>AddInput()</code> · <code>AddOutput()</code> · <code>SetPriority()</code> · <code>GetTiming()</code></td>
-<td>The custom op in <code>tflite/</code> (registering models, inference requests)</td>
+<td>The custom op in <code>tflite/</code> (model registration and inference requests)</td>
 </tr>
 <tr>
 <td>libedgetpu <code>driver/</code> (internal)</td>
@@ -1328,18 +1328,18 @@
 </tr>
 <tr>
 <td><code>/dev/apex_0</code> (system calls)</td>
-<td><code>open()</code> · <code>close()</code> · <code>mmap()</code> (BAR2 registers, coherent buffers) · <code>read()</code> (waiting for completion on an eventfd)<br>gasket ioctls (<code>0xDC</code>): <code>RESET</code> · <code>SET_EVENTFD</code> · <code>CLEAR_EVENTFD</code> · <code>LOOPBACK_INTERRUPT</code> · <code>NUMBER_PAGE_TABLES</code> · <code>PAGE_TABLE_SIZE</code> · <code>SIMPLE_PAGE_TABLE_SIZE</code> · <code>PARTITION_PAGE_TABLE</code> · <code>MAP_BUFFER</code> · <code>UNMAP_BUFFER</code> · <code>MAP_BUFFER_FLAGS</code> · <code>MAP_DMABUF</code> · <code>CLEAR_INTERRUPT_COUNTS</code> · <code>CONFIG_COHERENT_ALLOCATOR</code> (all prefixed with <code>GASKET_IOCTL_</code>)<br>apex ioctls (<code>0x7F</code>): <code>APEX_IOCTL_GATE_CLOCK</code> · <code>APEX_IOCTL_PERFORMANCE_EXPECTATION</code></td>
+<td><code>open()</code> · <code>close()</code> · <code>mmap()</code> (BAR2 registers, coherent buffers) · <code>read()</code> (waits for completion on an eventfd)<br>gasket ioctls (<code>0xDC</code>): <code>RESET</code> · <code>SET_EVENTFD</code> · <code>CLEAR_EVENTFD</code> · <code>LOOPBACK_INTERRUPT</code> · <code>NUMBER_PAGE_TABLES</code> · <code>PAGE_TABLE_SIZE</code> · <code>SIMPLE_PAGE_TABLE_SIZE</code> · <code>PARTITION_PAGE_TABLE</code> · <code>MAP_BUFFER</code> · <code>UNMAP_BUFFER</code> · <code>MAP_BUFFER_FLAGS</code> · <code>MAP_DMABUF</code> · <code>CLEAR_INTERRUPT_COUNTS</code> · <code>CONFIG_COHERENT_ALLOCATOR</code> (all prefixed with <code>GASKET_IOCTL_</code>)<br>apex ioctls (<code>0x7F</code>): <code>APEX_IOCTL_GATE_CLOCK</code> · <code>APEX_IOCTL_PERFORMANCE_EXPECTATION</code></td>
 <td><code>driver/kernel</code> and <code>driver/beagle</code> of libedgetpu</td>
 </tr>
 <tr>
 <td>sysfs (public)</td>
 <td><code>/sys/class/apex/apex_0/</code>: <code>temp</code> · <code>trip_point0_temp</code> to <code>trip_point2_temp</code> · <code>hw_temp_warn1</code> · <code>hw_temp_warn2</code> (and <code>_en</code>) · <code>temp_poll_interval</code> · <code>unique_id</code> · <code>node_0_page_table_entries</code> · <code>node_0_simple_page_table_entries</code> · <code>node_0_num_mapped_pages</code></td>
-<td>People and monitoring tools (checking the temperature and so on)</td>
+<td>Users and monitoring tools (for example, to check the temperature)</td>
 </tr>
 <tr>
 <td>gasket.ko → apex.ko (in the kernel)</td>
 <td>Exported functions: <code>gasket_register_device()</code> · <code>gasket_pci_add_device()</code> · <code>gasket_enable_device()</code> · <code>gasket_disable_device()</code> · <code>gasket_reset()</code> · <code>gasket_page_table_map()</code> · <code>gasket_page_table_unmap()</code> · <code>gasket_page_table_partition()</code> · <code>gasket_page_table_map_dmabuf()</code> · <code>gasket_interrupt_init()</code> · <code>gasket_sysfs_create_entries()</code> and others<br>Callbacks apex passes in (<code>struct gasket_driver_desc</code>): <code>device_open_cb</code> · <code>device_close_cb</code> · <code>ioctl_handler_cb</code> · <code>device_status_cb</code> · <code>device_reset_cb</code></td>
-<td>apex.ko (called from its PCI driver, <code>apex_pci_probe()</code> · <code>apex_pci_remove()</code>)</td>
+<td>apex.ko (calls them from <code>apex_pci_probe()</code> · <code>apex_pci_remove()</code> in its PCI driver)</td>
 </tr>
 <tr>
 <td>Linux kernel APIs</td>
@@ -1348,7 +1348,7 @@
 </tr>
 <tr>
 <td>Hardware</td>
-<td>The 64-bit registers in BAR2 (1 MiB) are accessed with <code>writeq()</code> / <code>readq_relaxed()</code> in the kernel, or directly through the mmap in libedgetpu. Interrupts are MSI-X (13 vectors); data moves by DMA through the page table of the Edge TPU's MMU</td>
+<td>The 64-bit registers in BAR2 (1 MiB) are accessed with <code>writeq()</code> / <code>readq_relaxed()</code> in the kernel, or read and written directly through the mmap mapping in libedgetpu. Interrupts use MSI-X (13 vectors). Data is transferred by DMA through the page table of the Edge TPU's MMU</td>
 <td>gasket.ko, libedgetpu</td>
 </tr>
 </tbody>

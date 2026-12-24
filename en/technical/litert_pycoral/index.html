@@ -1110,7 +1110,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#switching-between-std-and-max" class="md-nav__link">
+  <a href="#std-max" class="md-nav__link">
     <span class="md-ellipsis">
       
         Switching between std and max
@@ -1335,8 +1335,8 @@
 
 
 <h1 id="pycoral-on-litert-and-python-313">PyCoral on LiteRT and Python 3.13<a class="headerlink" href="#pycoral-on-litert-and-python-313" title="Permanent link">&para;</a></h1>
-<p>This records how the Coral Dev Board running Debian 13 was set up to use the Edge TPU from the system Python 3.13 and LiteRT (<code>ai-edge-litert</code>). libedgetpu and PyCoral are cross-built against the LiteRT sources; libedgetpu is installed system-wide and PyCoral into a venv on the board.</p>
-<p>The Python 3.7 environment copied from Mendel (<code>~/.venvs/pycoral</code>), in use at the time of the <a href="../debian13_migration/">Debian 13 migration</a>, was replaced by this one and removed.</p>
+<p>This page gives the steps for using the Edge TPU from the system Python 3.13 and LiteRT (<code>ai-edge-litert</code>) on a Coral Dev Board migrated to Debian 13, and records how this environment was set up. libedgetpu and PyCoral are cross-built against the LiteRT sources. libedgetpu is installed system-wide on the board, and PyCoral is installed in a venv on the board.</p>
+<p>At the time of the <a href="../debian13_migration/">Debian 13 migration</a>, the board used a Python 3.7 environment copied from Mendel (<code>~/.venvs/pycoral</code>). That environment was replaced by the one on this page and removed.</p>
 <h2 id="components">Components<a class="headerlink" href="#components" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1380,25 +1380,25 @@
 <tr>
 <td>Kernel drivers</td>
 <td>gasket / apex</td>
-<td>From the <a href="../linux_mainline_port/">mainline kernel port</a></td>
+<td>The drivers from the <a href="../linux_mainline_port/">mainline kernel port</a></td>
 </tr>
 </tbody>
 </table>
-<p>TensorFlow Lite was renamed LiteRT, and the Python runtime moved from <code>tflite-runtime</code> to <code>ai-edge-litert</code>. Google's official libedgetpu and PyCoral stopped at TensorFlow Lite 2.5 / Python 3.9 in 2021, so this setup starts from the community-maintained feranick forks. The pinned commits are in <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/versions.env">versions.env</a>.</p>
-<p>The latest <code>ai-edge-litert</code> on PyPI is 2.4.1. LiteRT v2.4.1 and v2.4.2 differ only in Android and option handling; the runtime under <code>tflite/</code> is identical, so the wheel is combined with binaries built from the v2.4.2 sources.</p>
+<p>TensorFlow Lite was renamed LiteRT, and the Python runtime changed from <code>tflite-runtime</code> to <code>ai-edge-litert</code>. Google's official libedgetpu and PyCoral have not been updated since their 2021 versions for TensorFlow Lite 2.5 / Python 3.9. This setup therefore uses the community-maintained feranick forks as its base. The pinned commits are listed in <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/versions.env">versions.env</a>.</p>
+<p>The latest version of <code>ai-edge-litert</code> on PyPI is 2.4.1. LiteRT v2.4.1 and v2.4.2 differ only in the parts related to Android and options. The runtime itself, under <code>tflite/</code>, is identical, so the wheel from PyPI is combined with binaries built from the v2.4.2 sources.</p>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Docker and git on the PC. Fetching sources and building need network access.</li>
-<li>The board boots Debian 13 with mainline 7.3.0-imx-coral+, and a normal user can use <code>/dev/apex_0</code>.</li>
+<li>Docker, git, CMake 3.25 or later and Ninja are installed on the PC. Fetching the sources and building need network access.</li>
+<li>The board boots Debian 13 with the mainline kernel 7.3.0-imx-coral+, and a regular user can use <code>/dev/apex_0</code>.</li>
 <li>The board can reach the internet (pip is used).</li>
 <li>The board's sudo password (used to install the <code>.deb</code> packages).</li>
 </ul>
 <h2 id="build">Build<a class="headerlink" href="#build" title="Permanent link">&para;</a></h2>
-<p><a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt">edgetpu/CMakeLists.txt</a> is built with the same toolchain as the apps (see <a href="../../setup/getting_started/#cross-compiler">Cross-Compiler</a>). Run from the repository root. Artifacts are written to <code>build/edgetpu/dist/</code>.</p>
+<p><a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt">edgetpu/CMakeLists.txt</a> is built with the same toolchain as the apps (<a href="../../setup/getting_started/#cross-compiler">Cross-compiler</a>). Run the following commands from the repository root. The build artifacts are written to <code>build/edgetpu/dist/</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cmake<span class="w"> </span>-G<span class="w"> </span>Ninja<span class="w"> </span>-B<span class="w"> </span>build/edgetpu<span class="w"> </span>-S<span class="w"> </span>edgetpu<span class="w"> </span>-DCMAKE_TOOLCHAIN_FILE<span class="o">=</span><span class="k">$(</span><span class="nb">pwd</span><span class="k">)</span>/cmake/toolchain-coral-aarch64.cmake
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpu
 </code></pre></div>
-<p>Configuring and building do the following:</p>
+<p>The <code>cmake</code> configure step and <code>cmake --build</code> do the following.</p>
 <table>
 <thead>
 <tr>
@@ -1409,20 +1409,20 @@
 <tbody>
 <tr>
 <td>Configure</td>
-<td>Create the <code>coral-edgetpu-builder</code> Docker image (Debian trixie with the arm64 cross compiler) if it is missing. Fetch the sources at the commits pinned in <code>versions.env</code> into <code>edgetpu/src/</code> and apply the patches (fetched again only when a pinned commit or a patch changes). Build the flatc used during the build</td>
+<td>Creates the Docker image for the build, <code>coral-edgetpu-builder</code> (Debian trixie with the arm64 cross-compiler), if it does not exist. Fetches the sources at the commits pinned in <code>versions.env</code> into <code>edgetpu/src/</code> and applies the patches (it fetches them again only when a pinned commit or a patch changes). Builds the flatc used during the build.</td>
 </tr>
 <tr>
 <td>Build</td>
-<td>Build LiteRT (with XNNPACK) once, and with it <code>libedgetpu.so.1</code> (std / max), <code>_pywrap_coral</code>, and LiteRT's C API as the shared library <code>libtensorflowlite_c.so.2</code></td>
+<td>Builds LiteRT (with XNNPACK) once. With that LiteRT, builds <code>libedgetpu.so.1</code> (std / max), <code>_pywrap_coral</code>, and the shared library of LiteRT's C API, <code>libtensorflowlite_c.so.2</code>.</td>
 </tr>
 <tr>
 <td>Build (<code>packages</code>)</td>
-<td>Create the <code>.deb</code> packages and the PyCoral wheels. Unpack the <code>.deb</code> packages for the board into <code>build/edgetpu/sysroot/</code>, for linking C/C++ apps</td>
+<td>Creates the <code>.deb</code> packages and the PyCoral wheels. Unpacks the <code>.deb</code> packages to be installed on the board into <code>build/edgetpu/sysroot/</code>, for linking C/C++ apps.</td>
 </tr>
 </tbody>
 </table>
-<p>The compilers, flatc, and the packaging all run in the builder container (<code>cmake/docker/</code>). LiteRT's <code>benchmark_model</code> is not built by default: <code>apps/litert-benchmark</code> builds it with <code>--target benchmark</code> when it is built (see <a href="../../development/litert_benchmark/">LiteRT Benchmark</a>).</p>
-<p>The output files are:</p>
+<p>The compilers, flatc, and the creation of the <code>.deb</code> packages and wheels all run in the builder container (<code>cmake/docker/</code>). LiteRT's <code>benchmark_model</code> is not built by default. The build of <code>apps/litert-benchmark</code> builds it with <code>--target benchmark</code> (<a href="../../development/litert_benchmark/">LiteRT Benchmark</a>).</p>
+<p>The build outputs the following files.</p>
 <table>
 <thead>
 <tr>
@@ -1441,11 +1441,11 @@
 </tr>
 <tr>
 <td><code>libedgetpu1-std_16.0litert2.4.2-1_arm64.deb</code></td>
-<td>libedgetpu (reduced operating frequency over USB)</td>
+<td>libedgetpu (the variant that reduces the operating frequency over USB)</td>
 </tr>
 <tr>
 <td><code>libedgetpu1-max_16.0litert2.4.2-1_arm64.deb</code></td>
-<td>libedgetpu (maximum operating frequency over USB)</td>
+<td>libedgetpu (the variant that runs at the maximum frequency over USB too)</td>
 </tr>
 <tr>
 <td><code>libedgetpu-dev_16.0litert2.4.2-1_arm64.deb</code></td>
@@ -1461,36 +1461,36 @@
 </tr>
 </tbody>
 </table>
-<p>std and max differ only in the operating frequency of the USB Accelerator. The Edge TPU on the Dev Board is attached over PCIe, so both behave the same there. The two wheels differ only in the bundled <code>libedgetpu.so.1</code>; the version string ends in <code>.std</code> or <code>.max</code>.</p>
+<p>The std and max variants differ only in the operating frequency of the USB Accelerator. The Edge TPU on the Dev Board is connected over PCIe, so it behaves the same with either variant. The std and max wheels differ only in the bundled <code>libedgetpu.so.1</code>. The end of the version string (<code>.std</code> / <code>.max</code>) shows which variant a wheel is.</p>
 <h2 id="install-on-the-board">Install on the board<a class="headerlink" href="#install-on-the-board" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>edgetpu/install-board.sh
 </code></pre></div>
-<p><a href="https://github.com/owhinata/coral-dev/blob/03e24389b14508e944487e8b1e14cd19757d7fc4/edgetpu/install-board.sh">install-board.sh</a> transfers the <code>.deb</code> packages and the wheel to the board and then does the following. The sudo password is read from the terminal (or from the <code>CORAL_SUDO_PASSWORD</code> environment variable).</p>
+<p><a href="https://github.com/owhinata/coral-dev/blob/03e24389b14508e944487e8b1e14cd19757d7fc4/edgetpu/install-board.sh">install-board.sh</a> transfers the <code>.deb</code> packages and the wheel to the board, and then does the following. Enter the sudo password in the terminal (you can also set it in the <code>CORAL_SUDO_PASSWORD</code> environment variable).</p>
 <ol>
-<li>Installs <code>libedgetpu1-std</code> (<code>libedgetpu1-max</code> with <code>--variant max</code>), <code>libedgetpu-dev</code> and LiteRT's C API (<code>libtensorflowlite-c2</code>, <code>libtensorflowlite-c-dev</code>) system-wide with <code>dpkg -i</code></li>
-<li>Creates <code>~/.litert</code> (when <code>ensurepip</code> is missing, pip is installed with <code>get-pip.py</code>)</li>
-<li>Installs Pillow, <code>opencv-python-headless</code>, and the PyCoral wheel with pip (<code>ai-edge-litert</code> comes in as a dependency of the wheel)</li>
-<li>Checks the imports and Edge TPU detection</li>
+<li>Installs <code>libedgetpu1-std</code> (<code>libedgetpu1-max</code> with <code>--variant max</code>), <code>libedgetpu-dev</code> and LiteRT's C API (<code>libtensorflowlite-c2</code>, <code>libtensorflowlite-c-dev</code>) system-wide with <code>dpkg -i</code>.</li>
+<li>Creates the venv <code>~/.litert</code> (when <code>ensurepip</code> is missing, it installs pip with <code>get-pip.py</code>).</li>
+<li>Installs Pillow, <code>opencv-python-headless</code> and the PyCoral wheel with pip (<code>ai-edge-litert</code> is installed as a dependency of the wheel).</li>
+<li>Checks that the modules can be imported and that the Edge TPU is detected.</li>
 </ol>
-<p><code>edgetpu/install-board.sh --venv-only</code> skips step 1. The wheel bundles <code>libedgetpu.so.1</code>, so PyCoral works without root access.</p>
-<p>On success it prints:</p>
+<p><code>edgetpu/install-board.sh --venv-only</code> skips step 1. The wheel bundles <code>libedgetpu.so.1</code>, so PyCoral can be used without root access.</p>
+<p>When the installation succeeds, it prints the following.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python 3.13.5 numpy 2.5.5 Pillow 13.0.0
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>ai-edge-litert 2.4.1 pycoral 2.0.3
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>edgetpu runtime: BuildLabel(COMPILER=14.2.0,DATE=Dec 12 2026,TIME=03:49:53), RuntimeVersion(14)
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>edgetpu devices: [{'type': 'pci', 'path': '/dev/apex_0'}]
 </code></pre></div>
-<h2 id="switching-between-std-and-max">Switching between std and max<a class="headerlink" href="#switching-between-std-and-max" title="Permanent link">&para;</a></h2>
-<p>std is the default. Switch to max to run a Coral USB Accelerator at the maximum frequency.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>edgetpu/install-board.sh<span class="w"> </span>--variant<span class="w"> </span>max<span class="w"> </span>--accept-max-warning<span class="w">   </span><span class="c1"># switch to max</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>edgetpu/install-board.sh<span class="w">                                      </span><span class="c1"># back to std</span>
+<h2 id="std-max">Switching between std and max<a class="headerlink" href="#std-max" title="Permanent link">&para;</a></h2>
+<p>The default is the std variant. To run a Coral USB Accelerator at the maximum frequency, switch to the max variant.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>edgetpu/install-board.sh<span class="w"> </span>--variant<span class="w"> </span>max<span class="w"> </span>--accept-max-warning<span class="w">   </span><span class="c1"># switch to the max variant</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>edgetpu/install-board.sh<span class="w">                                      </span><span class="c1"># switch back to the std variant</span>
 </code></pre></div>
-<p>The script replaces the <code>.deb</code> and the wheel together, so both are the same variant. <code>libedgetpu1-std</code> and <code>libedgetpu1-max</code> cannot be installed side by side, so it removes the other variant and <code>libedgetpu-dev</code> first and installs them again. PyCoral uses the library bundled in the wheel, so replacing only the <code>.deb</code> does not change PyCoral's speed.</p>
+<p>The script replaces both the <code>.deb</code> package and the wheel with the same variant. <code>libedgetpu1-std</code> and <code>libedgetpu1-max</code> cannot be installed at the same time. The script therefore removes the other variant and <code>libedgetpu-dev</code>, and then installs the selected variant and <code>libedgetpu-dev</code>. PyCoral uses the library bundled in the wheel, so replacing only the <code>.deb</code> package does not change the inference speed with PyCoral.</p>
 <div class="admonition warning">
-<p class="admonition-title">The USB Accelerator gets hot with max</p>
-<p>The <code>libedgetpu1-max</code> package asks you to accept this warning: the USB Accelerator may heat up depending on the workload and operating frequency, and touching the metal part after it has run for an extended time may cause discomfort or skin burns. At the maximum frequency, operate it at an ambient temperature of 25 °C or less (35 °C or less with std).</p>
-<p>With <code>--variant max</code> alone, the script prints this warning and exits without changing anything. <code>--accept-max-warning</code> states that you have read it, and passes the same answer to the package's question.</p>
+<p class="admonition-title">The USB Accelerator gets hot with the max variant</p>
+<p>The <code>libedgetpu1-max</code> package asks you to accept the following warning. The USB Accelerator may heat up, depending on the workload and the operating frequency. Touching the metal part after it has operated for an extended time may cause discomfort or skin burns. At the maximum frequency, operate it at an ambient temperature of 25 °C or less (35 °C or less with the std variant).</p>
+<p>With <code>--variant max</code> alone, the script prints this warning and exits without changing anything. With <code>--accept-max-warning</code> as well, the script treats the warning as read. It also passes the same answer to the package's confirmation.</p>
 </div>
-<p>Median of 100 inferences with a USB Accelerator on the USB-A port of the Coral Dev Board. The outputs were the same in every combination.</p>
+<p>The following table shows the inference times measured on the built-in Edge TPU and on a USB Accelerator connected to the USB-A port of the Coral Dev Board. Each value is the median of 100 inferences. The model outputs were the same in every combination.</p>
 <table>
 <thead>
 <tr>
@@ -1515,14 +1515,14 @@
 </tr>
 </tbody>
 </table>
-<p><code>kernel/debian13/prepare-rootfs.sh</code>, which builds the Debian rootfs, takes the variant as its fourth argument (see <a href="../debian13_migration/">Debian 13 migration</a>).</p>
+<p><code>kernel/debian13/prepare-rootfs.sh</code>, which creates the Debian rootfs, also takes the variant as its fourth argument (see <a href="../debian13_migration/">Debian 13 migration</a>).</p>
 <h2 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">source</span><span class="w"> </span>~/.litert/bin/activate
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">cd</span><span class="w"> </span>~/work/pycoral-examples
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>python<span class="w"> </span>classify_image.py<span class="w"> </span>-m<span class="w"> </span>mobilenet_v2_1.0_224_inat_bird_quant_edgetpu.tflite<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span>-l<span class="w"> </span>inat_bird_labels.txt<span class="w"> </span>-i<span class="w"> </span>parrot.jpg
 </code></pre></div>
-<p>The PyCoral API is unchanged. To load the delegate directly from LiteRT without PyCoral, pass the path of the bundled library.</p>
+<p>The PyCoral API can be used without changes. To load the delegate directly from LiteRT without PyCoral, specify the path of the library bundled in the wheel.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pycoral.pybind</span>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">ai_edge_litert.interpreter</span><span class="w"> </span><span class="kn">import</span> <span class="n">Interpreter</span><span class="p">,</span> <span class="n">load_delegate</span>
@@ -1531,9 +1531,9 @@
 <a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">interpreter</span> <span class="o">=</span> <span class="n">Interpreter</span><span class="p">(</span><span class="n">model_path</span><span class="o">=</span><span class="s2">"model_edgetpu.tflite"</span><span class="p">,</span>
 <a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>                          <span class="n">experimental_delegates</span><span class="o">=</span><span class="p">[</span><span class="n">load_delegate</span><span class="p">(</span><span class="n">lib</span><span class="p">)])</span>
 </code></pre></div>
-<p>With the <code>.deb</code> packages installed system-wide, <code>load_delegate("libedgetpu.so.1")</code> by name loads a library from the same build. C/C++ code uses LiteRT's C API (<code>libtensorflowlite_c.so.2</code>) and <code>edgetpu_c.h</code> (<a href="../../development/edgetpu_classify/">Image Classification on the Edge TPU (C++)</a>).</p>
+<p>When the <code>.deb</code> packages are installed system-wide, specifying only the name, as in <code>load_delegate("libedgetpu.so.1")</code>, loads a library from the same build. C/C++ apps use LiteRT's C API (<code>libtensorflowlite_c.so.2</code>) and <code>edgetpu_c.h</code> (<a href="../../development/edgetpu_classify/">Image Classification on the Edge TPU (C++)</a>).</p>
 <h2 id="verification-results">Verification results<a class="headerlink" href="#verification-results" title="Permanent link">&para;</a></h2>
-<p>Results of running the <a href="../../development/pycoral_examples/">PyCoral API Examples</a> in the new environment:</p>
+<p>These are the results of running the <a href="../../development/pycoral_examples/">PyCoral API Examples</a> in the new environment. "2nd" is the time of the second <code>interpreter.invoke()</code> call (the time of the first call includes loading the model to the Edge TPU).</p>
 <table>
 <thead>
 <tr>
@@ -1556,56 +1556,56 @@
 </tr>
 <tr>
 <td><code>movenet_pose_estimation.py</code></td>
-<td>Keypoints printed</td>
+<td>Printed the keypoints</td>
 </tr>
 <tr>
 <td><code>small_object_detection.py</code></td>
-<td>Detections printed</td>
+<td>Printed the detection results</td>
 </tr>
 <tr>
 <td><code>imprinting_learning.py</code></td>
-<td>Top-1 98%</td>
+<td>Top-1 98 %</td>
 </tr>
 <tr>
 <td><code>backprop_last_layer.py</code></td>
-<td>Test accuracy 89.37%</td>
+<td>Test accuracy 89.37 %</td>
 </tr>
 <tr>
 <td><code>edgetpu.run_inference()</code></td>
-<td>Same result as <code>interpreter.invoke()</code></td>
+<td>Returned the same result as <code>interpreter.invoke()</code></td>
 </tr>
 <tr>
 <td><code>load_delegate("libedgetpu.so.1")</code> (system <code>.deb</code>)</td>
-<td>Loads <code>/usr/lib/aarch64-linux-gnu/libedgetpu.so.1.0</code>; Scarlet Macaw 0.78516</td>
+<td>Loaded <code>/usr/lib/aarch64-linux-gnu/libedgetpu.so.1.0</code>; the result was Scarlet Macaw 0.78516</td>
 </tr>
 </tbody>
 </table>
-<p>The same <code>classify_image.py</code> in the Python 3.7 environment, before it was replaced, gave 0.75781 and 2.84 ms for the second inference. The cause of the score difference was not isolated.</p>
+<p>In the Python 3.7 environment, before it was replaced, the same <code>classify_image.py</code> returned a score of 0.75781, and the second inference took 2.84 ms. The cause of the score difference has not been identified.</p>
 <div class="admonition note">
 <p class="admonition-title">Pipelined inference</p>
-<p>Running a two-segment Inception v3 through <code>PipelinedModelRunner</code> on the single Edge TPU returns a correct first frame and all-zero outputs from the second frame on. The Python 3.7 environment behaved the same before it was replaced.</p>
-<p>The cause is not <code>PipelinedModelRunner</code> but sharing one Edge TPU between the segments of a segmented model. Calling <code>invoke()</code> on the two segments alternately, without <code>PipelinedModelRunner</code>, reproduces it.</p>
+<p>An Inception v3 split into two segments, run through <code>PipelinedModelRunner</code> on a single Edge TPU, returned a correct output for the first frame and all-zero outputs from the second frame on. The Python 3.7 environment, before it was replaced, gave the same result.</p>
+<p>The cause is not <code>PipelinedModelRunner</code>. It is that the segments of a segmented model share one Edge TPU. Calling <code>invoke()</code> on the two segments alternately, without <code>PipelinedModelRunner</code>, reproduced the same behavior.</p>
 <ul>
-<li>Segments produced by <code>edgetpu_compiler --num_segments</code> carry the same parameter-caching token (<code>0xcb25777a4375d7ef</code> for both segments of the tested model). Their cached parameters are 5.8 MB and 7.6 MB.</li>
-<li>libedgetpu treats models with the same token as able to keep their parameters in the Edge TPU cache together. It <a href="https://github.com/feranick/libedgetpu/blob/c38ac3f6d67dcb726e5a9339ac54527868c38598/driver/driver.cc#L374-L378">drops its cache bookkeeping only when the token changes</a> and <a href="https://github.com/feranick/libedgetpu/blob/c38ac3f6d67dcb726e5a9339ac54527868c38598/driver/driver.cc#L401-L416">does not upload a model's parameters again</a> once they were cached.</li>
-<li>After the parameters of the second segment are uploaded, the first segment therefore runs without a new upload. Its output is corrupted (the number of non-zero elements changes from 32039 to 85865), and the second segment turns that input into all-zero output. The likely reason is that the parameters of the two segments overlap in the cache; the cache layout itself was not inspected.</li>
-<li>Running a model with a different token once between the segments, which makes the driver drop its bookkeeping, gives correct results for every frame (parameters are then uploaded every time, so about 21 ms / 14 ms per segment becomes about 35 ms / 32 ms).</li>
+<li>The segments that <code>edgetpu_compiler --num_segments</code> outputs have the same parameter-caching token (it was <code>0xcb25777a4375d7ef</code> for both segments of the tested model). Their cached parameters were 5.8 MB and 7.6 MB.</li>
+<li>libedgetpu assumes that the parameters of models with the same token can be stored in the Edge TPU cache together. It <a href="https://github.com/feranick/libedgetpu/blob/c38ac3f6d67dcb726e5a9339ac54527868c38598/driver/driver.cc#L374-L378">clears its record of the cache only when the token changes</a>. It <a href="https://github.com/feranick/libedgetpu/blob/c38ac3f6d67dcb726e5a9339ac54527868c38598/driver/driver.cc#L401-L416">does not transfer the parameters of a model again</a> once they are stored in the cache.</li>
+<li>As a result, after the parameters of the second segment are stored in the cache, the first segment still runs without its parameters being transferred again. The output of the first segment was then incorrect (the number of non-zero elements changed from 32039 to 85865). The second segment, with that output as its input, returned all zeros. The presumed cause is that the parameters of the two segments overlap in the cache, but the cache layout has not been verified.</li>
+<li>Running a model with a different token once between the segments, to make libedgetpu clear its record of the cache, gave correct results for every frame (the parameters are then transferred every time, so the time per segment increased from about 21 ms / 14 ms to about 35 ms / 32 ms).</li>
 </ul>
-<p>Segmented models are meant to run with one Edge TPU per segment, and the PyCoral example <code>model_pipelining_classify_image.py</code> raises an error when there are fewer Edge TPUs than segments. A Coral Dev Board on its own, with one Edge TPU, cannot run a segmented model as a pipeline. A model that is not segmented, passed to <code>PipelinedModelRunner</code> as a single segment, returns correct results for every frame.</p>
-<p>It works with a second Edge TPU: a Coral USB Accelerator on the USB-A port. With the first segment on <code>pci:0</code> and the second on <code>usb:0</code>, <code>PipelinedModelRunner</code> returned correct results for all 20 frames (28.8 ms per frame). On its own, the USB Accelerator ran the bird classification model in 4.5 to 4.7 ms from the second inference on (2.8 ms on the built-in Edge TPU; the libedgetpu bundled in the wheel is the <code>std</code> variant; see "Switching between std and max" for <code>max</code>). Using the USB-A port on the mainline kernel needs a DTB with <code>snps,dis_u3_susphy_quirk</code> in <code>&amp;usb_dwc3_1</code>.</p>
-<p>Separately, with the feranick version of libcoral as is, passing an interpreter without the Edge TPU delegate (a CPU model) to <code>PipelinedModelRunner</code> ends in a segmentation fault inside the constructor. XNNPACK being on or off makes no difference.</p>
-<p>The constructor of <code>SegmentRunner</code> in libcoral takes the Edge TPU context from the interpreter and <a href="https://github.com/feranick/libcoral/blob/4e721ac1e0c983b8b8eaffb68093869452c6ecc6/coral/pipeline/internal/segment_runner.h#L80-L86">dereferences it without checking for null</a>. That context is null for an interpreter without the Edge TPU delegate. The google-coral version of libcoral has the same code. <a href="https://github.com/owhinata/coral-dev/blob/bb040638fcae17a26025d274faa2c7fd4761fc67/edgetpu/patches/libcoral.patch">libcoral.patch</a> adds a null check at that one place, and with the wheel built here a CPU model returns correct results for every frame. Results for an Edge TPU model are unchanged.</p>
+<p>A segmented model is meant to be used with one Edge TPU assigned to each segment. The PyCoral example <code>model_pipelining_classify_image.py</code> also raises an error when there are fewer Edge TPUs than segments. A Coral Dev Board on its own, with one Edge TPU, therefore cannot run a segmented model as a pipeline. A model that is not segmented, run through <code>PipelinedModelRunner</code> as a single segment, returned correct results for every frame.</p>
+<p>With a second Edge TPU, a Coral USB Accelerator connected to the USB-A port, the segmented model ran as a pipeline. With the first segment assigned to <code>pci:0</code> and the second segment to <code>usb:0</code>, <code>PipelinedModelRunner</code> returned correct results for all 20 frames (28.8 ms per frame). On its own, the USB Accelerator ran the bird classification model in 4.5 to 4.7 ms from the second inference on (2.8 ms on the built-in Edge TPU; the libedgetpu bundled in the wheel was the <code>std</code> variant; see <a href="#std-max">Switching between std and max</a> for the values with the <code>max</code> variant). To use the USB-A port on the mainline kernel, the DTB must have <code>snps,dis_u3_susphy_quirk</code> added to <code>&amp;usb_dwc3_1</code>.</p>
+<p>Separately, with the feranick fork of libcoral unmodified, passing an interpreter without the Edge TPU delegate (a CPU model) to <code>PipelinedModelRunner</code> causes a segmentation fault inside the constructor. Whether XNNPACK is enabled makes no difference.</p>
+<p>The cause is that the constructor of <code>SegmentRunner</code> in libcoral gets the Edge TPU context from the interpreter and <a href="https://github.com/feranick/libcoral/blob/4e721ac1e0c983b8b8eaffb68093869452c6ecc6/coral/pipeline/internal/segment_runner.h#L80-L86">dereferences it without checking for null</a>. For an interpreter without the Edge TPU delegate, this context is null. The google-coral version of libcoral has the same code. <a href="https://github.com/owhinata/coral-dev/blob/bb040638fcae17a26025d274faa2c7fd4761fc67/edgetpu/patches/libcoral.patch">libcoral.patch</a> adds a null check at this one place. With the wheel built in this repository, a CPU model also returned correct results for every frame. The results for an Edge TPU model did not change.</p>
 </div>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <h3 id="include-path-mapping">Include path mapping<a class="headerlink" href="#include-path-mapping" title="Permanent link">&para;</a></h3>
-<p>The LiteRT sources include <code>tflite/...</code>, while libedgetpu, libcoral, and pycoral still include the TensorFlow-era <code>tensorflow/lite/...</code>. A <a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L103-L105">symlink</a> <code>tensorflow/lite -&gt; LiteRT/tflite</code> in the build directory lets them build without changes to the C++ sources.</p>
+<p>The LiteRT sources include <code>tflite/...</code>. libedgetpu, libcoral and pycoral, however, include <code>tensorflow/lite/...</code>, the path from when the code was part of TensorFlow. The build creates a <a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L103-L105">symbolic link</a> <code>tensorflow/lite -&gt; LiteRT/tflite</code> in the build directory, so they build without changes to the C++ sources.</p>
 <h3 id="why-pycoral-and-litert-versions-must-match">Why PyCoral and LiteRT versions must match<a class="headerlink" href="#why-pycoral-and-litert-versions-must-match" title="Permanent link">&para;</a></h3>
-<p>The PyCoral native extension <a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L236-L273"><code>_pywrap_coral</code></a> receives the <code>tflite::Interpreter</code> pointer created by <code>ai-edge-litert</code> (<code>interpreter._native_handle()</code>) and operates on it with its own statically linked copy of LiteRT. The <code>ai-edge-litert</code> wheel does not export the TFLite C++ symbols, so dynamic linking is not possible. The class layouts must agree, so the extension is built from the same LiteRT version as the wheel. When updating <code>ai-edge-litert</code>, update LiteRT in <code>versions.env</code> and rebuild.</p>
-<p>A Python extension links with unresolved symbols allowed, so the build <a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L275-L280">checks for unresolved symbols</a> afterwards.</p>
+<p>The PyCoral native extension <a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L236-L273"><code>_pywrap_coral</code></a> receives the pointer to the <code>tflite::Interpreter</code> that <code>ai-edge-litert</code> created (<code>interpreter._native_handle()</code>). It then operates on that object with the LiteRT code that is statically linked into <code>_pywrap_coral</code>. The <code>ai-edge-litert</code> wheel does not export the TFLite C++ symbols, so dynamic linking is not possible. The memory layout of the classes must be the same on both sides, so the extension is built from the LiteRT sources of the same version as the wheel. When you update <code>ai-edge-litert</code>, also change the LiteRT version in <code>versions.env</code> and rebuild.</p>
+<p>A Python extension module is linked with unresolved symbols allowed. The build therefore <a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L275-L280">checks for unresolved symbols after the build</a>.</p>
 <h3 id="bundled-libedgetpu">Bundled libedgetpu<a class="headerlink" href="#bundled-libedgetpu" title="Permanent link">&para;</a></h3>
-<p>The wheel bundles <code>pycoral/pybind/libedgetpu.so.1</code>, which <code>_pywrap_coral</code> loads through <code>RUNPATH=$ORIGIN</code>. PyCoral is patched to <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/pycoral.patch#L25-L32">prefer the bundled library</a>. The venv therefore does not depend on which libedgetpu version is installed system-wide, and with <code>--venv-only</code> it works without root access.</p>
+<p>The wheel bundles <code>pycoral/pybind/libedgetpu.so.1</code>. <code>_pywrap_coral</code> loads this library through <code>RUNPATH=$ORIGIN</code>. A patch makes PyCoral <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/pycoral.patch#L25-L32">prefer the bundled library</a>. As a result, PyCoral in the venv does not depend on the version of libedgetpu installed system-wide. When it is installed with <code>--venv-only</code>, it can be used without root access.</p>
 <h3 id="changes-to-the-feranick-forks">Changes to the feranick forks<a class="headerlink" href="#changes-to-the-feranick-forks" title="Permanent link">&para;</a></h3>
-<p>There are only three patches.</p>
+<p>Only the following three patches are applied.</p>
 <table>
 <thead>
 <tr>
@@ -1616,23 +1616,23 @@
 <tbody>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/pycoral.patch">pycoral.patch</a></td>
-<td>Import <code>ai_edge_litert</code> before <code>tflite_runtime</code>, prefer the bundled libedgetpu, depend on <code>ai-edge-litert</code></td>
+<td>Imports <code>ai_edge_litert</code> before <code>tflite_runtime</code>, prefers the bundled libedgetpu, and changes the dependency to <code>ai-edge-litert</code></td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/libedgetpu.patch">libedgetpu.patch</a></td>
-<td>Debian package version and dependency (<code>libgcc1</code> → <code>libgcc-s1</code>)</td>
+<td>Changes the Debian package version and a dependency (<code>libgcc1</code> → <code>libgcc-s1</code>)</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/bb040638fcae17a26025d274faa2c7fd4761fc67/edgetpu/patches/libcoral.patch">libcoral.patch</a></td>
-<td>Null check so that <code>PipelinedModelRunner</code> does not crash on an interpreter without the Edge TPU delegate</td>
+<td>Adds a null check so that <code>PipelinedModelRunner</code> does not crash on an interpreter without the Edge TPU delegate</td>
 </tr>
 </tbody>
 </table>
-<p>The feranick forks pull in the TensorFlow repository through Bazel. This setup instead uses a <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt">CMakeLists.txt</a> on top of LiteRT's CMake build. The libedgetpu source list matches <code>makefile_build/Makefile</code> in the feranick fork.</p>
+<p>The feranick forks fetch the TensorFlow repository with Bazel and build against it. This repository instead uses a <a href="https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt">CMakeLists.txt</a> based on LiteRT's CMake build. The list of libedgetpu source files is the same as in <code>makefile_build/Makefile</code> of the feranick fork.</p>
 <h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>edgetpu_compiler</code>, which produces Edge TPU models, stopped at 16.0 in 2021. A newer runtime does not add operations that can run on the Edge TPU.</li>
-<li>CPU execution uses the XNNPACK delegate from <code>ai-edge-litert</code>. It is disabled in the LiteRT copy statically linked into PyCoral.</li>
+<li><code>edgetpu_compiler</code>, which generates models for the Edge TPU, has not been updated since version 16.0 in 2021. A newer runtime does not add operations that can run on the Edge TPU.</li>
+<li>When this page was written, XNNPACK was disabled in the LiteRT that is statically linked into PyCoral. CPU execution used the XNNPACK delegate included in <code>ai-edge-litert</code>. Now the LiteRT that is statically linked into PyCoral is also built with XNNPACK (<a href="#build">Build</a>). Which XNNPACK delegate CPU execution uses in the current build has not been verified.</li>
 </ul>
 
 

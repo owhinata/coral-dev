@@ -1258,14 +1258,14 @@
 
 
 <h1 id="litert-benchmark">LiteRT Benchmark<a class="headerlink" href="#litert-benchmark" title="Permanent link">&para;</a></h1>
-<p>This makes <a href="https://github.com/google-ai-edge/LiteRT/tree/v2.4.2/tflite/tools/benchmark"><code>benchmark_model</code></a>, the benchmark tool that comes with LiteRT, available on the board. It measures the inference time of a model on the Edge TPU and on the CPU (XNNPACK) without going through Python.</p>
-<p>Unlike the <a href="../pycoral_benchmark/">pycoral benchmark</a>, the measurement is pure C++, and all <code>benchmark_model</code> options such as the thread count and per-operator profiling can be used as they are.</p>
+<p>This app makes <a href="https://github.com/google-ai-edge/LiteRT/tree/v2.4.2/tflite/tools/benchmark"><code>benchmark_model</code></a>, the benchmark tool that comes with LiteRT, available on the board. It measures the inference time of a single model on the Edge TPU and on the CPU (XNNPACK) without using Python.</p>
+<p>Unlike the <a href="../pycoral_benchmark/">pycoral benchmark</a>, the measurement runs entirely in a C++ program, and all <code>benchmark_model</code> options, such as the thread count and per-operator profiling, are available unchanged.</p>
 <h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
 <th>File</th>
-<th>Content</th>
+<th>Description</th>
 </tr>
 </thead>
 <tbody>
@@ -1274,36 +1274,37 @@
 <td>The <code>benchmark</code> target cross-builds <code>benchmark_model</code></td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/d777934c3157696f1813e0b2e3dcb0d493344109/apps/litert-benchmark/CMakeLists.txt">apps/litert-benchmark/CMakeLists.txt</a></td>
-<td>Building <code>benchmark_model</code>, model download, deploy, ctest</td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/5118c053c51ae7063fff235b9d833c42d29e5c2c/apps/litert-benchmark/CMakeLists.txt">apps/litert-benchmark/CMakeLists.txt</a></td>
+<td>Builds <code>benchmark_model</code>, downloads the models, and defines the deploy target and the ctest tests</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/fcfd2bf99ba25c524cbbf6d5caa677b9708923f9/apps/litert-benchmark/src/litert-benchmark.sh">apps/litert-benchmark/src/litert-benchmark.sh</a></td>
-<td>Script that measures several models and prints a table</td>
+<td>Script that measures several models in sequence and prints the results as a table</td>
 </tr>
 </tbody>
 </table>
-<p><code>benchmark_model</code> comes from the same LiteRT build (with XNNPACK) as libedgetpu and PyCoral. Building <code>apps/litert-benchmark</code> builds the <code>benchmark</code> target of <code>build/edgetpu</code> (ten minutes or more the first time; <code>build/edgetpu</code> is configured when <code>apps/litert-benchmark</code> is, if it is not yet). The Edge TPU is used as an external delegate by passing <code>libedgetpu.so.1</code> to <code>--external_delegate_path</code>.</p>
+<p><code>benchmark_model</code> is built from the same LiteRT build (with XNNPACK) as libedgetpu and PyCoral. Building <code>apps/litert-benchmark</code> builds the <code>benchmark</code> target of <code>build/edgetpu</code>. The first build takes ten minutes or more. If <code>build/edgetpu</code> is not configured yet, configuring <code>apps/litert-benchmark</code> also configures <code>build/edgetpu</code>. The Edge TPU is used as an external delegate: pass <code>libedgetpu.so.1</code> to <code>--external_delegate_path</code>.</p>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>libedgetpu1-std</code> or <code>libedgetpu1-max</code> is installed on the board (see <a href="../../technical/litert_pycoral/">LiteRT + PyCoral</a>)</li>
-<li>CMake 3.16 or later, and an internet connection (for the first model download only)</li>
+<li><code>libedgetpu1-std</code> or <code>libedgetpu1-max</code> installed on the board (see <a href="../../technical/litert_pycoral/">LiteRT + PyCoral</a>)</li>
+<li>Docker, git, CMake 3.25 or later and Ninja installed on the PC. When the app is configured, <code>cmake/edgetpu-build.cmake</code> configures the <code>edgetpu/</code> project, which builds <code>benchmark_model</code>, with <code>-G Ninja</code>. That project requires CMake 3.25 or later, fetches its sources with git, and builds with the cross-compiler in the Docker image</li>
+<li>Internet access. The first configuration and build use it to download the models, to create the Docker image, and to fetch the sources that the <code>edgetpu/</code> build uses (LiteRT and others)</li>
 </ul>
 <h2 id="build-and-deploy">Build and deploy<a class="headerlink" href="#build-and-deploy" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/litert-benchmark<span class="w"> </span>-S<span class="w"> </span>apps/litert-benchmark<span class="w"> </span><span class="c1"># download the models</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/litert-benchmark<span class="w">                     </span><span class="c1"># build benchmark_model</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/litert-benchmark<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">     </span><span class="c1"># copy to ~/work/litert-benchmark/ on the board</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/litert-benchmark<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">     </span><span class="c1"># transfer to ~/work/litert-benchmark/ on the board</span>
 </code></pre></div>
-<p>The models are the same six as in the pycoral benchmark (CPU and Edge TPU versions).</p>
+<p>The models are the same six as in the pycoral benchmark. Each has a CPU version and an Edge TPU version.</p>
 <h2 id="run">Run<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/litert-benchmark<span class="w"> </span>--target<span class="w"> </span>run<span class="w">        </span><span class="c1"># all models on the Edge TPU</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/litert-benchmark<span class="w"> </span>--target<span class="w"> </span>run<span class="w">        </span><span class="c1"># run all models on the Edge TPU</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">cd</span><span class="w"> </span>build/litert-benchmark<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-V<span class="w">                    </span><span class="c1"># both Edge TPU and CPU</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>ctest<span class="w"> </span>-V<span class="w"> </span>-L<span class="w"> </span>edgetpu<span class="w">                                      </span><span class="c1"># Edge TPU only</span>
 </code></pre></div>
-<p>It can also be run directly on the board.</p>
+<p>You can also run the script directly on the board.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">cd</span><span class="w"> </span>~/work/litert-benchmark
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>./litert-benchmark.sh<span class="w">                          </span><span class="c1"># all models on the Edge TPU</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>./litert-benchmark.sh<span class="w"> </span>--device<span class="w"> </span>cpu<span class="w"> </span>--threads<span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="c1"># all models on the CPU</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>./litert-benchmark.sh<span class="w">                          </span><span class="c1"># run all models on the Edge TPU</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>./litert-benchmark.sh<span class="w"> </span>--device<span class="w"> </span>cpu<span class="w"> </span>--threads<span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="c1"># run all models on the CPU</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>./litert-benchmark.sh<span class="w"> </span>--device<span class="w"> </span>cpu<span class="w"> </span>--threads<span class="w"> </span><span class="m">1</span><span class="w"> </span>mobilenet_v2_1.0_224_quant.tflite
 </code></pre></div>
 <table>
@@ -1311,14 +1312,14 @@
 <tr>
 <th>Option</th>
 <th>Default</th>
-<th>Content</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>--device edgetpu\|cpu</code></td>
 <td><code>edgetpu</code></td>
-<td><code>edgetpu</code> runs <code>*_edgetpu.tflite</code> on the Edge TPU, <code>cpu</code> runs the plain models on the CPU</td>
+<td><code>edgetpu</code> runs <code>*_edgetpu.tflite</code> on the Edge TPU; <code>cpu</code> runs the plain models on the CPU</td>
 </tr>
 <tr>
 <td><code>--threads N</code></td>
@@ -1333,7 +1334,7 @@
 </tbody>
 </table>
 <h3 id="using-benchmark_model-directly">Using benchmark_model directly<a class="headerlink" href="#using-benchmark_model-directly" title="Permanent link">&para;</a></h3>
-<p>Options the script does not have are passed to <code>benchmark_model</code> directly. <code>./benchmark_model --help</code> lists them.</p>
+<p>To use an option that the script does not have, run <code>benchmark_model</code> directly with that option. <code>./benchmark_model --help</code> lists the options.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Edge TPU</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>./benchmark_model<span class="w"> </span>--graph<span class="o">=</span>mobilenet_v2_1.0_224_quant_edgetpu.tflite<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span>--external_delegate_path<span class="o">=</span>/usr/lib/aarch64-linux-gnu/libedgetpu.so.1
@@ -1342,15 +1343,15 @@
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>./benchmark_model<span class="w"> </span>--graph<span class="o">=</span>mobilenet_v2_1.0_224_quant.tflite<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span>--num_threads<span class="o">=</span><span class="m">4</span><span class="w"> </span>--enable_op_profiling<span class="o">=</span><span class="nb">true</span>
 </code></pre></div>
-<p>The CMake build of <code>benchmark_model</code> does not support the outputs that use protobuf, such as <code>--result_file_path</code>, which writes the results to a file.</p>
+<p>The CMake build of <code>benchmark_model</code> does not support output that uses protobuf. For example, <code>--result_file_path</code>, which writes the results to a file, is not available.</p>
 <h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
-<p>Average inference time on the Coral Dev Board (i.MX 8M Quad, Debian 13, kernel 7.3, LiteRT 2.4.2, libedgetpu max variant). The CPU runs use four threads.</p>
+<p>Measurement conditions: Coral Dev Board (i.MX 8M Quad), Debian 13, kernel 7.3, LiteRT 2.4.2, and the max variant of libedgetpu. The values in the table are the average inference time that <code>benchmark_model</code> reported (<code>Inference (avg)</code>). They do not include model initialization (<code>Init</code>) or the first inference (<code>First inference</code>). The CPU measurements used four threads.</p>
 <table>
 <thead>
 <tr>
 <th>Model</th>
-<th>Edge TPU (ms)</th>
-<th>CPU (ms)</th>
+<th>Edge TPU inference time (ms)</th>
+<th>CPU inference time (ms)</th>
 </tr>
 </thead>
 <tbody>

@@ -1436,7 +1436,7 @@
 
 <h1 id="porting-mainline-linux-73">Porting Mainline Linux 7.3<a class="headerlink" href="#porting-mainline-linux-73" title="Permanent link">&para;</a></h1>
 <p>This page records how mainline Linux 7.3 was brought up on the Coral Dev Board (first generation, i.MX 8MQ / Phanbell) with the on-board Edge TPU and Wi-Fi working.
-The Mendel Linux 5.3 (Eagle) rootfs and U-Boot are kept as they are; only the kernel, DTB and modules are replaced.</p>
+At the time of the port, the Mendel Linux 5.3 (Eagle) rootfs and U-Boot were kept as they were, and only the kernel, DTB and modules were replaced. The rootfs has since been migrated to Debian 13 (<a href="../debian13_migration/">Migrating the Coral Dev Board to Debian 13</a>).</p>
 <h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1455,22 +1455,22 @@ The Mendel Linux 5.3 (Eagle) rootfs and U-Boot are kept as they are; only the ke
 <tr>
 <td>Edge TPU (PCIe 1ac1:089a)</td>
 <td>Gen2 x1, apex/gasket</td>
-<td>Gen2 x1, apex/gasket (out-of-tree)</td>
+<td>Gen2 x1, apex/gasket (out-of-tree modules)</td>
 </tr>
 <tr>
 <td>PyCoral classify_image.py (parrot.jpg)</td>
-<td>Scarlet Macaw 0.75781, 2nd 3.37 ms</td>
-<td>Scarlet Macaw 0.75781, 2nd 2.85 ms</td>
+<td>Scarlet Macaw 0.75781, Edge TPU inference time (2nd run) 3.37 ms</td>
+<td>Scarlet Macaw 0.75781, Edge TPU inference time (2nd run) 2.85 ms</td>
 </tr>
 <tr>
 <td>mobilenet_v2, 1000 consecutive inferences</td>
-<td>-</td>
+<td>Not measured</td>
 <td>3.15 ms each, 0 output mismatches, identical after two reboots</td>
 </tr>
 <tr>
 <td>Wi-Fi (QCA6174)</td>
 <td>Qualcomm proprietary driver</td>
-<td>ath10k, associates, mdt/SSH reachable</td>
+<td>ath10k, connects to the access point, reachable over mdt and SSH</td>
 </tr>
 <tr>
 <td>USB OTG gadget (mdt)</td>
@@ -1480,42 +1480,42 @@ The Mendel Linux 5.3 (Eagle) rootfs and U-Boot are kept as they are; only the ke
 <tr>
 <td>USB-A host</td>
 <td>OK</td>
-<td>OK (mouse, USB Accelerator at SuperSpeed; patch required)</td>
+<td>OK (mouse, and USB Accelerator at SuperSpeed; patch required)</td>
 </tr>
 <tr>
 <td>CSI camera (OV5645)</td>
-<td>Not checked</td>
-<td>OK (30 fps at 1280x960 and 1920x1080, 15 fps at 2592x1944; patch required)</td>
+<td>Not tested</td>
+<td>OK (30 fps at 1280 × 960 and 1920 × 1080, 15 fps at 2592 × 1944; patch required)</td>
 </tr>
 <tr>
 <td>eMMC</td>
 <td>HS400</td>
-<td>HS200 (HS400 tuning is intermittent, so pinned)</td>
+<td>HS200 (pinned, because HS400 tuning is unstable)</td>
 </tr>
 <tr>
 <td>Reboot (<code>reboot</code>)</td>
 <td>OK</td>
-<td>OK (via WDOG, patch required)</td>
+<td>OK (via WDOG; patch required)</td>
 </tr>
 <tr>
 <td>GPU (GC7000)</td>
 <td>OK</td>
-<td>OK (etnaviv + Mesa, OpenGL ES 2.0; <code>kmscube</code> at 1920x1080 runs at 60 fps; patch required)</td>
+<td>OK (etnaviv + Mesa, OpenGL ES 2.0; <code>kmscube</code> ran at 60 fps at 1920 × 1080; patch required)</td>
 </tr>
 <tr>
 <td>HDMI output</td>
 <td>OK</td>
-<td>OK (1920x1080 / 1280x720; 720x480 flickers; patch required)</td>
+<td>OK (1920 × 1080 and 1280 × 720; 720 × 480 flickers; patch required)</td>
 </tr>
 <tr>
 <td>VPU</td>
 <td>OK</td>
-<td>Not supported yet</td>
+<td>Not supported</td>
 </tr>
 </tbody>
 </table>
 <h2 id="working-directory">Working Directory<a class="headerlink" href="#working-directory" title="Permanent link">&para;</a></h2>
-<p>Everything lives in <code>kernel/</code> in this repository. The source trees (<code>kernel/linux</code>, <code>kernel/gasket-driver</code>) and build output are ignored by git.</p>
+<p>The files for the port are in <code>kernel/</code> in this repository. The source trees (<code>kernel/linux</code>, <code>kernel/gasket-driver</code>) and the build output are ignored by Git.</p>
 <table>
 <thead>
 <tr>
@@ -1526,11 +1526,11 @@ The Mendel Linux 5.3 (Eagle) rootfs and U-Boot are kept as they are; only the ke
 <tbody>
 <tr>
 <td><code>kernel/docker/Dockerfile</code></td>
-<td>Cross-build environment (Ubuntu 24.04 + gcc-aarch64-linux-gnu); the ARM GNU 8.3 toolchain used for Mendel cannot build Linux 7.x</td>
+<td>Cross-build environment (Ubuntu 24.04 + gcc-aarch64-linux-gnu). The ARM GNU 8.3 toolchain used for Mendel cannot build Linux 7.x</td>
 </tr>
 <tr>
 <td><code>kernel/coral.config</code></td>
-<td>Kconfig fragment merged on top of the arm64 defconfig</td>
+<td>Kconfig fragment merged into the arm64 defconfig</td>
 </tr>
 <tr>
 <td><code>kernel/build.sh</code></td>
@@ -1538,19 +1538,19 @@ The Mendel Linux 5.3 (Eagle) rootfs and U-Boot are kept as they are; only the ke
 </tr>
 <tr>
 <td><code>kernel/deploy.sh</code></td>
-<td>Copies Image, DTBs and modules to the board without touching existing files</td>
+<td>Transfers the Image, DTBs and modules to the board and installs them (under versioned file names, so the Mendel kernel files are not changed)</td>
 </tr>
 <tr>
 <td><code>kernel/uboot-boot.py</code></td>
-<td>Drives U-Boot over the serial console to boot the new kernel once and record the log</td>
+<td>Drives U-Boot over the serial console to boot the new kernel once and record the boot log</td>
 </tr>
 <tr>
 <td><code>kernel/boot/boot.cmd</code>, <code>kernel/install-bootscr.sh</code></td>
-<td>U-Boot script that makes mainline the default (with Mendel fallback) and its installer</td>
+<td>U-Boot script that boots mainline by default (with a fallback to Mendel), and the script that installs it on the board</td>
 </tr>
 <tr>
 <td><code>kernel/patches/</code></td>
-<td>Patches against mainline and gasket-driver</td>
+<td>Patches for mainline and gasket-driver</td>
 </tr>
 </tbody>
 </table>
@@ -1565,25 +1565,25 @@ The Mendel Linux 5.3 (Eagle) rootfs and U-Boot are kept as they are; only the ke
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>kernel/build.sh<span class="w"> </span>image<span class="w">     </span><span class="c1"># build the Docker image</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>kernel/build.sh<span class="w"> </span>all<span class="w">       </span><span class="c1"># config + Image/modules/dtbs + gasket + module staging</span>
 </code></pre></div>
-<p><code>CONFIG_LOCALVERSION="-imx-coral"</code> is deliberate: Mendel's <code>/usr/bin/usb-gadget-start.sh</code> identifies the board by checking that <code>uname -r</code> contains <code>imx</code>.</p>
+<p><code>CONFIG_LOCALVERSION="-imx-coral"</code> is set because Mendel's <code>/usr/bin/usb-gadget-start.sh</code> identifies the board by checking whether the output of <code>uname -r</code> contains <code>imx</code>.</p>
 <h3 id="2-deploy">2. Deploy<a class="headerlink" href="#2-deploy" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>kernel/deploy.sh
 </code></pre></div>
-<p>Files are installed as <code>/boot/Image-&lt;ver&gt;</code>, <code>/boot/imx8mq-phanbell-&lt;ver&gt;.dtb</code> and <code>/lib/modules/&lt;ver&gt;/</code>.
-The board's sudo password is read from the terminal (or from the <code>CORAL_SUDO_PASSWORD</code> environment variable). <code>/boot</code> has little free space, so the old kernel image is removed before the new one is written.
-The <code>/boot/Image</code> symlink (Mendel kernel) and the Mendel DTBs are left in place.</p>
+<p>The script installs the build artifacts as <code>/boot/Image-&lt;ver&gt;</code>, <code>/boot/imx8mq-phanbell-&lt;ver&gt;.dtb</code> and <code>/lib/modules/&lt;ver&gt;/</code>.
+Enter the board's sudo password at the terminal (or set it in the <code>CORAL_SUDO_PASSWORD</code> environment variable). <code>/boot</code> has little free space, so the script removes the old kernel image before it writes the new one.
+It does not change the <code>/boot/Image</code> symlink (Mendel kernel) or the Mendel DTBs.</p>
 <h3 id="3-make-73-the-default-kernel">3. Make 7.3 the default kernel<a class="headerlink" href="#3-make-73-the-default-kernel" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>kernel/install-bootscr.sh
 </code></pre></div>
-<p>This compiles <code>kernel/boot/boot.cmd</code> with <code>mkimage</code> and replaces <code>/boot/boot.scr</code> (the original is kept as <code>/boot/boot.scr.mendel-orig</code>).
-The new script boots mainline when <code>Image-7.3.0-imx-coral+</code> and its DTB can be loaded, and otherwise falls back to the original Mendel flow (DTB selection by baseboardid, overlays.txt, M4).
-To go back to Mendel, copy <code>/boot/boot.scr.mendel-orig</code> over <code>/boot/boot.scr</code> or rename <code>Image-7.3.0-imx-coral+</code>.</p>
-<p>The board boots from eMMC (<code>/</code> = mmcblk0p2, <code>/boot</code> = mmcblk0p1); the SD card (mmcblk1) is used for <code>/home</code> only.</p>
+<p>The script compiles <code>kernel/boot/boot.cmd</code> into boot.scr with <code>mkimage</code> and replaces <code>/boot/boot.scr</code> on the board (it keeps the original boot.scr as <code>/boot/boot.scr.mendel-orig</code>).
+The new boot script boots mainline when it can load <code>Image-7.3.0-imx-coral+</code> and the matching DTB. Otherwise, it falls back to the original Mendel boot flow (DTB selection by baseboardid, overlays.txt, M4).
+To go back to booting Mendel, copy <code>/boot/boot.scr.mendel-orig</code> over <code>/boot/boot.scr</code>, or rename <code>Image-7.3.0-imx-coral+</code>.</p>
+<p>The board boots from eMMC (<code>/</code> = mmcblk0p2, <code>/boot</code> = mmcblk0p1). The SD card (mmcblk1) is used only for <code>/home</code>.</p>
 <h3 id="4-one-shot-manual-boot-for-testing">4. One-shot manual boot (for testing)<a class="headerlink" href="#4-one-shot-manual-boot-for-testing" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>kernel/uboot-boot.py<span class="w"> </span>--version<span class="w"> </span><span class="m">7</span>.3.0-imx-coral+<span class="w"> </span>--port<span class="w"> </span>/dev/ttyUSB0<span class="w"> </span>--reboot<span class="w"> </span>--linger<span class="w"> </span><span class="m">60</span>
 </code></pre></div>
-<p>The script interrupts U-Boot autoboot and runs the commands below. The Mendel U-Boot environment has a bad CRC and falls back to defaults, where <code>fdt_addr</code> is undefined, so addresses are given explicitly.
-A mainline Image is about 51 MB and would overlap Mendel's DTB address 0x43000000, so the DTB goes to 0x48000000.</p>
+<p>The script interrupts U-Boot autoboot and runs the commands below. The Mendel U-Boot environment has a CRC error and uses the default values, in which <code>fdt_addr</code> is not defined. The script therefore gives the addresses explicitly.
+A mainline Image is about 51 MB and would overlap the DTB address that Mendel uses, 0x43000000, so the DTB is loaded at 0x48000000.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ext2load mmc 0:1 0x40480000 Image-7.3.0-imx-coral+
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>ext2load mmc 0:1 0x48000000 imx8mq-phanbell-7.3.0-imx-coral+.dtb
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>setenv bootargs console=ttymxc0,115200 earlycon=ec_imx6q,0x30860000,115200 root=PARTUUID=&lt;rootfs&gt; rootfstype=ext4 rw rootwait net.ifnames=0 sysrq_always_enabled panic=10
@@ -1591,8 +1591,8 @@ A mainline Image is about 51 MB and would overlap Mendel's DTB address 0x4300000
 </code></pre></div>
 <h2 id="findings">Findings<a class="headerlink" href="#findings" title="Permanent link">&para;</a></h2>
 <h3 id="device-tree-no-pcie-at-all">Device Tree: no PCIe at all<a class="headerlink" href="#device-tree-no-pcie-at-all" title="Permanent link">&para;</a></h3>
-<p>Mainline <code>arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts</code> has no PCIe nodes, so neither the Edge TPU nor Wi-Fi is enabled.
-The following was added based on the Google DT (<code>fsl-imx8mq-som.dtsi</code>) (<code>patches/0001</code>, <code>0002</code>, <code>0003</code>).</p>
+<p>The mainline <code>arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts</code> has no PCIe nodes, so neither the Edge TPU nor Wi-Fi is enabled as it is.
+The following was added based on the differences from the Google DT (<code>fsl-imx8mq-som.dtsi</code>) (<code>patches/0001</code>, <code>0002</code>, <code>0003</code>).</p>
 <table>
 <thead>
 <tr>
@@ -1605,37 +1605,37 @@ The following was added based on the Google DT (<code>fsl-imx8mq-som.dtsi</code>
 <tr>
 <td>Edge TPU (PCIe1 @33c00000)</td>
 <td><code>ext_osc = &lt;1&gt;</code>, <code>reset-gpio</code> gpio3 18, <code>vph-supply</code> LDO7</td>
-<td><code>pcie_bus</code> clock is a 100 MHz <code>fixed-clock</code>; <code>reset-gpio</code>/<code>vph-supply</code> unchanged</td>
+<td>The <code>pcie_bus</code> clock is described as a 100 MHz <code>fixed-clock</code>. <code>reset-gpio</code> and <code>vph-supply</code> are the same</td>
 </tr>
 <tr>
 <td>Edge TPU power</td>
 <td><code>reg_apex</code> (gpio3 15, always-on, 500 ms)</td>
-<td>Same as a <code>regulator-fixed</code></td>
+<td>The same settings, ported as a <code>regulator-fixed</code></td>
 </tr>
 <tr>
 <td>Wi-Fi (PCIe0 @33800000)</td>
 <td><code>ext_osc = &lt;0&gt;</code>, <code>disable-gpio</code> gpio3 11 (WL_REG_ON), <code>reset-gpio</code> gpio3 10</td>
-<td>See "internal refclk" below; WL_REG_ON is a <code>regulator-fixed</code> used as <code>vpcie-supply</code></td>
+<td>See "Internal reference clock for the Wi-Fi PCIe port" below. WL_REG_ON is described with a <code>regulator-fixed</code> and <code>vpcie-supply</code></td>
 </tr>
 </tbody>
 </table>
 <h3 id="internal-reference-clock-for-the-wi-fi-pcie-port">Internal reference clock for the Wi-Fi PCIe port<a class="headerlink" href="#internal-reference-clock-for-the-wi-fi-pcie-port" title="Permanent link">&para;</a></h3>
-<p>With <code>ext_osc = 0</code> the Google driver runs the PHY from the internal CCM 100 MHz clock (GPR14 <code>REF_USE_PAD = 0</code>) and feeds the Wi-Fi module's REFCLK from the ANAMIX PLLOUT (SYS_PLL1 800 MHz / 8) on the GPIO1_IO00 pad.
-Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and always sets <code>REF_USE_PAD</code>, leaving the PHY without a clock; the next register access stalls the AXI bus and the whole system hangs (the boot log stops right after iATU detection).</p>
-<p>Fix (<code>patches/0003</code>):</p>
+<p>With <code>ext_osc = 0</code>, the Google driver runs the PHY from the 100 MHz clock inside the CCM (GPR14 <code>REF_USE_PAD = 0</code>). It outputs the REFCLK for the Wi-Fi module from the ANAMIX PLLOUT (SYS_PLL1 800 MHz / 8) on the GPIO1_IO00 pin.
+The mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and always sets <code>REF_USE_PAD</code>. This left the PHY without a clock, a register access stalled the AXI bus, and the whole system hung (the boot log stopped right after iATU detection).</p>
+<p>The fix is as follows (<code>patches/0003</code>).</p>
 <ul>
-<li><code>pci-imx6.c</code>: read <code>fsl,refclk-pad-mode</code>, the same property the i.MX8MM/8MP PCIe PHY binding uses, and clear <code>REF_USE_PAD</code> for <code>IMX8_PCIE_REFCLK_PAD_UNUSED</code>. The default keeps the old behaviour.</li>
-<li>DTS: use the existing clock <code>IMX8MQ_CLK_MON_CLK2_OUT</code> as <code>pcie_bus</code>, with <code>assigned-clocks</code> selecting <code>IMX8MQ_CLK_MON_SEL</code> → <code>IMX8MQ_CLK_MON_SYS_PLL1_DIV</code> at 100 MHz, and add <code>MX8MQ_IOMUXC_GPIO1_IO00_ANAMIX_REF_CLK_32K</code> to the pinmux.</li>
+<li><code>pci-imx6.c</code>: reads the <code>fsl,refclk-pad-mode</code> property, the same one as in the PHY binding for i.MX8MM/8MP, and clears <code>REF_USE_PAD</code> when the value is <code>IMX8_PCIE_REFCLK_PAD_UNUSED</code>. Without the property, the behavior is unchanged.</li>
+<li>DTS: specifies the existing mainline clock <code>IMX8MQ_CLK_MON_CLK2_OUT</code> as <code>pcie_bus</code>. <code>assigned-clocks</code> sets <code>IMX8MQ_CLK_MON_SEL</code> → <code>IMX8MQ_CLK_MON_SYS_PLL1_DIV</code> (100 MHz), and <code>MX8MQ_IOMUXC_GPIO1_IO00_ANAMIX_REF_CLK_32K</code> is added to the pinmux settings.</li>
 </ul>
 <h3 id="ath10k-board-data-and-mac-address">ath10k board data and MAC address<a class="headerlink" href="#ath10k-board-data-and-mac-address" title="Permanent link">&para;</a></h3>
 <ul>
-<li>The linux-firmware <code>board-2.bin</code> has no entry for this module's subsystem ID (0000:0000). Falling back to the generic <code>board.bin</code> gives continuous <code>wmi command timeout</code> right after initialisation.
-  Copying Mendel's Qualcomm board data <code>/lib/firmware/bdwlan30.bin</code> to <code>/lib/firmware/ath10k/QCA6174/hw3.0/board.bin</code> fixes it (the original is kept as <code>board.bin.mendel-orig</code>; Mendel itself does not use this file).</li>
-<li>ath10k uses the OTP MAC (<code>e8:e8:b7:…</code>), while the NetworkManager profile on the Mendel rootfs is bound to the Google-provisioned MAC (<code>7c:d9:5c:…</code>).
-  A <code>wifi@0,0</code> node under the PCIe0 root port with <code>local-mac-address</code> makes the connection come up automatically (<code>patches/0005</code>, board-specific value).</li>
+<li>The <code>board-2.bin</code> in linux-firmware has no entry for the subsystem ID of this board's Wi-Fi module (0000:0000). When ath10k fell back to the generic <code>board.bin</code>, <code>wmi command timeout</code> errors occurred continuously right after initialization.
+  Copying <code>/lib/firmware/bdwlan30.bin</code>, the board data for the Qualcomm driver that ships with Mendel, to <code>/lib/firmware/ath10k/QCA6174/hw3.0/board.bin</code> resolved the errors (the original file is kept as <code>board.bin.mendel-orig</code>; Mendel does not use this file).</li>
+<li>ath10k uses the MAC address in the OTP (<code>e8:e8:b7:…</code>). The NetworkManager connection profile of Mendel, however, is bound to the MAC address that Google assigned (<code>7c:d9:5c:…</code>).
+  After a <code>wifi@0,0</code> node was added under the PCIe0 root port in the DTS to pass the MAC address in <code>local-mac-address</code>, the board connected automatically (<code>patches/0005</code>; the value is specific to the board).</li>
 </ul>
 <h3 id="gasket-apex-driver">gasket / apex driver<a class="headerlink" href="#gasket-apex-driver" title="Permanent link">&para;</a></h3>
-<p>Three changes are needed to build google/gasket-driver (as of 2024-04) as an out-of-tree module for Linux 7.3 (<code>patches/gasket-driver-linux-7.3.patch</code>).</p>
+<p>Building google/gasket-driver (as of 2024-04) as an out-of-tree module for Linux 7.3 requires the following three changes (<code>patches/gasket-driver-linux-7.3.patch</code>).</p>
 <table>
 <thead>
 <tr>
@@ -1645,11 +1645,11 @@ Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and 
 </thead>
 <tbody>
 <tr>
-<td>Drop <code>.llseek = no_llseek</code></td>
-<td><code>no_llseek</code> removed in 6.12</td>
+<td>Remove <code>.llseek = no_llseek</code></td>
+<td><code>no_llseek</code> was removed in 6.12</td>
 </tr>
 <tr>
-<td><code>MODULE_IMPORT_NS("DMA_BUF")</code> (string literal)</td>
+<td><code>MODULE_IMPORT_NS("DMA_BUF")</code> (the argument is now a string)</td>
 <td>6.13</td>
 </tr>
 <tr>
@@ -1659,33 +1659,33 @@ Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and 
 </tbody>
 </table>
 <h3 id="usb-otg-port-gadget-for-mdt">USB OTG port (gadget for mdt)<a class="headerlink" href="#usb-otg-port-gadget-for-mdt" title="Permanent link">&para;</a></h3>
-<p>Three problems stacked up (<code>patches/0004</code>, <code>0005</code>, <code>0007</code>).</p>
+<p>Three problems occurred together (<code>patches/0004</code>, <code>0005</code>, <code>0007</code>).</p>
 <ol>
-<li><strong>Board detection in Mendel's gadget script</strong>: <code>usb-gadget-start.sh</code> checks that <code>uname -r</code> contains <code>imx</code>, hence <code>CONFIG_LOCALVERSION="-imx-coral"</code>.</li>
-<li><strong>Type-C role</strong>: the PTN5150 CC logic is strapped as DFP (host) and the mainline driver never writes the CONTROL register, so the PC ended up as the device and supplied no VBUS. The Google driver programs DRP and then UFP at start-up.
-   <code>extcon-ptn5150.c</code> now programs the port mode from the <code>connector</code> child node's <code>power-role</code> (<code>sink</code> → UFP, <code>source</code> → DFP, <code>dual</code> → DRP), and the DTS carries <code>connector { power-role = "sink"; data-role = "device"; }</code>. dwc3 is pinned to <code>dr_mode = "peripheral"</code>.</li>
-<li><strong>dwc3 USB3 PHY suspend</strong>: even with the above, dwc3 received no events at all (GEVNTCOUNT = 0, link state SS.Disabled) and the host never saw a pull-up. Register comparison with Mendel showed only minor differences, but <code>snps,dis_u3_susphy_quirk</code> (keep GUSB3PIPECTL.SUSPHY clear) makes the connection work. <code>snps,dis_u2_susphy_quirk</code> alone does not.</li>
+<li><strong>Board detection in Mendel's gadget script</strong>: <code>usb-gadget-start.sh</code> identifies the board by checking whether the output of <code>uname -r</code> contains <code>imx</code>, so <code>CONFIG_LOCALVERSION="-imx-coral"</code> is set.</li>
+<li><strong>Type-C role</strong>: the PTN5150 (CC logic) is strapped as a DFP (host). The mainline driver does not write the CONTROL register, so the PC became the device and no VBUS was supplied. The Google driver sets DRP and then UFP at startup.
+   Code was added to the mainline <code>extcon-ptn5150.c</code> to set the port mode from the <code>power-role</code> of the <code>connector</code> child node (<code>sink</code> → UFP, <code>source</code> → DFP, <code>dual</code> → DRP). The DTS describes <code>connector { power-role = "sink"; data-role = "device"; }</code>, and dwc3 is fixed to <code>dr_mode = "peripheral"</code>.</li>
+<li><strong>dwc3 USB3 PHY suspend</strong>: even with the above fixed, dwc3 received no events (GEVNTCOUNT = 0, link state SS.Disabled), and the host did not detect a pull-up. A comparison of the dwc3 and PHY registers with Mendel showed only minor differences. With <code>snps,dis_u3_susphy_quirk</code> (which keeps GUSB3PIPECTL.SUSPHY clear), the connection was established. With <code>snps,dis_u2_susphy_quirk</code> alone, it was not.</li>
 </ol>
 <h3 id="usb-a-host-port">USB-A host port<a class="headerlink" href="#usb-a-host-port" title="Permanent link">&para;</a></h3>
-<p>On mainline, devices plugged into the USB-A port did not work (<code>patches/0008</code>).</p>
+<p>On unmodified mainline, devices connected to the USB-A port did not work (<code>patches/0008</code>).</p>
 <ul>
-<li>A USB 2.0 device (a low-speed mouse) was detected, but every port reset failed with <code>usb usb1-port1: unable to enumerate USB device</code>.</li>
-<li>A USB 3.0 device (the Coral USB Accelerator) never established a SuperSpeed link, and failed the same way after falling back to USB 2.0.</li>
+<li>A USB 2.0 device (a low-speed mouse) was detected, but every port reset failed with the error <code>usb usb1-port1: unable to enumerate USB device</code>.</li>
+<li>A USB 3.0 device (the Coral USB Accelerator) did not establish a SuperSpeed link, and failed with the same error after it fell back to USB 2.0.</li>
 </ul>
-<p>As on the OTG port, the cause was dwc3 letting the USB3 PHY suspend (GUSB3PIPECTL.SUSPHY). Adding <code>snps,dis_u3_susphy_quirk</code> to <code>&amp;usb_dwc3_1</code> in the DTS makes both the mouse and the USB Accelerator (SuperSpeed) work. This was checked by rebooting with DTBs that each carried one candidate: <code>snps,dis_enblslpm_quirk</code> and <code>snps,dis_u2_susphy_quirk</code> alone did not help. With the former, GUSB2PHYCFG has the same value as on Mendel and the port still fails. The Mendel kernel works with SUSPHY set, so the dwc3 driver behaves differently between the two kernels.</p>
-<p>The PHY driver of the Mendel kernel sets the SSC range to 4003 ppm; the mainline init for i.MX8MQ does not (default 4980 ppm). A kernel with that setting added was tried, but the USB Accelerator runs at SuperSpeed without it, so it is not part of the patch.</p>
-<p>For part of the investigation the USB Accelerator was not detected under either kernel. The cause was the orientation of the USB-C plug: with the cable and USB Accelerator at hand, SuperSpeed signals pass in only one orientation. It reproduces on the Mendel kernel, so it is unrelated to the kernel.</p>
+<p>As on the OTG port, the cause was the setting that lets dwc3 suspend the USB3 PHY (GUSB3PIPECTL.SUSPHY). With <code>snps,dis_u3_susphy_quirk</code> added to <code>&amp;usb_dwc3_1</code> in the DTS, both the mouse and the USB Accelerator (SuperSpeed) were detected. This was verified by rebooting the board with DTBs that each specified one candidate property. Neither <code>snps,dis_enblslpm_quirk</code> nor <code>snps,dis_u2_susphy_quirk</code> had an effect on its own. With the former, GUSB2PHYCFG had the same value as on Mendel, but the USB-A port still did not work. On the Mendel kernel, the USB-A port works with SUSPHY set, so the dwc3 driver behaves differently in the two kernels.</p>
+<p>The PHY driver of the Mendel kernel sets the SSC range to 4003 ppm. The mainline initialization for i.MX8MQ does not set it (it stays at the default of 4980 ppm). A kernel with this setting added was also tested. The USB Accelerator ran at SuperSpeed without the setting, however, so the patch does not include it.</p>
+<p>During the investigation, there was a period when the USB Accelerator was not detected under either kernel. The cause was the orientation of the USB-C plug. With the cable and USB Accelerator used in the investigation, SuperSpeed signals pass in only one orientation. This also reproduced on the Mendel kernel, so it is unrelated to the kernel.</p>
 <h3 id="csi-camera-coral-camera-ov5645">CSI camera (Coral Camera, OV5645)<a class="headerlink" href="#csi-camera-coral-camera-ov5645" title="Permanent link">&para;</a></h3>
-<p>The mainline DTS does not describe the camera, and <code>/dev/video*</code> only listed the VPU decoders (<code>patches/0009</code>).</p>
+<p>The mainline DTS does not describe the camera, and <code>/dev/video*</code> listed only the VPU decoders (<code>patches/0009</code>).</p>
 <ul>
-<li><strong>DTS</strong>: enabled <code>i2c2</code>, <code>mipi_csi1</code> (MIPI CSI-2 receiver) and <code>csi1</code> (CSI bridge), and added <code>ovti,ov5645</code> at 0x3c on <code>i2c2</code>. Pins and GPIOs come from the Google DT.</li>
-<li><strong>Kernel config</strong>: <code>CONFIG_VIDEO_IMX8MQ_MIPI_CSI2</code> was disabled. <code>coral.config</code> now enables it as a module, together with <code>CONFIG_VIDEO_OV5645</code> and <code>CONFIG_VIDEO_IMX7_CSI</code>.</li>
-<li><strong>Polarity of the power pin</strong>: GPIO3_IO8, which the Google DT calls <code>pwn-gpios</code>, powers the sensor when high. Left low, the sensor does not answer on I2C and the driver fails with <code>ov5645_write_reg: write reg error -6</code>. Driving the GPIOs by hand in all four combinations showed that 0x3c answers, with chip ID 0x5645, only when both GPIO3_IO8 and RESET (GPIO1_IO12) are high. The DTS uses <code>GPIO_ACTIVE_HIGH</code> for <code>enable-gpios</code> and <code>GPIO_ACTIVE_LOW</code> for <code>reset-gpios</code>.</li>
-<li><strong>Clock</strong>: the oscillator on the camera module is described as a 24 MHz <code>fixed-clock</code>. The SoC provides no clock. The measured frame rate matches what the driver expects (30.0 fps), so 24 MHz is right.</li>
-<li><strong>Pixel clock</strong>: by default <code>imx8mq.dtsi</code> runs the clock of the pixel output side of the MIPI CSI-2 receiver (<code>ui</code>, <code>CSI1_PHY_REF</code>) at 333 MHz. With that, about one boot in three delivers no frames at all. The board DTS lowers it to 100 MHz, the rate of the Google kernel (<code>patches/0021</code>). See "No frames on some boots" below.</li>
-<li><strong>CMA</strong>: the default 32 MiB cannot hold the buffers at 2592x1944 (about 10 MiB per frame); allocation fails with <code>dma alloc of size 10080256 failed</code>. <code>reserved-memory</code> in the DTS raises it to 128 MiB.</li>
+<li><strong>DTS</strong>: <code>i2c2</code>, <code>mipi_csi1</code> (MIPI CSI-2 receiver) and <code>csi1</code> (CSI bridge) are enabled, and <code>ovti,ov5645</code> is added at address 0x3c on <code>i2c2</code>. The pin and GPIO settings follow the Google DT.</li>
+<li><strong>Kernel config</strong>: <code>CONFIG_VIDEO_IMX8MQ_MIPI_CSI2</code> was disabled. <code>coral.config</code> enables it as a module, together with <code>CONFIG_VIDEO_OV5645</code> and <code>CONFIG_VIDEO_IMX7_CSI</code>.</li>
+<li><strong>Polarity of the power control pin</strong>: the sensor operates when GPIO3_IO8, which the Google DT calls <code>pwn-gpios</code>, is high. While it stayed low, the sensor did not respond on I2C and the driver failed with <code>ov5645_write_reg: write reg error -6</code>. Setting the GPIOs by hand to all four combinations showed that 0x3c responded, and chip ID 0x5645 could be read, only when both GPIO3_IO8 and RESET (GPIO1_IO12) were high. The DTS uses <code>GPIO_ACTIVE_HIGH</code> for <code>enable-gpios</code> and <code>GPIO_ACTIVE_LOW</code> for <code>reset-gpios</code>.</li>
+<li><strong>Clock</strong>: the oscillator on the camera module is described as a 24 MHz <code>fixed-clock</code>. The SoC does not supply a clock. The measured frame rate matched what the driver expects (30.0 fps), so 24 MHz was judged to be correct.</li>
+<li><strong>Pixel clock</strong>: by default, <code>imx8mq.dtsi</code> runs the clock on the pixel output side of the MIPI CSI-2 receiver (<code>ui</code>, <code>CSI1_PHY_REF</code>) at 333 MHz. With this setting, no frames arrived from the camera on about one boot in three. The board DTS lowers the clock to 100 MHz, the same rate as the Google kernel (<code>patches/0021</code>). For details, see "No frames on some boots" below.</li>
+<li><strong>CMA</strong>: the default 32 MiB could not hold the buffers for 2592 × 1944 (about 10 MiB per frame), and the allocation failed with <code>dma alloc of size 10080256 failed</code>. <code>reserved-memory</code> in the DTS increases it to 128 MiB.</li>
 </ul>
-<p>The mainline drivers use the media controller, so set the format on every stage before capturing. This needs <code>v4l-utils</code>, and the user must be in the <code>video</code> group (<code>prepare-rootfs.sh</code> sets up both).</p>
+<p>The mainline drivers use the media controller API, so set the same format on the sensor, the MIPI CSI-2 receiver and the CSI bridge before capturing. This requires <code>v4l-utils</code>, and the user must be in the <code>video</code> group (<code>prepare-rootfs.sh</code> sets up both).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">M</span><span class="o">=</span>/dev/media0
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nv">F</span><span class="o">=</span><span class="s1">'UYVY8_1X16/1280x960'</span>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>media-ctl<span class="w"> </span>-d<span class="w"> </span><span class="nv">$M</span><span class="w"> </span>-V<span class="w"> </span><span class="s2">"'ov5645 1-003c':0 [fmt:</span><span class="nv">$F</span><span class="s2"> field:none]"</span>
@@ -1694,50 +1694,51 @@ Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and 
 <a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>v4l2-ctl<span class="w"> </span>-d<span class="w"> </span>/dev/video0<span class="w"> </span>--set-fmt-video<span class="o">=</span><span class="nv">width</span><span class="o">=</span><span class="m">1280</span>,height<span class="o">=</span><span class="m">960</span>,pixelformat<span class="o">=</span>UYVY
 <a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>v4l2-ctl<span class="w"> </span>-d<span class="w"> </span>/dev/video0<span class="w"> </span>--stream-mmap<span class="w"> </span>--stream-count<span class="o">=</span><span class="m">30</span><span class="w"> </span>--stream-to<span class="o">=</span>/tmp/cam.raw
 </code></pre></div>
+<p>The frame rates measured with <code>v4l2-ctl</code> were as follows.</p>
 <table>
 <thead>
 <tr>
 <th>Resolution</th>
-<th>Result</th>
+<th>Frame rate</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>1280x960</td>
+<td>1280 × 960</td>
 <td>30.0 fps</td>
 </tr>
 <tr>
-<td>1920x1080</td>
+<td>1920 × 1080</td>
 <td>30.0 fps</td>
 </tr>
 <tr>
-<td>2592x1944</td>
+<td>2592 × 1944</td>
 <td>15.0 fps</td>
 </tr>
 </tbody>
 </table>
-<p>The driver has only these three modes; others such as 640x480 are rejected (<code>pipeline start failed with -32</code>). The output is UYVY. A loop that captures 1280x960 with OpenCV (<code>cv2.VideoCapture('/dev/video0', cv2.CAP_V4L2)</code>) and classifies on the built-in Edge TPU ran at 25.7 fps (3.2 ms of inference per frame).</p>
-<p><strong>Read speed of the capture buffers</strong>: with the mainline driver as is, the CPU reads a capture buffer about 15 times slower than ordinary memory. <code>kernel/patches/0020</code> fixes that. The behaviour below is without the patch.</p>
-<p>Writing to a file with <code>v4l2-ctl --stream-to=&lt;file&gt;</code> loses frames in the 30 fps modes (13 to 14 out of 60). Neither the driver nor the sensor drops them; reading from the capture buffers is slow.</p>
+<p>The driver supports only these three modes, and other modes such as 640 × 480 cannot be selected (<code>pipeline start failed with -32</code>). The output format is UYVY. In a measurement, a loop that captured 1280 × 960 frames with OpenCV (<code>cv2.VideoCapture('/dev/video0', cv2.CAP_V4L2)</code>) and classified them on the built-in Edge TPU ran at 25.7 fps (inference took 3.2 ms per frame).</p>
+<p><strong>Read speed of the capture buffers</strong>: with the unmodified mainline driver, the CPU reads a capture buffer about 15 times slower than ordinary memory. <code>kernel/patches/0020</code> fixes this problem. The behavior described below is from before the patch was applied.</p>
+<p>Writing to a file with <code>v4l2-ctl --stream-to=&lt;file&gt;</code> dropped frames in the 30 fps modes (13 to 14 of 60 frames). The cause was not the driver or the sensor, but slow reads from the capture buffers.</p>
 <ul>
-<li>Without a file, or writing to <code>/dev/null</code>, 600 consecutive frames arrive with no gap in the sequence numbers.</li>
-<li>Frames are lost the same way on tmpfs and on the SD card, so storage speed is not the cause.</li>
-<li>The loss starts once the buffers are used up. With the default 4 buffers, about one frame in 4.5 is lost from around frame 10; with 8 buffers it starts at frame 27; with 16 (<code>--stream-mmap=16</code>) none of 60 frames is lost.</li>
-<li>Copying one 1280x960 frame (2.46 MB) out of a capture buffer takes 18.8 ms (131 MB/s). Ordinary memory of the same size takes 1.2 ms (1980 MB/s).</li>
+<li>Without writing to a file, and when writing to <code>/dev/null</code>, there were no gaps in the frame sequence numbers over 600 consecutive frames.</li>
+<li>Frames were dropped in the same way when writing to tmpfs and to the SD card, so storage speed is not the cause.</li>
+<li>The frame drops started after the free buffers ran out. With the default 4 buffers, about one frame in 4.5 was dropped from around frame 10. With 8 buffers, the drops started at frame 27. With 16 buffers (<code>--stream-mmap=16</code>), no frames were dropped in 60 frames.</li>
+<li>Copying one 1280 × 960 frame (2.46 MB) from a capture buffer took 18.8 ms (131 MB/s). Copying the same size in ordinary memory took 1.2 ms (1980 MB/s).</li>
 </ul>
-<p>The capture buffers are DMA memory, which arm64 maps into user space as non-cacheable (<code>MT_NORMAL_NC</code>). Reading from it is slow, and copy plus write takes longer than one frame period (33 ms), so the driver runs out of free buffers and skips frames. A single copy per frame keeps up with 30 fps (an OpenCV loop that takes raw frames runs at 30.0 fps), but reading the buffer repeatedly had to be avoided: the frame had to be copied to ordinary memory first and processed there.</p>
-<p><code>0020</code> turns these buffers into cached memory. videobuf2 already has the mechanism (non-coherent memory): it synchronises the CPU cache when a buffer is handed to the driver (<code>QBUF</code>) and when it comes back (<code>DQBUF</code>). It is only used when user space passes <code>V4L2_MEMORY_FLAG_NON_COHERENT</code> to <code>REQBUFS</code>, though, and neither GStreamer nor OpenCV does. The patch adds a per-queue flag to videobuf2 that makes it the default (<code>prefer_non_coherent_mem</code>) and sets it for the CSI bridge (<code>imx7-media-csi</code>).</p>
+<p>The capture buffers are DMA memory, and arm64 maps them into user space with a non-cacheable attribute (<code>MT_NORMAL_NC</code>). Reads from this memory are slow, and the copy and the write together take longer than one frame period (33 ms). As a result, the driver runs out of free buffers and drops frames. With a single copy per frame, 30 fps was maintained (an OpenCV loop that only fetched raw frames ran at 30.0 fps). Processing that reads the data in the buffer repeatedly had to be avoided: the frame had to be copied to ordinary memory first and processed there.</p>
+<p><code>0020</code> changes these buffers to cached memory. videobuf2 already has a mechanism for this (non-coherent memory). The mechanism synchronizes the CPU cache when a buffer is passed to the driver (<code>QBUF</code>) and when it is received from the driver (<code>DQBUF</code>). However, it is used only when user space specifies <code>V4L2_MEMORY_FLAG_NON_COHERENT</code> in <code>REQBUFS</code>, and neither GStreamer nor OpenCV specifies this flag. The patch therefore adds a flag to videobuf2 that makes the mechanism the default for a queue (<code>prefer_non_coherent_mem</code>), and enables it in the CSI bridge (<code>imx7-media-csi</code>).</p>
 <table>
 <thead>
 <tr>
-<th>One 1280x960 frame</th>
+<th>One 1280 × 960 frame</th>
 <th>Without the patch</th>
 <th>With the patch</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Copy out of the buffer</td>
+<td>Copy from the buffer</td>
 <td>18.8 ms (131 MB/s)</td>
 <td>2.9 ms (860 MB/s)</td>
 </tr>
@@ -1748,54 +1749,54 @@ Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and 
 </tr>
 <tr>
 <td>60 frames with <code>v4l2-ctl --stream-to</code></td>
-<td>13 to 14 frames lost</td>
-<td>none lost</td>
+<td>13 to 14 frames dropped</td>
+<td>no frames dropped</td>
 </tr>
 </tbody>
 </table>
-<p>Cached buffers carry the risk of reading stale data if a synchronisation is missed. The following checks show that it takes place.</p>
+<p>With cached memory, stale data can be read if the synchronization does not take place. The following checks verified that the synchronization takes place.</p>
 <ul>
-<li>Only the first 8 rows of the <code>mmap</code>ed buffers were read for every frame, and each row was compared byte for byte with the same row of all earlier frames, over 120 frames (4 buffers, 30 times each). With sensor noise, fresh data never matches. No row matched.</li>
-<li>As a control, passing <code>V4L2_BUF_FLAG_NO_CACHE_INVALIDATE</code> and <code>V4L2_BUF_FLAG_NO_CACHE_CLEAN</code> to <code>QBUF</code> to turn the synchronisation off made 250 to 391 of 960 rows match an earlier frame. So the check does detect stale data, and by default the synchronisation is done.</li>
-<li>The check reads just 8 rows because reading a whole frame (2.46 MB) pushes it out of the L2 cache (1 MB), which hides stale data even with the synchronisation off.</li>
+<li>Only the first 8 rows of the buffers mapped with <code>mmap</code> were read on every frame, and each row was compared byte for byte with the same row of the earlier frames, over 120 frames (4 buffers, 30 times each). Because of sensor noise, new data does not match. No rows matched.</li>
+<li>As a control, when <code>V4L2_BUF_FLAG_NO_CACHE_INVALIDATE</code> and <code>V4L2_BUF_FLAG_NO_CACHE_CLEAN</code> were specified in <code>QBUF</code> to disable the synchronization, 250 to 391 of 960 rows matched an earlier frame. This shows that the check can detect stale data, and that the synchronization takes place by default.</li>
+<li>The check reads only the first 8 rows because, when a whole frame (2.46 MB) is read, the data is evicted from the L2 cache (1 MB), and stale data is not detected even with the synchronization disabled.</li>
 </ul>
-<p>The path where the GPU imports the buffers (<code>io-mode=dmabuf</code> with <code>glupload</code>) does not go through the CPU cache and is not affected.</p>
-<p><code>imx7-media-csi</code> and <code>videobuf2-v4l2</code> are modules, so replacing these two and rebooting is enough to apply the change.</p>
+<p>The path where the GPU imports the buffers directly (<code>io-mode=dmabuf</code> and <code>glupload</code>) does not go through the CPU cache, so this change does not affect it.</p>
+<p><code>imx7-media-csi</code> and <code>videobuf2-v4l2</code> are modules, so replacing these two modules and rebooting applies the change.</p>
 <h4 id="no-frames-on-some-boots">No frames on some boots<a class="headerlink" href="#no-frames-on-some-boots" title="Permanent link">&para;</a></h4>
-<p>Before <code>patches/0021</code>, some boots delivered no frames from the camera at all. On such a boot the kernel prints <code>csi: wait last EOF timeout</code> every time a stream is stopped. Every capture in that boot fails, and a reboot may fix it.</p>
+<p>Before <code>patches/0021</code> was applied, no frames arrived from the camera on some boots. On a failing boot, the kernel printed <code>csi: wait last EOF timeout</code> every time a stream was stopped. Within the same boot, capture failed no matter how many times it was retried, and a reboot sometimes made it succeed.</p>
 <ul>
-<li><strong>Symptom</strong>: on every frame the CSI bridge detected the error that says the next frame started before the transfer of the current one finished (<code>BIT_ADDR_CH_ERR_INT</code>), and kept running its recovery. The driver does not log this error, so nothing shows.</li>
-<li><strong>Data that arrives</strong>: the capture buffers of a failing stream held valid pixel values, but each line was about 690 or about 970 pixels long instead of 1280. Pixels are lost within the lines, so the bridge never counts a full frame.</li>
-<li><strong>Ruled out</strong>: the sensor registers, the error registers of the MIPI receiver and the configuration registers of the bridge were the same in working and failing boots. Changing <code>hs_settle</code> between 4 and 22 did not recover a failing boot.</li>
-<li><strong>Cause</strong>: switching only the <code>ui</code> clock inside a failing boot gave frames every time at 100 MHz, while going back to 333 MHz worked or failed at random. In total 333 MHz failed 10 times out of 26 and 100 MHz worked 24 times out of 24. The outcome is fixed when the clock divider is programmed and stays until it is programmed again, which is why it differs between boots and never within one.</li>
+<li><strong>Symptom</strong>: on every frame, the CSI bridge detected the error that indicates that the next frame started before the transfer of the current frame finished (<code>BIT_ADDR_CH_ERR_INT</code>), and repeated its recovery processing. The driver does not log this error, so the log does not show the problem.</li>
+<li><strong>Data that arrives</strong>: when the capture buffers were read during a failure, the pixel values were valid. However, each line was about 690 or about 970 pixels long instead of 1280 pixels. Pixels are lost in the middle of a line, so the bridge cannot finish receiving the data of one frame.</li>
+<li><strong>Ruled out</strong>: the sensor registers, the error registers of the MIPI receiver and the configuration registers of the bridge had the same values on working boots and failing boots. Changing <code>hs_settle</code> in the range of 4 to 22 did not make a failing boot work.</li>
+<li><strong>Cause</strong>: when only the frequency of the <code>ui</code> clock was switched within a failing boot, frames arrived every time at 100 MHz. After switching back to 333 MHz, the result changed between success and failure on each switch. In total, 333 MHz failed 10 times out of 26, and 100 MHz worked 24 times out of 24. Whether capture works is decided when the clock divider is programmed, and does not change until it is programmed again. This is why the result differs between boots and does not change within one boot.</li>
 </ul>
-<p>Why pixels are lost at 333 MHz (how the divider state matters) was not established. The OV5645 needs at most 84 Mpixel/s (2592x1944), so 100 MHz is enough. With <code>patches/0021</code>, 15 consecutive reboots all delivered frames, and all three resolutions run at the frame rates in the table.</p>
+<p>Why pixels are lost at 333 MHz (how the state of the divider affects it) has not been identified. The pixel rate of the OV5645 is at most 84 Mpixel/s (2592 × 1944), so 100 MHz is sufficient. After <code>patches/0021</code> was applied, frames arrived on all of 15 consecutive reboots. Capture ran at the frame rates in the table above at all three resolutions.</p>
 <h3 id="gpu-and-hdmi-output">GPU and HDMI output<a class="headerlink" href="#gpu-and-hdmi-output" title="Permanent link">&para;</a></h3>
-<p><strong>HDMI</strong>: on the i.MX 8M Quad, HDMI goes from the DCSS display controller through the Cadence MHDP8501 bridge to the HDMI connector. v7.3 has the DCSS driver but neither the MHDP8501 nor the HDMI PHY driver. We carry the <a href="https://lore.kernel.org/all/20260519-dcss-hdmi-upstreaming-v23-0-5615524a9c63@oss.nxp.com/">v23 series</a> (May 2026) that NXP is upstreaming (<code>patches/0010</code>–<code>0016</code>; of its eight patches, the one for another board is left out).</p>
+<p><strong>HDMI</strong>: on the i.MX 8M Quad, the HDMI output path is the DCSS display controller → the Cadence MHDP8501 bridge → the HDMI connector. v7.3 has the DCSS driver, but has neither the MHDP8501 driver nor the HDMI PHY driver. The <a href="https://lore.kernel.org/all/20260519-dcss-hdmi-upstreaming-v23-0-5615524a9c63@oss.nxp.com/">v23 series</a> (May 2026) that NXP has posted upstream is therefore applied (<code>patches/0010</code>–<code>0016</code>; of the eight patches in the series, the one for another board is excluded).</p>
 <ul>
-<li>The device tree patch (<code>0016</code>) does not apply to v7.3 as posted, so it is re-applied by adding the <code>port</code> to the existing <code>dcss</code> node.</li>
-<li>v7.3 replaced the bridge <code>atomic_reset</code> hook with <code>atomic_create_state</code>, so the driver is adjusted in one place (<code>0017</code>).</li>
-<li>The board enables <code>dcss</code> and <code>mhdp</code> and adds an <code>hdmi-connector</code> (<code>0019</code>).</li>
-<li>The MHDP8501 firmware is part of the boot image (<code>u-boot.imx</code>) and is started by the boot ROM. The kernel does not load it (check with <code>/sys/kernel/debug/32c00000.bridge/firmware_version</code>).</li>
+<li>The device tree patch (<code>0016</code>) does not apply to v7.3 as it is. It is applied in a modified form that adds the <code>port</code> to the existing <code>dcss</code> node.</li>
+<li>In v7.3, the <code>atomic_reset</code> hook of bridges has been replaced with <code>atomic_create_state</code>. The driver is fixed in one place to match (<code>0017</code>).</li>
+<li>The board DTS enables <code>dcss</code> and <code>mhdp</code> and adds an <code>hdmi-connector</code> (<code>0019</code>).</li>
+<li>The MHDP8501 firmware is included in the boot image (<code>u-boot.imx</code>), and the boot ROM starts it. The kernel does not need to load the firmware (the firmware version can be checked in <code>/sys/kernel/debug/32c00000.bridge/firmware_version</code>).</li>
 </ul>
-<p><strong>GPU supply</strong>: etnaviv had always detected the GPU, but the board locked up on the first rendering (no kernel message, serial console dead). BUCK3, the GPU supply, had no consumer, so the regulator core switched it off as unused 30 s after boot (<code>buck3: disabling</code>). BUCK3 is now the <code>power-supply</code> of the GPU power domain <code>pgc_gpu</code> (<code>0019</code>), so it is on only while the GPU is in use.</p>
-<p><strong>Monitor switched off</strong>: a monitor that is switched off still signals a connection (HPD) but does not answer EDID requests. The text console would then be created with a fallback mode (720x480). The fbdev console cannot grow its framebuffer afterwards, so it stays at 720x480 after the monitor is switched on, and on this board 720x480 (27 MHz pixel clock) flickers. The driver therefore reports the monitor as connected only once the EDID can be read, and retries every two seconds (<code>0018</code>). As a side effect, displays that provide no EDID get no output.</p>
-<p><strong>User space</strong>: Mesa is required. <code>prepare-rootfs.sh</code> installs <code>libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube</code> and adds <code>mendel</code> to the <code>render</code> group. On an existing board run:</p>
+<p><strong>GPU supply</strong>: etnaviv detected the GPU before this change. On the first rendering, however, the board stopped responding (no kernel messages, and no response on the serial console). The cause was that no consumer was registered for BUCK3, the GPU supply. The regulator core turned BUCK3 off as an unused regulator 30 s after boot (<code>buck3: disabling</code>). As the fix, BUCK3 is specified as the <code>power-supply</code> of the GPU power domain <code>pgc_gpu</code> (<code>0019</code>). BUCK3 is on only while the GPU is in use.</p>
+<p><strong>Monitor switched off</strong>: a monitor that is switched off signals a connection (HPD) but does not respond to EDID reads. Without a fix, the text console is created at a fallback resolution (720 × 480). The fbdev console cannot enlarge its screen size after it is created, so it stays at 720 × 480 after the monitor is switched on. In addition, the 720 × 480 output (27 MHz pixel clock) flickers on this board. The driver therefore does not report the monitor as connected until the EDID can be read, and retries the read every two seconds (<code>0018</code>). As a side effect of this change, there is no output to display devices that do not return an EDID.</p>
+<p><strong>User space</strong>: Mesa is required. <code>prepare-rootfs.sh</code> installs <code>libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube</code> and adds <code>mendel</code> to the <code>render</code> group. On an existing board, run the following commands.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>sudo<span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--no-install-recommends<span class="w"> </span>libegl1<span class="w"> </span>libgles2<span class="w"> </span>libgl1-mesa-dri<span class="w"> </span>libgbm1<span class="w"> </span>kmscube
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>sudo<span class="w"> </span>usermod<span class="w"> </span>-aG<span class="w"> </span>render<span class="w"> </span>mendel
 </code></pre></div>
-<p>Use <code>kmscube</code> to check. HDMI is <code>card1</code> (<code>imx-dcss</code>) and the GPU is <code>card0</code> (<code>etnaviv</code>).</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>kmscube<span class="w"> </span>-D<span class="w"> </span>/dev/dri/card1<span class="w">              </span><span class="c1"># spinning cube, Ctrl-C to quit</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>kmscube<span class="w"> </span>-D<span class="w"> </span>/dev/dri/card1<span class="w"> </span>-v<span class="w"> </span>1280x720<span class="w">  </span><span class="c1"># pick a mode</span>
+<p>Use <code>kmscube</code> to verify operation. When this was verified, HDMI was <code>card1</code> (<code>imx-dcss</code>) and the GPU was <code>card0</code> (<code>etnaviv</code>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>kmscube<span class="w"> </span>-D<span class="w"> </span>/dev/dri/card1<span class="w">              </span><span class="c1"># shows a spinning cube; Ctrl-C to quit</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>kmscube<span class="w"> </span>-D<span class="w"> </span>/dev/dri/card1<span class="w"> </span>-v<span class="w"> </span>1280x720<span class="w">  </span><span class="c1"># specify the resolution</span>
 </code></pre></div>
-<p><code>kmscube</code> quits as soon as its standard input is readable, so when it is run as a command over SSH keep the input open, for example <code>tail -f /dev/null | kmscube ...</code>.</p>
-<p>Checked:</p>
+<p><code>kmscube</code> exits when its standard input becomes readable. When running it as a command over SSH, keep standard input open, for example with <code>tail -f /dev/null | kmscube ...</code>.</p>
+<p>The following was verified.</p>
 <ul>
-<li>Console at 1920x1080 60 Hz; <code>kmscube</code> at 60.0 fps (renderer <code>Vivante GC7000 rev 6214</code>, OpenGL ES 2.0)</li>
-<li>1280x720 is fine, 720x480 flickers (also when the EDID was read correctly)</li>
-<li>Unplugging and replugging the cable, connecting a monitor after booting without one, and switching the monitor on after booting with it off all end up at 1920x1080</li>
+<li>The console was displayed at 1920 × 1080, 60 Hz, and <code>kmscube</code> ran at 60.0 fps (renderer <code>Vivante GC7000 rev 6214</code>, OpenGL ES 2.0).</li>
+<li>1280 × 720 was displayed correctly, and 720 × 480 flickered (also when the EDID had been read).</li>
+<li>The display came up at 1920 × 1080 in each of these cases: unplugging and replugging the cable, connecting a monitor after booting without one, and switching the monitor on after booting with it off.</li>
 </ul>
-<p><strong>Weston</strong>: the Weston Wayland compositor (14.0.2 from Debian 13) works. It renders on the GPU (<code>Vivante GC7000</code>), and <code>weston-simple-egl</code> runs at 60 fps at 1920x1080. <code>prepare-rootfs.sh</code> installs <code>weston</code> and <code>seatd</code> and starts Weston at boot.</p>
+<p><strong>Weston</strong>: the Weston Wayland compositor (14.0.2 from Debian 13) runs. Its renderer is the GPU (<code>Vivante GC7000</code>), and <code>weston-simple-egl</code> ran at 60 fps at 1920 × 1080. <code>prepare-rootfs.sh</code> installs <code>weston</code> and <code>seatd</code>, and sets Weston to start automatically when the board boots.</p>
 <table>
 <thead>
 <tr>
@@ -1806,11 +1807,11 @@ Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and 
 <tbody>
 <tr>
 <td><code>/etc/systemd/system/weston.service</code></td>
-<td>Runs <code>weston --backend=drm</code> as <code>mendel</code>. The display and input devices come from seatd (<code>LIBSEAT_BACKEND=seatd</code>). The DRM card number is not fixed, so it is looked up from <code>/dev/dri/by-path/platform-32e00000.display-controller-card</code></td>
+<td>Starts <code>weston --backend=drm</code> as the user <code>mendel</code>. Weston gets the display and input devices through seatd (<code>LIBSEAT_BACKEND=seatd</code>). The DRM card number is not fixed, so it is looked up from <code>/dev/dri/by-path/platform-32e00000.display-controller-card</code></td>
 </tr>
 <tr>
 <td><code>/etc/xdg/weston/weston.ini</code></td>
-<td><code>require-outputs=none</code>: keep running without a monitor and enable the output when one is connected. <code>idle-time=0</code>: never blank the screen. By default the output is turned off after 300 s without input; the monitor, left without a signal, then toggles hot-plug every few seconds and nothing is shown until a key or the mouse is used</td>
+<td><code>require-outputs=none</code>: keeps Weston running without a monitor, and enables the output when a monitor is connected. <code>idle-time=0</code>: never blanks the screen. By default, Weston turns the output off after 300 s without input. A monitor that has lost its signal then repeats hot-plug events every few seconds, and nothing is displayed until a key or the mouse is used</td>
 </tr>
 <tr>
 <td><code>/etc/profile.d/weston.sh</code></td>
@@ -1818,60 +1819,60 @@ Mainline <code>imx8mq_pcie_init_phy()</code> assumes an external oscillator and 
 </tr>
 </tbody>
 </table>
-<p>No <code>XDG_RUNTIME_DIR</code> is created for SSH logins in this setup, so the service provides <code>/run/weston</code>. Starting Wayland applications over SSH:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>weston-terminal<span class="w"> </span><span class="p">&amp;</span><span class="w">          </span><span class="c1"># as is in a login shell (logged in with ssh)</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># be explicit in non-login shells and scripts</span>
+<p>In this setup, <code>XDG_RUNTIME_DIR</code> is not created on SSH login, so the service creates <code>/run/weston</code>. The following is an example of starting Wayland applications over SSH.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>weston-terminal<span class="w"> </span><span class="p">&amp;</span><span class="w">          </span><span class="c1"># in a login shell (logged in with ssh), it runs as is</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># in non-login shells and scripts, set the environment variables explicitly</span>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nv">XDG_RUNTIME_DIR</span><span class="o">=</span>/run/weston<span class="w"> </span><span class="nv">WAYLAND_DISPLAY</span><span class="o">=</span>wayland-1<span class="w"> </span>weston-simple-egl
 </code></pre></div>
-<p>USB mouse and keyboard input work, and so does switching the monitor on after booting with it off.</p>
-<p>On an existing board, run <code>apt-get install weston seatd</code>, create the three files above with the same contents as in <code>prepare-rootfs.sh</code>, and run <code>systemctl enable --now seatd weston</code>. To stop starting it at boot, run <code>sudo systemctl disable --now weston</code> (the text console comes back). While Weston runs it owns the display, so <code>kmscube</code> cannot be run directly.</p>
-<p><strong>720x480 flicker (open)</strong>: only 720x480 (27 MHz) flickers. The following were checked and ruled out.</p>
+<p>Operation with a USB mouse and keyboard, and switching the monitor on after booting with it off, have also been verified.</p>
+<p>On an existing board, run <code>apt-get install weston seatd</code>, create the three files above with the same contents as in <code>prepare-rootfs.sh</code>, and run <code>systemctl enable --now seatd weston</code>. To disable the automatic start, run <code>sudo systemctl disable --now weston</code> (the display returns to the text console). While Weston is running, it holds the display, so <code>kmscube</code> cannot be run directly.</p>
+<p><strong>720 × 480 flicker (unresolved)</strong>: of the modes tested, only 720 × 480 (27 MHz) flickered. The following items were investigated and ruled out as the cause.</p>
 <table>
 <thead>
 <tr>
-<th>Checked</th>
+<th>Item investigated</th>
 <th>Result</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>How the pixel clock is made. 27 MHz equals the reference clock, so the SSCG PLL is bypassed and never locks</td>
-<td>Still flickers with the PLL synthesising 27 MHz and locked</td>
+<td>How the pixel clock is generated. 27 MHz is the same frequency as the reference clock, so the SSCG PLL is bypassed and does not lock</td>
+<td>Still flickers with the PLL generating 27 MHz and locked</td>
 </tr>
 <tr>
-<td>Video format code in the AVI InfoFrame. The monitor's EDID lists only VIC 3 (16:9); VIC 2 (4:3) was sent</td>
-<td>Still flickers with VIC 3</td>
+<td>Video format code in the AVI InfoFrame. The monitor's EDID lists only VIC 3 (16:9), and VIC 2 (4:3) was being sent</td>
+<td>Still flickers with VIC 3 sent</td>
 </tr>
 <tr>
-<td>Sync polarity. 720x480 is the only tested mode with negative sync</td>
-<td>Still flickers with positive sync in both DCSS and the bridge (no picture with positive sync in DCSS only)</td>
+<td>Sync polarity. Of the modes tested, only 720 × 480 has negative polarity</td>
+<td>Still flickers with positive polarity in both the DCSS and the bridge (nothing is displayed with positive polarity in the DCSS only)</td>
 </tr>
 <tr>
 <td>HDMI PHY settings for 27 MHz</td>
 <td>Same as the table in the NXP vendor kernel (lf-6.6.y)</td>
 </tr>
 <tr>
-<td>DCSS timing setup, bridge mode setup</td>
+<td>DCSS timing settings, bridge mode settings</td>
 <td>Same as the vendor kernel</td>
 </tr>
 </tbody>
 </table>
-<p>What is left is the analog configuration of the HDMI PHY at low TMDS rates, or how the monitor used here handles 720x480. No other display was tried. The driver fixes the colour depth at 8 bits, so the same mode cannot be tried at another TMDS rate (10 / 12 bit).</p>
-<p>Not checked: ordinary GUI applications under Weston, HDMI audio, CEC, modes above 1920x1080, DisplayPort.</p>
+<p>The remaining candidates are the analog settings of the HDMI PHY at low TMDS rates, or how the monitor used handles 720 × 480. This was not tested with another display device. Also, the driver fixes the color depth at 8 bits, so the same mode cannot be tested at another TMDS rate (10 / 12 bits).</p>
+<p>Not tested: general GUI applications on Weston, HDMI audio, CEC, resolutions above 1920 × 1080, DisplayPort.</p>
 <h3 id="reboot-hangs">Reboot hangs<a class="headerlink" href="#reboot-hangs" title="Permanent link">&para;</a></h3>
-<p>Mainline stops right after <code>reboot: Restarting system</code> because PSCI SYSTEM_RESET never returns.
-The Mendel kernel also uses PSCI, but there imx2-wdt is still running at shutdown (<code>Device shutdown: Expect reboot!</code>) and the WDOG resets the board one second later, which hides the problem.
-The imx2-wdt restart handler priority was raised to 192, above PSCI (129), so the WDOG performs the reset (<code>patches/0006</code>).</p>
+<p>Unmodified mainline hangs right after it prints <code>reboot: Restarting system</code>, because the PSCI SYSTEM_RESET call does not return.
+The Mendel kernel also uses PSCI. However, imx2-wdt is running at shutdown (<code>Device shutdown: Expect reboot!</code>), and the WDOG resets the board one second later, so the problem does not surface.
+As the fix, the priority of the imx2-wdt restart handler is raised to 192, above PSCI (129), so that the WDOG performs the reboot (<code>patches/0006</code>).</p>
 <h3 id="emmc-hs400">eMMC HS400<a class="headerlink" href="#emmc-hs400" title="Permanent link">&para;</a></h3>
-<p>HS400 tuning succeeds or fails depending on the boot (<code>mmc_select_hs400 failed, error -84</code>); on failure the rootfs is never found and boot stalls in <code>rootwait</code>. <code>usdhc1</code> carries <code>no-mmc-hs400</code> to pin HS200.</p>
+<p>HS400 tuning succeeded on some boots and failed on others (<code>mmc_select_hs400 failed, error -84</code> on failure). On a failing boot, the rootfs was not found and the boot stalled waiting in <code>rootwait</code>. <code>no-mmc-hs400</code> is therefore specified for <code>usdhc1</code> to pin the eMMC to HS200.</p>
 <h2 id="open-issues">Open Issues<a class="headerlink" href="#open-issues" title="Permanent link">&para;</a></h2>
 <ul>
-<li>VPU, HDMI audio</li>
-<li>HDMI 720x480 (27 MHz) output flickers</li>
-<li>The MHDP8501 / HDMI PHY drivers are patches under review upstream (v23); replace them once merged</li>
-<li>snvs RTC probe failure (-110)</li>
-<li>eMMC HS400</li>
-<li>Upstream-ready form of <code>fsl,refclk-pad-mode</code>, the PTN5150 port-mode setting and the WDOG priority change</li>
+<li>VPU is not supported, and HDMI audio has not been tested.</li>
+<li>The HDMI 720 × 480 (27 MHz) output flickers.</li>
+<li>The MHDP8501 and HDMI PHY drivers are patches under review upstream (v23). They will be replaced once the patches are merged upstream.</li>
+<li>The snvs RTC probe fails (-110).</li>
+<li>eMMC HS400 is not used because its tuning is unstable (the eMMC is pinned to HS200).</li>
+<li><code>fsl,refclk-pad-mode</code>, the PTN5150 port mode setting and the WDOG priority change have not been reworked into a form that can be submitted upstream.</li>
 </ul>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>

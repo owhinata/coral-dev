@@ -1263,61 +1263,61 @@
 
 
 <h1 id="getting-started">Getting Started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h1>
-<p>Initial setup instructions for the Coral Dev Board.</p>
+<p>This page gives the initial setup steps for the Coral Dev Board. The steps are for Mendel Linux, the factory-installed OS. For the migration to Debian 13, see <a href="../../technical/debian13_migration/">Migrating the Coral Dev Board to Debian 13</a>.</p>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Coral Dev Board</li>
-<li>USB-C cable (data-capable)</li>
-<li>USB serial adapter (for initial setup)</li>
-<li>microSD card (pre-flashed or for flashing)</li>
+<li>USB-C cable (one that supports data transfer)</li>
+<li>USB serial adapter (used for the initial setup)</li>
+<li>microSD card (with the OS already written, or one to write it to)</li>
 <li>Host PC (Linux / macOS)</li>
 </ul>
 <h2 id="1-flash-mendel-linux">1. Flash Mendel Linux<a class="headerlink" href="#1-flash-mendel-linux" title="Permanent link">&para;</a></h2>
 <div class="admonition note">
 <p class="admonition-title">Factory State</p>
-<p>New Coral Dev Boards come with Mendel Linux pre-installed.
-Only perform this step if you need to re-flash the OS.</p>
+<p>A new Coral Dev Board comes with Mendel Linux pre-installed.
+Perform this step only if you need to reinstall the OS.</p>
 </div>
-<p>Follow the official documentation to flash Mendel Linux:</p>
+<p>Follow the steps in the official documentation to flash Mendel Linux.</p>
 <p><a href="https://coral.ai/docs/dev-board/get-started/">Get started with the Dev Board | Coral</a></p>
 <h2 id="2-install-mdt">2. Install MDT<a class="headerlink" href="#2-install-mdt" title="Permanent link">&para;</a></h2>
-<p>Install the Mendel Development Tool (mdt) on your host PC.
-Create a virtual environment in the project root and install the dependencies.</p>
+<p>Install the Mendel Development Tool (mdt) on the host PC.
+Create a Python virtual environment in the repository root and install the dependencies.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>.venv/bin/pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
 </code></pre></div>
 <div class="admonition tip">
 <p class="admonition-title">PATH Setup</p>
-<p>Either add <code>.venv/bin</code> to your PATH, or run tools with their full path like <code>.venv/bin/mdt</code>.</p>
+<p>Either add <code>.venv/bin</code> to the PATH environment variable, or run the tools by path, such as <code>.venv/bin/mdt</code>.</p>
 </div>
 <h2 id="3-connect-to-the-board">3. Connect to the Board<a class="headerlink" href="#3-connect-to-the-board" title="Permanent link">&para;</a></h2>
-<p>Connect the Coral Dev Board to your host PC via USB-C.</p>
+<p>Connect the host PC and the Coral Dev Board with a USB-C cable.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Detect the board</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>mdt<span class="w"> </span>devices
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Access the shell</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Log in to the board's shell</span>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>mdt<span class="w"> </span>shell
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Automatic SSH Key Management</p>
-<p>mdt automatically generates an SSH key on first connection and stores it at <code>~/.config/mdt/keys/mdt.key</code>.
-The deploy scripts also use this key, so no manual SSH key setup is required.</p>
+<p>mdt automatically generates an SSH key on the first connection and saves it in <code>~/.config/mdt/keys/mdt.key</code>.
+The deploy scripts also use this key, so you do not need to set up an SSH key manually.</p>
 </div>
 <h2 id="4-network-configuration">4. Network Configuration<a class="headerlink" href="#4-network-configuration" title="Permanent link">&para;</a></h2>
-<p>Set up Wi-Fi:</p>
+<p>Set up Wi-Fi on the board.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Run inside mdt shell</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>nmcli<span class="w"> </span>dev<span class="w"> </span>wifi<span class="w"> </span>connect<span class="w"> </span>&lt;SSID&gt;<span class="w"> </span>password<span class="w"> </span>&lt;PASSWORD&gt;
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># Check IP address</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># Check the IP address</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>ip<span class="w"> </span>addr<span class="w"> </span>show<span class="w"> </span>wlan0
 </code></pre></div>
 <h2 id="cross-compiler">5. Cross-Compiler<a class="headerlink" href="#cross-compiler" title="Permanent link">&para;</a></h2>
-<p>C/C++ apps are built with the cross-compiler inside the Docker image <code>coral-edgetpu-builder</code> (<a href="https://github.com/owhinata/coral-dev/blob/main/edgetpu/docker/Dockerfile">edgetpu/docker/Dockerfile</a>). The image is Debian 13 with the same GCC 14 and glibc / libstdc++ as the board.</p>
-<p>Only Docker is needed (<code>docker</code> must run without <code>sudo</code>); no compiler has to be installed.</p>
+<p>C/C++ apps are built with the cross-compiler inside the Docker image <code>coral-edgetpu-builder</code> (<a href="https://github.com/owhinata/coral-dev/blob/main/edgetpu/docker/Dockerfile">edgetpu/docker/Dockerfile</a>). The image is Debian 13 and uses the same GCC 14 and glibc / libstdc++ as the board.</p>
+<p>The cross-compiler is inside the Docker image, so you do not need to install a compiler on the host PC. The host PC needs Docker (<code>docker</code> must run without <code>sudo</code>), CMake, and Ninja, which the command examples in this guide use (<code>-G Ninja</code>).</p>
 <ul>
-<li>Running <code>cmake</code> with the toolchain file <code>cmake/toolchain-coral-aarch64.cmake</code> builds the image on the spot if it is missing or the Dockerfile has changed (a few minutes the first time).</li>
-<li>The compiler that CMake calls is a wrapper (<code>cmake/docker/</code>) that runs the compiler in the image. It mounts the repository at the same path inside the container, so keep the source and build directories inside the repository (e.g. <code>build/</code>).</li>
-<li>The wrapper keeps one container per user and repository running (<code>coral-builder-&lt;uid&gt;-&lt;number&gt;</code>) and runs each compile in it with <code>docker exec</code>. This is faster than starting a container per compile: a C++ build of 1000 files (16 in parallel) went from 73 s to 32 s (19 s when built directly inside the container). The container stops by itself after 30 minutes without use, and it is replaced at the next <code>cmake</code> configure when the image has been rebuilt.</li>
+<li>When you run <code>cmake</code> with the toolchain file <code>cmake/toolchain-coral-aarch64.cmake</code>, it builds the image at that point if the image is missing or the Dockerfile has changed (the first build takes a few minutes, and building the image needs internet access).</li>
+<li>The compiler that CMake calls is a wrapper (<code>cmake/docker/</code>) that runs the compiler in the image. The wrapper mounts the repository in the container at the same path as on the host PC. Therefore, keep the source and build directories inside the repository (for example, <code>build/</code>).</li>
+<li>The wrapper keeps one container running for each pair of user and repository (<code>coral-builder-&lt;uid&gt;-&lt;number&gt;</code>) and runs the compiler in it with <code>docker exec</code> for each compile. This is faster than starting a container for each compile. In the measurement, a C++ build of 1000 files (16 in parallel) went from 73 s to 32 s (it took 19 s when built directly inside the container). The container stops automatically after 30 minutes without use. When the image has been rebuilt, the container is replaced with one from the new image the next time <code>cmake</code> configures a build.</li>
 </ul>
 <h2 id="next-steps">Next Steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <p>Once the environment is ready, try building and deploying with <a href="../../development/hello_world/">Hello World</a>.</p>

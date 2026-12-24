@@ -982,7 +982,7 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#_2" class="md-nav__link">
+  <a href="#display-environment" class="md-nav__link">
     <span class="md-ellipsis">
       
         表示環境
@@ -1005,7 +1005,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_3" class="md-nav__link">
+  <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         インストール
@@ -1016,7 +1016,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#_4" class="md-nav__link">
+  <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         コマンド
@@ -1044,7 +1044,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_5" class="md-nav__link">
+  <a href="#_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         インストール
@@ -1055,7 +1055,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#_6" class="md-nav__link">
+  <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         コマンド
@@ -1083,7 +1083,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_7" class="md-nav__link">
+  <a href="#_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         インストール
@@ -1094,7 +1094,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#_8" class="md-nav__link">
+  <a href="#_7" class="md-nav__link">
     <span class="md-ellipsis">
       
         コード例
@@ -1121,7 +1121,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_9" class="md-nav__link">
+  <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
         比較
@@ -1132,7 +1132,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_10" class="md-nav__link">
+  <a href="#_9" class="md-nav__link">
     <span class="md-ellipsis">
       
         対応フォーマット
@@ -1347,53 +1347,48 @@
 
 
 <h1 id="_1">画像の表示<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
-<p>Coral Dev Board の HDMI 出力に画像を表示する方法をまとめます。
-GStreamer / ImageMagick / OpenCV / Pillow の 4 つの方法を実機で検証し、
-BMP・JPG・PNG・WebP すべての形式で表示できることを確認しました。</p>
-<h2 id="_2">表示環境<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
-<p>Coral Dev Board (Mendel Linux) のディスプレイスタックは以下の構成です。</p>
+<p>Coral Dev Board の HDMI 出力に画像を表示する方法を説明します。GStreamer、ImageMagick、OpenCV、Pillow の 4 つの方法を実機で検証し、どの方法でも BMP、JPG、PNG、WebP の画像を表示できることを確認しました。このページの方法は Mendel Linux で検証したもので、このリポジトリの現在の構成（Mainline カーネル、Debian 13）では未確認です（<a href="#display-environment">表示環境</a>）。</p>
+<h2 id="display-environment">表示環境<a class="headerlink" href="#display-environment" title="Permanent link">&para;</a></h2>
+<p>検証に使った Coral Dev Board（Mendel Linux）のディスプレイスタックは、次の構成です。</p>
 <ul>
-<li><strong>Weston</strong> (Wayland コンポジタ) がデフォルトで動作</li>
-<li><strong>XWayland</strong> が有効 → X11 アプリもそのまま動作可能</li>
-<li><code>/dev/fb0</code> は存在するが、i.MX 8M は DRM/KMS ベースのため直接書き込みには Weston の停止が必要</li>
+<li><strong>Weston</strong>（Wayland コンポジター）が、既定で実行されます。</li>
+<li><strong>XWayland</strong> が有効で、X11 のアプリもそのまま実行できます。</li>
+<li><code>/dev/fb0</code> は存在します。ただし、i.MX 8M の表示は DRM/KMS を使うため、<code>/dev/fb0</code> に直接書き込むには Weston を停止する必要があります。</li>
 </ul>
+<p>現在の構成（Mainline カーネル、Debian 13）でも、Weston は起動時に実行されます。ただし、環境変数は <code>XDG_RUNTIME_DIR=/run/weston</code> と <code>WAYLAND_DISPLAY=wayland-1</code> で、<code>prepare-rootfs.sh</code> が作成する <code>weston.ini</code> に、XWayland を有効にする設定はありません（<a href="../linux_mainline_port/">Mainline Linux 7.3 への移植</a>）。このページのコマンドと <code>/dev/fb0</code> の記述が現在の構成に当てはまるかは、未確認です。</p>
 <h2 id="1-gstreamer">方法 1: GStreamer（推奨）<a class="headerlink" href="#1-gstreamer" title="Permanent link">&para;</a></h2>
-<p>Wayland ウィンドウとして表示します。Weston の停止は不要です。</p>
-<h3 id="_3">インストール<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
+<p>画像を Wayland のウィンドウとして表示します。Weston を停止する必要はありません。</p>
+<h3 id="_2">インストール<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>sudo<span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>gstreamer1.0-tools
 </code></pre></div>
-<h3 id="_4">コマンド<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
+<h3 id="_3">コマンド<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">WAYLAND_DISPLAY</span><span class="o">=</span>wayland-0<span class="w"> </span><span class="nv">XDG_RUNTIME_DIR</span><span class="o">=</span>/run/user/1000<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>gst-launch-1.0<span class="w"> </span>filesrc<span class="w"> </span><span class="nv">location</span><span class="o">=</span>&lt;file&gt;<span class="w"> </span>!<span class="w"> </span>decodebin<span class="w"> </span>!<span class="w"> </span>videoconvert<span class="w"> </span>!<span class="w"> </span>imagefreeze<span class="w"> </span>!<span class="w"> </span>waylandsink
 </code></pre></div>
-<p><code>decodebin</code> が形式を自動判別してデコードするため、BMP・JPG・PNG・WebP いずれも同じコマンドで表示できます。</p>
+<p><code>decodebin</code> が画像の形式を自動で判別してデコードするため、BMP、JPG、PNG、WebP のどの形式も、同じコマンドで表示できます。</p>
 <div class="admonition note">
 <p class="admonition-title">画面が再描画されない場合</p>
-<p>GStreamer の停止後に画面が更新されないことがあります。
-その場合は <code>sudo systemctl restart weston</code> で復旧できます。</p>
+<p>GStreamer を終了した後に、画面が更新されないことがあります。その場合は、<code>sudo systemctl restart weston</code> で Weston を再起動すると復旧します。</p>
 </div>
 <h2 id="2-imagemagick">方法 2: ImageMagick<a class="headerlink" href="#2-imagemagick" title="Permanent link">&para;</a></h2>
-<p>XWayland 経由で表示します。Weston の停止は不要です。
-GUI 操作（ズーム・回転・色調整等）が可能で、コマンドも最短です。</p>
-<h3 id="_5">インストール<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
+<p>XWayland 経由で画像を表示します。Weston を停止する必要はありません。ウィンドウでは GUI での操作（ズーム、回転、色調整など）ができ、コマンドは 4 つの方法の中で最も短くなります。</p>
+<h3 id="_4">インストール<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>sudo<span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>imagemagick
 </code></pre></div>
-<h3 id="_6">コマンド<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h3>
+<h3 id="_5">コマンド<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nv">DISPLAY</span><span class="o">=</span>:0<span class="w"> </span>display<span class="w"> </span>-geometry<span class="w"> </span>+0+0<span class="w"> </span>&lt;file&gt;
 </code></pre></div>
-<p><code>-geometry +0+0</code> を指定しないとウィンドウが画面下部に配置され、画像が見切れることがあります。</p>
+<p><code>-geometry +0+0</code> を指定しないと、ウィンドウが画面の下部に配置され、画像の一部が表示されないことがあります。</p>
 <h2 id="3-opencv-python3-opencv">方法 3: OpenCV (python3-opencv)<a class="headerlink" href="#3-opencv-python3-opencv" title="Permanent link">&para;</a></h2>
-<p>XWayland 経由で表示します。Weston の停止は不要です。
-推論結果の描画（矩形・テキスト等）と表示を一つのライブラリで完結できます。</p>
-<h3 id="_7">インストール<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h3>
+<p>XWayland 経由で画像を表示します。Weston を停止する必要はありません。推論結果の描画（矩形、テキストなど）と表示を、1 つのライブラリで実行できます。</p>
+<h3 id="_6">インストール<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>sudo<span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>python3-opencv
 </code></pre></div>
 <div class="admonition warning">
-<p class="admonition-title">pip install は使用不可</p>
-<p><code>pip install opencv-python-headless</code> は numpy のビルドに失敗するため使用できません。
-必ず apt でインストールしてください。</p>
+<p class="admonition-title">pip install は使用できません</p>
+<p>検証した環境（Mendel Linux）では、<code>pip install opencv-python-headless</code> は numpy のビルドに失敗しました。apt でインストールしてください。</p>
 </div>
-<h3 id="_8">コード例<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h3>
+<h3 id="_7">コード例<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">cv2</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
@@ -1406,17 +1401,15 @@ GUI 操作（ズーム・回転・色調整等）が可能で、コマンドも�
 <a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="n">cv2</span><span class="o">.</span><span class="n">destroyAllWindows</span><span class="p">()</span>
 </code></pre></div>
 <h2 id="4-pillow-gstreamer">方法 4: Pillow + GStreamer<a class="headerlink" href="#4-pillow-gstreamer" title="Permanent link">&para;</a></h2>
-<p>Pillow で画像を読み込み、raw bytes に変換して GStreamer の <code>rawvideoparse</code> にパイプする方法です。
-Pillow はプリインストール済みのため追加インストールは不要ですが、GStreamer は必要です。</p>
-<p>GStreamer 単体の <code>decodebin</code> で同等のことができるため、
-<strong>表示前に Python で画像処理が必要な場合</strong>にのみ有用です。</p>
-<h2 id="_9">比較<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<p>Pillow で画像を読み込み、生のピクセルデータ（raw bytes）に変換して、GStreamer の <code>rawvideoparse</code> にパイプで渡す方法です。Pillow はプリインストールされているため、追加のインストールは不要です。GStreamer は必要です。</p>
+<p>同じ表示は、GStreamer の <code>decodebin</code> だけでもできます。この方法が役に立つのは、<strong>表示の前に Python で画像を処理する場合</strong>だけです。</p>
+<h2 id="_8">比較<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
 <th>方法</th>
 <th>パッケージ</th>
-<th style="text-align: center;">Weston 停止</th>
+<th style="text-align: center;">Weston の停止</th>
 <th>特徴</th>
 </tr>
 </thead>
@@ -1425,30 +1418,30 @@ Pillow はプリインストール済みのため追加インストールは不�
 <td>GStreamer</td>
 <td><code>gstreamer1.0-tools</code></td>
 <td style="text-align: center;">不要</td>
-<td>CLI で完結、パイプラインで柔軟</td>
+<td>コマンドラインだけで実行できる。パイプラインを柔軟に構成できる</td>
 </tr>
 <tr>
 <td>ImageMagick</td>
 <td><code>imagemagick</code></td>
 <td style="text-align: center;">不要</td>
-<td>GUI 操作可能、コマンド最短</td>
+<td>GUI で操作できる。コマンドが最も短い</td>
 </tr>
 <tr>
 <td>OpenCV</td>
-<td><code>python3-opencv</code> (apt)</td>
+<td><code>python3-opencv</code>（apt）</td>
 <td style="text-align: center;">不要</td>
-<td>Python 推論パイプラインに統合しやすい</td>
+<td>Python の推論パイプラインに組み込みやすい</td>
 </tr>
 <tr>
 <td>Pillow + GStreamer</td>
 <td><code>gstreamer1.0-tools</code></td>
 <td style="text-align: center;">不要</td>
-<td>Python 画像処理後に表示</td>
+<td>Python で画像を処理した後に表示できる</td>
 </tr>
 </tbody>
 </table>
-<h2 id="_10">対応フォーマット<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
-<p>全ツールで BMP / JPG / PNG / WebP の表示を実機検証済みです。</p>
+<h2 id="_9">対応フォーマット<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<p>4 つの方法のすべてで、BMP、JPG、PNG、WebP の表示を実機で確認しました。</p>
 
 
 

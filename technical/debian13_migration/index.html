@@ -1041,7 +1041,7 @@
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
       
-        確認した構成と制限
+        確認した構成と制限事項
       
     </span>
   </a>
@@ -1052,7 +1052,7 @@
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
-        前提
+        前提条件
       
     </span>
   </a>
@@ -1063,7 +1063,7 @@
   <a href="#1-debian-13-rootfs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Debian 13 rootfs を準備
+        1. Debian 13 の rootfs を準備する
       
     </span>
   </a>
@@ -1074,7 +1074,7 @@
   <a href="#2-sd" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. 試験用 SD カードを作成して起動
+        2. 試験用 SD カードを作成して起動する
       
     </span>
   </a>
@@ -1085,7 +1085,7 @@
   <a href="#3-emmc-pc" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. eMMC を PC にバックアップ
+        3. eMMC を PC にバックアップする
       
     </span>
   </a>
@@ -1096,7 +1096,7 @@
   <a href="#4-emmc" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. eMMC に移行
+        4. eMMC に移行する
       
     </span>
   </a>
@@ -1263,12 +1263,12 @@
 
 
 <h1 id="coral-dev-board-debian-13">Coral Dev Board を Debian 13 に移行する<a class="headerlink" href="#coral-dev-board-debian-13" title="Permanent link">&para;</a></h1>
-<p>初代 Coral Dev Board（i.MX 8MQ / Phanbell）で、Mendel Linux 5 の eMMC から Debian 13 に移行した記録と再作成手順です。先に別の SD カードで試し、eMMC を PC にバックアップしてから書き換えます。最後に元の <code>/home</code> 用 SD カードを戻します。</p>
+<p>初代の Coral Dev Board（i.MX 8MQ / Phanbell）を、eMMC の Mendel Linux 5 から Debian 13 に移行した記録と、同じ構成を再作成する手順です。最初に、別の SD カード（試験用 SD カード）から Debian 13 を起動して確認します。次に、eMMC を PC にバックアップしてから、eMMC を書き換えます。最後に、元の <code>/home</code> 用 SD カードを戻します。</p>
 <div class="admonition warning">
-<p class="admonition-title">対象の確認</p>
-<p>以下のスクリプトは今回のボードのパーティション構成と UUID を前提とします。<code>install-emmc.sh</code> と <code>restore-home.sh</code> は別の構成では停止します。別のボードに流用するときは、シリアルコンソールと <code>lsblk -f</code> で実機の構成を調べ、スクリプトを見直してください。</p>
+<p class="admonition-title">ボード固有のスクリプト</p>
+<p>このページのスクリプトは、今回のボードのパーティション構成と UUID を前提にしています。<code>install-emmc.sh</code> と <code>restore-home.sh</code> は、構成が異なるとエラーで終了します。別のボードで使うときは、シリアルコンソールを接続したうえで、<code>lsblk -f</code> で実機の構成を確認し、スクリプトを修正してください。</p>
 </div>
-<h2 id="_1">確認した構成と制限<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<h2 id="_1">確認した構成と制限事項<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -1279,82 +1279,82 @@
 <tbody>
 <tr>
 <td><code>/</code></td>
-<td>eMMC <code>mmcblk0p2</code>、Debian 13.7</td>
+<td>eMMC の <code>mmcblk0p2</code>、Debian 13.7</td>
 </tr>
 <tr>
 <td><code>/boot</code></td>
-<td>eMMC <code>mmcblk0p1</code>、既存 U-Boot と Mainline 7.3.0-imx-coral+</td>
+<td>eMMC の <code>mmcblk0p1</code>、既存の U-Boot と Mainline 7.3.0-imx-coral+</td>
 </tr>
 <tr>
 <td><code>/home</code></td>
-<td>元の SD カード <code>mmcblk1p1</code>、UUID <code>395738a2-5c37-4441-aa21-78126cbb9a0c</code></td>
+<td>元の SD カードの <code>mmcblk1p1</code>、UUID <code>395738a2-5c37-4441-aa21-78126cbb9a0c</code></td>
 </tr>
 <tr>
 <td>Wi-Fi / mdt</td>
-<td>Wi-Fi 接続と <code>mdt devices</code> / <code>mdt exec</code> を確認</td>
+<td>Wi-Fi 接続、<code>mdt devices</code>、<code>mdt exec</code> を確認</td>
 </tr>
 <tr>
 <td>Edge TPU / PyCoral</td>
-<td><code>/dev/apex_0</code> を一般ユーザーで利用し、推論を確認</td>
+<td>一般ユーザーで <code>/dev/apex_0</code> を使った推論を確認</td>
 </tr>
 <tr>
 <td>時刻</td>
-<td>RTC が動作しないため <code>systemd-timesyncd</code> を使用</td>
+<td>RTC が動作しないため、<code>systemd-timesyncd</code> を使用</td>
 </tr>
 </tbody>
 </table>
-<p>USB gadget のサービスは起動しましたが、USB 経由の mdt 接続は未検証です。Debian のシステム <code>python3</code> は 3.13 です。</p>
-<p>Edge TPU は、LiteRT 向けにビルドした libedgetpu と PyCoral で使います。移行スクリプトは <code>libedgetpu1-std</code> と <code>libedgetpu-dev</code> の <code>.deb</code> をシステムにインストールし、<code>/home/mendel/.litert</code> に venv を作成して <code>ai-edge-litert</code> と PyCoral を入れます。ビルド方法と仕組みは <a href="../litert_pycoral/">LiteRT + Python 3.13 で PyCoral を使う</a> を参照してください。利用時はボード上で次を実行します。</p>
+<p>USB gadget のサービスは起動しましたが、USB 経由の mdt 接続は未確認です。Debian のシステムの <code>python3</code> は、バージョン 3.13 です。</p>
+<p>Edge TPU は、LiteRT 向けにビルドした libedgetpu と PyCoral で使います。移行スクリプトは、<code>libedgetpu1-std</code> と <code>libedgetpu-dev</code> の <code>.deb</code> をシステムにインストールします。また、<code>/home/mendel/.litert</code> に venv を作成し、<code>ai-edge-litert</code> と PyCoral をインストールします。ビルド方法と仕組みは、<a href="../litert_pycoral/">LiteRT + Python 3.13 で PyCoral を使う</a> を参照してください。使うときは、ボード上で次のコマンドを実行します。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>~/.litert/bin/activate
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import numpy, PIL.Image, ai_edge_litert, pycoral.utils.edgetpu'</span>
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">移行時の構成との違い</p>
-<p>今回の移行を実施した時点では、Mendel からコピーした Python 3.7 と古い PyCoral / libedgetpu を <code>~/.venvs/pycoral</code> で使っていました。その後ボードを上記の構成に入れ替え、スクリプトも合わせて変更しています。変更後のスクリプトは次の範囲で確認しました。</p>
+<p>今回の移行を実施した時点では、Mendel からコピーした Python 3.7 と古い PyCoral / libedgetpu を、<code>~/.venvs/pycoral</code> で使っていました。その後、ボードを上記の構成に変更し、スクリプトも同じ構成に合わせて変更しました。変更後のスクリプトは、次の範囲で確認しました。</p>
 <ul>
-<li><code>prepare-rootfs.sh</code> を移行済みの Debian ボード上で通し実行し、成功（Mendel 判定用の <code>/lib/firmware/bdwlan30.bin</code> の存在チェックだけ外して実行）。移行前の eMMC バックアップ（Mendel）には、このファイルを含めスクリプトが参照するファイルがすべて存在します。</li>
-<li>生成した rootfs に chroot し、その中の <code>~/.litert</code> で Edge TPU の分類・検出が動作（Scarlet Macaw 0.78516、2 回目 2.84 ms）。</li>
+<li>移行済みの Debian のボード上で、<code>prepare-rootfs.sh</code> を最初から最後まで実行し、成功しました。このとき、Mendel を判定するための <code>/lib/firmware/bdwlan30.bin</code> の存在チェックだけを外しました。移行前の eMMC のバックアップ（Mendel）には、このファイルを含めて、スクリプトが参照するファイルがすべて存在します。</li>
+<li>生成した rootfs に chroot し、その中の <code>~/.litert</code> で、Edge TPU による分類と検出が動作しました（Scarlet Macaw 0.78516、2 回目の推論時間 2.84 ms）。</li>
 <li>
-<p>rootfs を PC にエクスポートし、<code>write-sd.sh</code> のアーカイブ検査を通過。</p>
+<p>rootfs を PC にエクスポートしました。そのアーカイブは、<code>write-sd.sh</code> のアーカイブの検査を通過しました。</p>
 </li>
 <li>
-<p><code>write-sd.sh</code> でその rootfs を試験用 SD に書き込み、SD から起動。Wi-Fi 接続、<code>mdt devices</code>、<code>/dev/apex_0</code> の一般ユーザー利用、Edge TPU の分類・検出（Scarlet Macaw 0.78516、2 回目 2.95 ms）を確認。</p>
+<p><code>write-sd.sh</code> でその rootfs を試験用 SD に書き込み、その SD から起動しました。Wi-Fi 接続、<code>mdt devices</code>、一般ユーザーでの <code>/dev/apex_0</code> の利用、Edge TPU による分類と検出（Scarlet Macaw 0.78516、2 回目の推論時間 2.95 ms）を確認しました。</p>
 </li>
 <li>
-<p>SD から起動した状態で <code>install-emmc.sh</code> を実行して eMMC の rootfs を書き直し、eMMC から起動して推論を確認。</p>
+<p>その SD から起動した状態で <code>install-emmc.sh</code> を実行し、eMMC の rootfs を書き換えました。その後、eMMC から起動し、推論を確認しました。</p>
 </li>
 <li>
-<p><code>restore-home.sh</code> で元の <code>/home</code> 用 SD を統合・マウントし、再起動後に <code>/home</code> のマウント、<code>mdt devices</code>、分類・検出・imprinting（Top-1 98%）を確認。</p>
+<p><code>restore-home.sh</code> で、元の <code>/home</code> 用 SD に eMMC の <code>/home</code> のファイルを統合し、その SD を <code>/home</code> にマウントしました。再起動後に、<code>/home</code> のマウント、<code>mdt devices</code>、分類、検出、imprinting（Top-1 98 %）を確認しました。</p>
 </li>
 <li>
-<p>その後、移行前の eMMC バックアップから取り出した Mendel の rootfs を試験用 SD から起動し（eMMC を参照する <code>fstab</code> の行と U-Boot 書き込みサービスだけ無効化）、その上で無改変の <code>prepare-rootfs.sh</code> を実行して成功。<code>git</code> <code>vim</code> <code>less</code> <code>patch</code> を apt 一覧に追加した版で、生成した rootfs にこれらが入り、chroot での Edge TPU 分類が動作（Scarlet Macaw 0.78516、2 回目 2.84 ms）、<code>write-sd.sh</code> のアーカイブ検査も通過。</p>
+<p>その後、移行前の eMMC のバックアップから抽出した Mendel の rootfs を、試験用 SD から起動しました。このとき、eMMC を参照する <code>fstab</code> の行と、U-Boot を書き込むサービスだけを無効にしました。その Mendel 上で、変更を加えていない <code>prepare-rootfs.sh</code> を実行し、成功しました。このときのスクリプトは、apt のパッケージ一覧に <code>git</code>、<code>vim</code>、<code>less</code>、<code>patch</code> を追加したものです。生成した rootfs にはこれらのパッケージが含まれていて、chroot での Edge TPU による分類が動作し（Scarlet Macaw 0.78516、2 回目の推論時間 2.84 ms）、<code>write-sd.sh</code> のアーカイブの検査も通過しました。</p>
 </li>
 <li>
-<p>カメラ対応（<code>v4l-utils</code>、<code>video</code> グループ、カーネルのカメラ用モジュール）を足したあと、同じ方法で Mendel を試験用 SD から起動し、無改変の <code>prepare-rootfs.sh</code> を実行。その rootfs を <code>write-sd.sh</code> で試験用 SD に書き込んで起動し、<code>running</code>、Wi-Fi、<code>/dev/apex_0</code>、分類（Scarlet Macaw 0.78516、2.9 ms）、<code>mendel</code> ユーザーでのカメラ撮影と、カメラ映像の Edge TPU 分類（25.0 fps）を確認。</p>
+<p>カメラ対応（<code>v4l-utils</code>、<code>video</code> グループ、カーネルのカメラ用モジュール）を追加した後、同じ方法で Mendel を試験用 SD から起動し、変更を加えていない <code>prepare-rootfs.sh</code> を実行しました。その rootfs を <code>write-sd.sh</code> で試験用 SD に書き込み、その SD から起動しました。<code>running</code>、Wi-Fi、<code>/dev/apex_0</code>、分類（Scarlet Macaw 0.78516、2.9 ms）、<code>mendel</code> ユーザーでのカメラのキャプチャ、カメラ映像の Edge TPU による分類（25.0 fps）を確認しました。</p>
 </li>
 <li>
-<p>続けて、その SD から <code>install-emmc.sh</code> を実行して eMMC の rootfs を書き直し、eMMC から起動。<code>restore-home.sh</code> で <code>/home</code> 用 SD をマウントし、再起動後に <code>/home</code> のマウント、<code>running</code>、分類・検出（Scarlet Macaw 0.78516、tie 0.840 / person 0.805）、カメラ撮影とカメラ映像の Edge TPU 分類（25.0 fps）を確認。</p>
+<p>続けて、その SD から起動した状態で <code>install-emmc.sh</code> を実行して eMMC の rootfs を書き換え、eMMC から起動しました。<code>restore-home.sh</code> で <code>/home</code> 用 SD をマウントしました。再起動後に、<code>/home</code> のマウント、<code>running</code>、分類と検出（Scarlet Macaw 0.78516、tie 0.840 / person 0.805）、カメラのキャプチャ、カメラ映像の Edge TPU による分類（25.0 fps）を確認しました。</p>
 </li>
 <li>
-<p>Wi-Fi の規制データベース（<code>wireless-regdb</code>）、カメラの画素クロック修正（パッチ <code>0021</code>）、edgetpuvision 用のパッケージ、max 版の libedgetpu を足したあと、移行済みの Debian ボード上で <code>prepare-rootfs.sh</code> を max 版として通し実行（<code>/lib/firmware/bdwlan30.bin</code> の存在チェックだけ外して実行）。<code>export-rootfs.sh</code> と <code>write-sd.sh</code> でその rootfs を試験用 SD に書き込んで起動し、<code>running</code>、5 GHz チャネル 100（DFS）への Wi-Fi 接続、<code>/dev/apex_0</code>、カメラ撮影（30.0 fps、120 フレームで古い行 0）、PyCoral サンプル 5 件、edgetpuvision の検出（画面なしで 30.0 fps、配信サーバーの応答）を確認。</p>
+<p>Wi-Fi の規制データベース（<code>wireless-regdb</code>）、カメラの画素クロックの修正（パッチ <code>0021</code>）、edgetpuvision 用のパッケージ、max 版の libedgetpu を追加した後、移行済みの Debian のボード上で、<code>prepare-rootfs.sh</code> を max 版の指定で最初から最後まで実行しました（<code>/lib/firmware/bdwlan30.bin</code> の存在チェックだけを外しました）。<code>export-rootfs.sh</code> と <code>write-sd.sh</code> でその rootfs を試験用 SD に書き込み、その SD から起動しました。<code>running</code>、5 GHz のチャネル 100（DFS）への Wi-Fi 接続、<code>/dev/apex_0</code>、カメラのキャプチャ（30.0 fps、120 フレームで古い行は 0）、PyCoral のサンプル 5 件、edgetpuvision の検出（ディスプレイなしで 30.0 fps、配信サーバーの応答）を確認しました。</p>
 </li>
 <li>
-<p>続けて、その SD から <code>install-emmc.sh</code> を実行して eMMC の rootfs を書き直し、eMMC から起動。<code>restore-home.sh</code> で <code>/home</code> 用 SD をマウントし、再起動後に <code>/home</code> のマウント、<code>running</code>、チャネル 100 への Wi-Fi 接続、カメラ撮影、PyCoral サンプル 7 件（転移学習を含む）、edgetpuvision の検出（画面なしで 30.0 fps）を確認。あとから HDMI をつないで（ホットプラグ）、edgetpuvision の画面表示（検出・分類とも 30.0 fps）と <code>mdt devices</code> も確認。</p>
+<p>続けて、その SD から起動した状態で <code>install-emmc.sh</code> を実行して eMMC の rootfs を書き換え、eMMC から起動しました。<code>restore-home.sh</code> で <code>/home</code> 用 SD をマウントしました。再起動後に、<code>/home</code> のマウント、<code>running</code>、チャネル 100 への Wi-Fi 接続、カメラのキャプチャ、PyCoral のサンプル 7 件（転移学習を含む）、edgetpuvision の検出（ディスプレイなしで 30.0 fps）を確認しました。その後、起動した状態で HDMI を接続し（ホットプラグ）、edgetpuvision の画面表示（検出と分類のどちらも 30.0 fps）と <code>mdt devices</code> も確認しました。</p>
 </li>
 </ul>
 <p><code>backup-emmc.sh</code> は再実行していません。</p>
 </div>
-<h2 id="_2">前提<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
+<h2 id="_2">前提条件<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <ul>
-<li>シリアルコンソール、電源を切って交換できる <strong>試験用 SD カード</strong>（8 GB 以上）と既存の <code>/home</code> 用 SD カード。</li>
-<li>Mendel を保存した元の環境で <code>mendel</code> の SSH 鍵、Wi-Fi 設定、<code>mdt-services</code>、<code>usb-gadget</code> が利用可能なこと。<code>prepare-rootfs.sh</code> はこれらをコピーするため、移行済み Debian だけからの新規作成には使えません。</li>
-<li><a href="../linux_mainline_port/">Mainline カーネル移植</a>の 7.3.0-imx-coral+ が元のボードで稼働し、<code>kernel/out/</code> に Image と DTB があること。ボード固有の Wi-Fi board data と DTB を使います。</li>
-<li><code>edgetpu/</code> をビルドして作成した <code>build/edgetpu/dist/</code> の <code>.deb</code> と PyCoral の wheel（<a href="../litert_pycoral/#build">手順</a>）。</li>
-<li>PC に Docker、<code>sgdisk</code>、<code>partprobe</code>、<code>mkimage</code>（u-boot-tools）、<code>e2fsprogs</code>、<code>python3</code>、SSH、<code>gzip</code>、十分なバックアップ空き領域。ボードにネットワーク接続が必要です。</li>
-<li>コマンドはリポジトリのルートから実行します。IP が自動検出できない場合は <code>export CORAL_IP=&lt;ボードのIP&gt;</code> を指定します。</li>
+<li>シリアルコンソール、<strong>試験用 SD カード</strong>（8 GB 以上。<code>/home</code> 用とは別の、消去してよいカード）、既存の <code>/home</code> 用 SD カード。</li>
+<li>元の Mendel の環境に、<code>mendel</code> ユーザーの SSH 鍵、Wi-Fi の設定、<code>mdt-services</code>、<code>usb-gadget</code> があること。<code>prepare-rootfs.sh</code> はこれらをコピーするので、移行後の Debian だけからは rootfs を新規に作成できません。</li>
+<li><a href="../linux_mainline_port/">Mainline カーネル移植</a>のカーネル 7.3.0-imx-coral+ が元のボードで動作していて、<code>kernel/out/</code> に Image と DTB があること。Wi-Fi の board data と DTB は、ボード固有のものを使います。</li>
+<li><code>edgetpu/</code> をビルドして作成した、<code>build/edgetpu/dist/</code> の <code>.deb</code> と PyCoral の wheel（<a href="../litert_pycoral/#build">手順</a>）。</li>
+<li>PC に、Docker、<code>sgdisk</code>、<code>partprobe</code>、<code>mkimage</code>（u-boot-tools）、<code>e2fsprogs</code>、<code>python3</code>、SSH、<code>gzip</code> と、バックアップを保存できる空き容量があること。ボードは、ネットワークに接続している必要があります。</li>
+<li>PC のコマンドは、リポジトリのルートで実行します。ボードの IP アドレスを自動で検出できない場合は、<code>export CORAL_IP=&lt;ボードのIP&gt;</code> で指定します。</li>
 </ul>
-<h2 id="1-debian-13-rootfs">1. Debian 13 rootfs を準備<a class="headerlink" href="#1-debian-13-rootfs" title="Permanent link">&para;</a></h2>
-<p>PC で arm64 ベースを取得し、元の Mendel ボードに転送します。イメージ取得にネットワークが必要です。</p>
+<h2 id="1-debian-13-rootfs">1. Debian 13 の rootfs を準備する<a class="headerlink" href="#1-debian-13-rootfs" title="Permanent link">&para;</a></h2>
+<p>PC で arm64 の Debian のベースイメージを取得し、元の Mendel のボードに転送します。イメージの取得には、ネットワーク接続が必要です。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>build
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>docker<span class="w"> </span>pull<span class="w"> </span>--platform<span class="w"> </span>linux/arm64<span class="w"> </span>debian:13
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>docker<span class="w"> </span>create<span class="w"> </span>--platform<span class="w"> </span>linux/arm64<span class="w"> </span>--name<span class="w"> </span>coral-debian13-base<span class="w"> </span>debian:13
@@ -1368,49 +1368,49 @@
 <a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/debian13-build/edgetpu-dist<span class="w"> </span>scripts/deploy.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">:</span><span class="k">$(</span>basename<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="k">)</span><span class="s2">"</span>
 <a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="k">done</span>
 </code></pre></div>
-<p>ボードに <code>mdt shell</code> などでログインし、以下を実行します。出力先は存在しないディレクトリにしてください。失敗時の途中ファイルは自動削除しません。</p>
+<p><code>mdt shell</code> などでボードにログインし、次のコマンドを実行します。出力先には、存在しないディレクトリを指定してください。スクリプトが失敗しても、途中まで作成されたファイルは自動では削除されません。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>sudo<span class="w"> </span>bash<span class="w"> </span>/home/mendel/debian13-build/prepare-rootfs.sh<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>/home/mendel/debian13-build/base.tar<span class="w"> </span>/home/mendel/debian13-build/rootfs<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>/home/mendel/debian13-build/edgetpu-dist
 </code></pre></div>
-<p>libedgetpu を max 版にする場合は、上の転送で <code>std</code> を <code>max</code> に読み替え、<code>prepare-rootfs.sh</code> の末尾に <code>max --accept-max-warning</code> を付けます。max 版は USB Accelerator が高温になるため、<a href="../litert_pycoral/#std-max">警告</a>を読んでから指定してください。省略時は std 版です。</p>
-<p>ボードのパスワード、SSH 公開鍵、NetworkManager 接続設定、Wi-Fi ファームウェア、カーネルモジュール、mdt サービスを rootfs にコピーし、libedgetpu の <code>.deb</code> と PyCoral の venv をインストールします。接続設定などの秘密情報を含むため、rootfs と次の tar は慎重に扱ってください。</p>
-<p>PC 側で rootfs を取得します。sudo のパスワードは端末から入力し、保存しません。</p>
+<p>libedgetpu を max 版にする場合は、上の転送のコマンドの <code>std</code> を <code>max</code> に置き換え、<code>prepare-rootfs.sh</code> のコマンドの末尾に <code>max --accept-max-warning</code> を追加します。max 版では USB Accelerator が高温になるため、<a href="../litert_pycoral/#std-max">警告</a>を読んでから指定してください。省略すると std 版になります。</p>
+<p>スクリプトは、ボードの既存のアカウントのパスワードのハッシュ、SSH 公開鍵、NetworkManager の接続プロファイル、Wi-Fi のファームウェア、カーネルモジュール、mdt のサービスを rootfs にコピーします。また、libedgetpu の <code>.deb</code> と PyCoral の venv を rootfs にインストールします。rootfs と、次の手順で作成する tar は、接続プロファイルなどの秘密情報を含むので、慎重に扱ってください。</p>
+<p>PC で、ボードから rootfs を取得します。ボードの sudo のパスワードは端末から入力します。スクリプトはパスワードを保存しません。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>kernel/debian13/export-rootfs.sh<span class="w"> </span>/home/mendel/debian13-build/rootfs<span class="w"> </span>build/debian13-rootfs.tar
 </code></pre></div>
-<h2 id="2-sd">2. 試験用 SD カードを作成して起動<a class="headerlink" href="#2-sd" title="Permanent link">&para;</a></h2>
-<p><a href="https://coral.ai/docs/dev-board/reflash/">Coral の公式フラッシュパッケージ</a>から <code>recovery.img</code> を取り出します。PC で <code>lsblk</code> を使って試験用 SD のデバイスを特定し、全パーティションをアンマウントしてください。以下の <code>&lt;sd-device&gt;</code> は<strong>消去してよいカード全体</strong>（例: <code>/dev/sda</code>）です。</p>
+<h2 id="2-sd">2. 試験用 SD カードを作成して起動する<a class="headerlink" href="#2-sd" title="Permanent link">&para;</a></h2>
+<p><a href="https://coral.ai/docs/dev-board/reflash/">Coral の公式フラッシュパッケージ</a>から <code>recovery.img</code> を展開します。PC で <code>lsblk</code> を実行して試験用 SD のデバイスを特定し、そのすべてのパーティションをアンマウントしてください。次のコマンドの <code>&lt;sd-device&gt;</code> には、<strong>消去してよいカード全体</strong>のデバイス（例: <code>/dev/sda</code>）を指定します。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>sudo<span class="w"> </span>kernel/debian13/write-sd.sh<span class="w"> </span>--write<span class="w"> </span>&lt;sd-device&gt;<span class="w"> </span>&lt;recovery.img&gt;<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span>build/debian13-rootfs.tar<span class="w"> </span>kernel/out/arch/arm64/boot/Image<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span>kernel/out/arch/arm64/boot/dts/freescale/imx8mq-phanbell.dtb
 </code></pre></div>
-<p>このコマンドは指定ディスクを消去します。書き込み後に電源を切り、試験用 SD を挿入してスイッチを SD モード（1 ON・2 OFF・3 ON・4 ON）にし、シリアルログを監視しながら起動します。Wi-Fi、SSH、<code>mdt devices</code>、venv を有効にした <code>python</code> と実際のモデルでの推論を確認してください。時刻同期が完了するまでは APT の署名確認に失敗することがあります。</p>
-<h2 id="3-emmc-pc">3. eMMC を PC にバックアップ<a class="headerlink" href="#3-emmc-pc" title="Permanent link">&para;</a></h2>
-<p>試験用 SD から起動中に PC で実行します。保存先は存在しないディレクトリを指定します。sudo パスワードを入力すると、eMMC 本体とブート領域 0・1 をそれぞれ圧縮し、展開後のバイト数とチェックサムを検証します。バックアップには個人情報が含まれます。</p>
+<p>このコマンドは、指定したディスクの内容を消去します。書き込みが終わったら、ボードの電源を切り、試験用 SD を挿入して、ブートスイッチを SD モード（1 ON・2 OFF・3 ON・4 ON）にします。シリアルコンソールのログを確認しながら、ボードを起動します。起動後に、Wi-Fi、SSH、<code>mdt devices</code> と、venv を有効にした <code>python</code> での実際のモデルの推論を確認してください。時刻の同期が完了するまでは、APT の署名の検証に失敗することがあります。</p>
+<h2 id="3-emmc-pc">3. eMMC を PC にバックアップする<a class="headerlink" href="#3-emmc-pc" title="Permanent link">&para;</a></h2>
+<p>ボードが試験用 SD から起動している状態で、PC で次のコマンドを実行します。保存先には、存在しないディレクトリを指定します。ボードの sudo のパスワードを入力すると、スクリプトは eMMC のユーザー領域とブート領域 0・1 をそれぞれ圧縮して保存し、展開後のバイト数とチェックサムを検証します。バックアップには個人情報が含まれます。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>kernel/debian13/backup-emmc.sh<span class="w"> </span>backups/emmc-before-debian13
 </code></pre></div>
-<p>今回のバックアップは <code>backups/emmc-before-debian13/</code> にあり、<code>SHA256SUMS</code> で再検査できます。これは eMMC のバックアップです。別の <code>/home</code> 用 SD カードのデータは含みません。復元には試験用 SD などで起動し、対象デバイスとブート領域の書き込み保護を確認する必要があります。</p>
-<h2 id="4-emmc">4. eMMC に移行<a class="headerlink" href="#4-emmc" title="Permanent link">&para;</a></h2>
-<p>バックアップの成功と試験起動を確認したうえで、PC からスクリプトを転送します。</p>
+<p>今回のバックアップは <code>backups/emmc-before-debian13/</code> にあり、<code>SHA256SUMS</code> で再検証できます。これは eMMC のバックアップで、別の <code>/home</code> 用 SD カードのデータは含みません。復元するときは、試験用 SD など、eMMC 以外のデバイスから起動し、書き込み先のデバイスと、ブート領域の書き込み保護を確認する必要があります。</p>
+<h2 id="4-emmc">4. eMMC に移行する<a class="headerlink" href="#4-emmc" title="Permanent link">&para;</a></h2>
+<p>バックアップの成功と、試験用 SD からの起動を確認してから、PC からスクリプトを転送します。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/debian13-build<span class="w"> </span>scripts/deploy.sh<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span>kernel/debian13/install-emmc.sh:install-emmc.sh
 </code></pre></div>
-<p>試験用 SD で起動中のボードにログインし、実行します。この操作は eMMC の rootfs を初期化します。既存の eMMC <code>/boot</code> を読み取り専用で確認し、カーネル・DTB が試験用 SD と一致する場合のみ進みます。パーティションテーブルと eMMC の U-Boot は書き換えません。</p>
+<p>試験用 SD から起動しているボードにログインし、次のコマンドを実行します。スクリプトは、eMMC のルートパーティションをフォーマットし、試験用 SD の rootfs をコピーします。その前に、既存の eMMC の <code>/boot</code> を読み取り専用でマウントし、カーネルと DTB が試験用 SD のものと一致する場合だけ処理を続けます。パーティションテーブルと eMMC の U-Boot は書き換えません。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>sudo<span class="w"> </span>bash<span class="w"> </span>/home/mendel/debian13-build/install-emmc.sh<span class="w"> </span>--write-emmc
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>sudo<span class="w"> </span>poweroff
 </code></pre></div>
-<p>電源を外し、eMMC モード（1 ON・2 OFF・3 OFF・4 OFF）に戻して起動します。<code>findmnt /</code>、<code>findmnt /boot</code>、<code>mdt devices</code> と PyCoral 推論を確認します。試験用 SD は切り戻し用に保管できます。</p>
+<p>電源を外し、ブートスイッチを eMMC モード（1 ON・2 OFF・3 OFF・4 OFF）に戻して起動します。<code>findmnt /</code>、<code>findmnt /boot</code>、<code>mdt devices</code> と、PyCoral での推論を確認します。試験用 SD は、復旧用に保管しておけます。</p>
 <h2 id="5-home-sd">5. 元の <code>/home</code> 用 SD を戻す<a class="headerlink" href="#5-home-sd" title="Permanent link">&para;</a></h2>
-<p>安全に電源を切って元の SD カードに交換し、eMMC モードで起動します。<code>lsblk -f</code> で UUID を確認し、PC から転送します。</p>
+<p>ボードをシャットダウンして電源を外し、試験用 SD を元の <code>/home</code> 用 SD カードに交換して、eMMC モードで起動します。<code>lsblk -f</code> で SD カードの UUID を確認し、PC からスクリプトを転送します。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/debian13-build<span class="w"> </span>scripts/deploy.sh<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span>kernel/debian13/restore-home.sh:restore-home.sh
 </code></pre></div>
-<p>ボードにログインして実行します。既存のファイルは上書きせず、eMMC <code>/home</code> の新規ファイルだけを SD に追加します。SD に PyCoral venv（<code>~/.litert</code>）が既にある場合は統合せず、そのまま残します。SSH 鍵が異なる場合は停止するので、内容を確認してから手動で統合してください。</p>
+<p>ボードにログインし、次のコマンドを実行します。スクリプトは、SD にある既存のファイルを上書きせず、eMMC の <code>/home</code> にだけあるファイルを SD にコピーします。SD に PyCoral の venv（<code>~/.litert</code>）がすでにある場合は、eMMC の venv を統合せず、SD の venv をそのまま残します。SSH 鍵が eMMC と SD で異なる場合は、スクリプトがエラーで終了します。内容を確認してから、手動で統合してください。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>sudo<span class="w"> </span>bash<span class="w"> </span>/home/mendel/debian13-build/restore-home.sh<span class="w"> </span>--mount-home
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>sudo<span class="w"> </span>reboot
 </code></pre></div>
-<p>再起動後に <code>findmnt /home</code> と元のデータ、SSH、推論を確認します。元の <code>fstab</code> は <code>/etc/fstab.before-home-sd</code> に保存されます。</p>
-<p>再実行用スクリプトで確認した範囲は、冒頭の「移行時の構成との違い」を参照してください。</p>
+<p>再起動後に、<code>findmnt /home</code>、元のデータ、SSH、推論を確認します。変更前の <code>fstab</code> は、<code>/etc/fstab.before-home-sd</code> に保存されています。</p>
+<p>変更後のスクリプトで確認した範囲は、冒頭の「移行時の構成との違い」を参照してください。</p>
 
 
 

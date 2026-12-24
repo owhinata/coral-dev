@@ -888,7 +888,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_7" class="md-nav__link">
+  <a href="#results" class="md-nav__link">
     <span class="md-ellipsis">
       
         測定結果
@@ -899,10 +899,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_8" class="md-nav__link">
+  <a href="#_7" class="md-nav__link">
     <span class="md-ellipsis">
       
-        制限
+        制限事項
       
     </span>
   </a>
@@ -1313,8 +1313,8 @@
 
 
 <h1 id="edge-tpu-c">Edge TPU で画像分類（C++）<a class="headerlink" href="#edge-tpu-c" title="Permanent link">&para;</a></h1>
-<p><code>apps/edgetpu-classify/</code> は、C++ から Edge TPU を使うサンプルです。LiteRT の C API（<code>libtensorflowlite_c.so.2</code>）で推論し、Edge TPU は libedgetpu（<code>edgetpu_c.h</code>）のデリゲートとして組み込みます。どちらのライブラリも、ボードのシステムにインストールした共有ライブラリを使います。</p>
-<p>MobileNet V2 で画像を分類し、上位のクラスを表示します。<code>--cpu</code> を付けると、同じ処理を CPU（XNNPACK）で実行します。</p>
+<p><code>apps/edgetpu-classify/</code> は、C++ から Edge TPU を使うサンプルです。推論には LiteRT の C API（<code>libtensorflowlite_c.so.2</code>）を使い、Edge TPU は libedgetpu（<code>edgetpu_c.h</code>）のデリゲートとしてインタープリターに追加します。どちらのライブラリも、ボードのシステムにインストールした共有ライブラリを使います。</p>
+<p>このサンプルは、MobileNet V2 で画像を分類し、スコアが上位のクラスを表示します。<code>--cpu</code> を指定すると、同じ処理を CPU（XNNPACK）で実行します。</p>
 <h2 id="_1">構成<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1326,28 +1326,30 @@
 <tbody>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/CMakeLists.txt">CMakeLists.txt</a></td>
-<td>ビルド、モデルの取得、デプロイ、ctest</td>
+<td>ビルド、モデルのダウンロード、デプロイ、ctest</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/src/main.cc">src/main.cc</a></td>
-<td>LiteRT の C API と Edge TPU / XNNPACK のデリゲートで分類</td>
+<td>LiteRT の C API と、Edge TPU または XNNPACK のデリゲートによる分類</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/src/image.h">src/image.h</a> / <a href="https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/src/image.cc">image.cc</a></td>
-<td>BMP の読み込みと縮小（画像ライブラリを使わないため）</td>
+<td>BMP の読み込みとリサイズ（アプリが画像ライブラリに依存しないようにするため）</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/cmake/coral-edgetpu.cmake">cmake/coral-edgetpu.cmake</a></td>
-<td>libedgetpu と LiteRT をリンクするための共通モジュール</td>
+<td>libedgetpu と LiteRT をリンクするための、共通の CMake モジュール</td>
 </tr>
 </tbody>
 </table>
 <h2 id="_2">前提条件<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <ul>
-<li>PC に Docker（クロスコンパイラはイメージの中で動きます。<a href="../../setup/getting_started/#cross-compiler">クロスコンパイラ</a>参照）</li>
-<li>ボードに libedgetpu と LiteRT の C API がインストールされていること（<code>edgetpu/install-board.sh</code>、<a href="../../technical/litert_pycoral/">LiteRT + PyCoral</a>参照）</li>
+<li>PC に Docker がインストールされていること（クロスコンパイラーは、Docker イメージの中で実行されます。<a href="../../setup/getting_started/#cross-compiler">クロスコンパイラー</a> を参照）</li>
+<li>PC に git、CMake 3.25 以上、Ninja がインストールされていること（アプリの設定時に、<code>cmake/edgetpu-build.cmake</code> が <code>edgetpu/</code> のプロジェクトを <code>-G Ninja</code> で設定してビルドします。このプロジェクトは CMake 3.25 以上を要求し、ソースを git で取得します）</li>
+<li>インターネット接続。初回の設定では、モデルとテストデータのダウンロードのほかに、Docker イメージの作成と、<code>edgetpu/</code> のビルドに使うソース（LiteRT など）の取得に使います</li>
+<li>ボードに libedgetpu と LiteRT の C API がインストールされていること（<code>edgetpu/install-board.sh</code> でインストールします。<a href="../../technical/litert_pycoral/">LiteRT + PyCoral</a> を参照）</li>
 </ul>
-<p>ボードに入るパッケージは次の 4 つです。</p>
+<p>ボードにインストールするパッケージは、次の 4 つです。</p>
 <table>
 <thead>
 <tr>
@@ -1375,22 +1377,22 @@
 </tbody>
 </table>
 <h2 id="_3">ビルド<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
-<p>リポジトリのルートで実行します。</p>
+<p>次のコマンドを、リポジトリのルートで実行します。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cmake<span class="w"> </span>-G<span class="w"> </span>Ninja<span class="w"> </span>-B<span class="w"> </span>build/edgetpu-classify<span class="w"> </span>-S<span class="w"> </span>apps/edgetpu-classify<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span>-DCMAKE_TOOLCHAIN_FILE<span class="o">=</span><span class="k">$(</span><span class="nb">pwd</span><span class="k">)</span>/cmake/toolchain-coral-aarch64.cmake
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpu-classify
 </code></pre></div>
-<p>初回の <code>cmake</code> は、次の 2 つを自動で行います。</p>
+<p>初回の <code>cmake</code> は、次の 2 つの処理を自動で実行します。</p>
 <ul>
-<li><code>build/edgetpu/</code> で libedgetpu と LiteRT をビルドし、ボードに入れるのと同じ <code>.deb</code> を <code>build/edgetpu/sysroot/</code> に展開します（初回は十数分）。アプリはこの中のライブラリにリンクします。</li>
-<li>モデル（<code>mobilenet_v2_1.0_224_quant_edgetpu.tflite</code>、CPU 用の <code>mobilenet_v2_1.0_224_quant.tflite</code>）、ラベル、サンプル画像を <a href="https://github.com/google-coral/test_data">google-coral/test_data</a> から取得します。</li>
+<li><code>build/edgetpu/</code> で libedgetpu と LiteRT をビルドし、ボードにインストールするものと同じ <code>.deb</code> を <code>build/edgetpu/sysroot/</code> に展開します（初回のビルドには十数分かかります）。アプリは、この sysroot の中のライブラリをリンクします。</li>
+<li>モデル（<code>mobilenet_v2_1.0_224_quant_edgetpu.tflite</code>、CPU 用の <code>mobilenet_v2_1.0_224_quant.tflite</code>）、ラベル、サンプル画像を <a href="https://github.com/google-coral/test_data">google-coral/test_data</a> からダウンロードします。</li>
 </ul>
 <h2 id="_4">デプロイと実行<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpu-classify<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">  </span><span class="c1"># 実行ファイル、モデル、画像をボードへ転送</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpu-classify<span class="w"> </span>--target<span class="w"> </span>run<span class="w">     </span><span class="c1"># Edge TPU で分類</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nb">cd</span><span class="w"> </span>build/edgetpu-classify<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-V<span class="w">                 </span><span class="c1"># Edge TPU と CPU で分類</span>
 </code></pre></div>
-<p><code>run</code> の出力例です。1 回目はモデルを Edge TPU に書き込むぶん遅くなります。</p>
+<p>次は、<code>run</code> の出力例です。<code>ms</code> の行は、推論（<code>TfLiteInterpreterInvoke()</code> の呼び出し）1 回ごとの時間です。1 回目の推論は、モデルを Edge TPU に書き込む処理を含みます。この例では、1 回目の推論に 2 回目以降より長い時間がかかりました。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>LiteRT 2.19.0
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>Edge TPU: /dev/apex_0 (PCIe), runtime BuildLabel(COMPILER=14.2.0,DATE=Dec 12 2026,TIME=03:49:56), RuntimeVersion(14)
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>13.50 ms
@@ -1403,12 +1405,12 @@
 <a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>suit, suit of clothes: 0.01172
 <a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>racket, racquet: 0.00781
 </code></pre></div>
-<p><code>LiteRT 2.19.0</code> は C API の <code>TfLiteVersion()</code> の値です。LiteRT v2.4.2 のソースは、TensorFlow 由来のこの番号を返します。</p>
-<p>ボード上で直接実行する場合のオプションは次のとおりです。</p>
+<p><code>LiteRT 2.19.0</code> は、C API の <code>TfLiteVersion()</code> が返す値です。LiteRT v2.4.2 のソースは、TensorFlow から引き継いだこのバージョン番号を返します。</p>
+<p>ボード上でアプリを直接実行するときのオプションは、次のとおりです。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>edgetpu_classify --model FILE --input FILE.bmp [--labels FILE] [--top_k N] [--count N] [--threads N] [--cpu]
 </code></pre></div>
 <h2 id="_5">自分のアプリで使う<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
-<p><code>CMakeLists.txt</code> で共通モジュールを読み込み、<code>coral::edgetpu</code> をリンクします。LiteRT（<code>coral::litert</code>）も一緒にリンクされます。</p>
+<p><code>CMakeLists.txt</code> で共通の CMake モジュールをインクルードし、<code>coral::edgetpu</code> をリンクします。LiteRT（<code>coral::litert</code>）も、同時にリンクされます。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">cmake_minimum_required</span><span class="p">(</span><span class="s">VERSION</span><span class="w"> </span><span class="s">3.16</span><span class="p">)</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">project</span><span class="p">(</span><span class="s">my_app</span><span class="w"> </span><span class="s">CXX</span><span class="p">)</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
@@ -1427,7 +1429,7 @@
 <tbody>
 <tr>
 <td><code>coral::edgetpu</code></td>
-<td><code>libedgetpu.so.1</code>、<code>edgetpu_c.h</code> / <code>edgetpu.h</code>。<code>coral::litert</code> を含む</td>
+<td><code>libedgetpu.so.1</code>、<code>edgetpu_c.h</code> / <code>edgetpu.h</code>。<code>coral::litert</code> も同時にリンクする</td>
 </tr>
 <tr>
 <td><code>coral::litert</code></td>
@@ -1435,7 +1437,7 @@
 </tr>
 </tbody>
 </table>
-<p>コードの流れは次のとおりです（エラー処理は省略）。</p>
+<p>コードの流れは、次のとおりです（エラー処理は省略しています）。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="cp">#include</span><span class="w"> </span><span class="cpf">"edgetpu_c.h"</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="cp">#include</span><span class="w"> </span><span class="cpf">"tflite/c/c_api.h"</span>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
@@ -1462,25 +1464,25 @@
 </code></pre></div>
 <h2 id="_6">仕組み<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
 <h3 id="litert">LiteRT を共有ライブラリにする理由<a class="headerlink" href="#litert" title="Permanent link">&para;</a></h3>
-<p>libedgetpu が公開しているのは、Edge TPU のデバイス管理とデリゲートの関数（15 個）だけです。モデルの読み込みや CPU の演算を行うインタープリターは含まれていません。ボードの LiteRT は Python の wheel（<code>ai-edge-litert</code>）の中にしかないため、C/C++ 用に LiteRT の C API を共有ライブラリとしてビルドし、<code>.deb</code> でシステムにインストールしています。</p>
+<p>libedgetpu が公開している関数は、Edge TPU のデバイス管理とデリゲートの関数（15 個）だけです。モデルの読み込みと CPU での演算を行うインタープリターは、libedgetpu に含まれていません。ボード上の LiteRT は、Python の wheel（<code>ai-edge-litert</code>）に含まれるものだけでした。そのため、C/C++ 用に LiteRT の C API を共有ライブラリとしてビルドし、<code>.deb</code> でシステムにインストールしています。</p>
 <ul>
-<li><strong>C API を使う</strong>: C++ の API は ABI が安定していないため、バージョンの異なるライブラリと組み合わせると壊れます。C API は 2.x の間で互換性が保たれます。SONAME は <code>libtensorflowlite_c.so.2</code> です（上流のビルドには版番号がないため付けています。<a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L282-L297">edgetpu/CMakeLists.txt</a>）。</li>
-<li><strong>バージョンを揃える</strong>: libedgetpu をビルドしたのと同じ LiteRT v2.4.2 のソースからビルドします。</li>
-<li><strong>ヘッダー</strong>: C API のヘッダーは互いを <code>tflite/...</code> で参照し、<code>edgetpu_c.h</code> は <code>tensorflow/lite/c/common.h</code> を参照します。<code>libtensorflowlite-c-dev</code> は <code>/usr/include/tflite/</code> に必要な 16 個のヘッダーを入れ、<code>/usr/include/tensorflow/lite</code> を <code>tflite</code> へのシンボリックリンクにしています。</li>
+<li><strong>C API を使う</strong>: C++ の API は ABI が安定していないため、バージョンの異なるライブラリとは組み合わせて使えません。C API は、2.x の間で互換性が保たれます。SONAME は <code>libtensorflowlite_c.so.2</code> です。上流のビルドは SONAME にバージョン番号を含めないため、このリポジトリのビルドで追加しています（<a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L282-L297">edgetpu/CMakeLists.txt</a>）。</li>
+<li><strong>バージョンをそろえる</strong>: C API のライブラリは、libedgetpu のビルドに使ったものと同じ LiteRT v2.4.2 のソースからビルドします。</li>
+<li><strong>ヘッダー</strong>: C API のヘッダーは、互いを <code>tflite/...</code> のパスでインクルードします。<code>edgetpu_c.h</code> は、<code>tensorflow/lite/c/common.h</code> をインクルードします。<code>libtensorflowlite-c-dev</code> は、必要な 16 個のヘッダーを <code>/usr/include/tflite/</code> にインストールし、<code>/usr/include/tensorflow/lite</code> を <code>tflite</code> へのシンボリックリンクにします。</li>
 </ul>
 <h3 id="sysroot">sysroot<a class="headerlink" href="#sysroot" title="Permanent link">&para;</a></h3>
-<p><a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/cmake/coral-edgetpu.cmake">coral-edgetpu.cmake</a> は、<code>build/edgetpu/sysroot/</code> のライブラリとヘッダーを <code>coral::edgetpu</code> / <code>coral::litert</code> として定義します。sysroot は <a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L299-L312">edgetpu/CMakeLists.txt</a> がボード用の <code>.deb</code> を展開したもので、アプリはボードにインストールされるものと同じライブラリにリンクします。</p>
-<p>アプリの <code>cmake</code> の設定時に、<code>build/edgetpu</code> を設定（初回だけ）してビルドします。最新なら何もしません。<code>edgetpu/versions.env</code> やパッチを変更した場合も、ここでソースの取り直しとビルドが行われます。</p>
+<p><a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/cmake/coral-edgetpu.cmake">coral-edgetpu.cmake</a> は、<code>build/edgetpu/sysroot/</code> のライブラリとヘッダーを、インポートターゲット <code>coral::edgetpu</code> / <code>coral::litert</code> として定義します。sysroot は、<a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L299-L312">edgetpu/CMakeLists.txt</a> がボード用の <code>.deb</code> を展開したものです。そのため、アプリは、ボードにインストールされるものと同じライブラリをリンクします。</p>
+<p>アプリの <code>cmake</code> の設定時に、このモジュールが <code>build/edgetpu</code> を設定し（初回だけ）、ビルドします。<code>build/edgetpu</code> が最新の状態なら、このビルドは何も行いません。<code>edgetpu/versions.env</code> またはパッチを変更した場合も、このときにソースの再取得とビルドが行われます。</p>
 <h3 id="cpu-xnnpack-qu8">CPU では XNNPACK の QU8 を有効にする<a class="headerlink" href="#cpu-xnnpack-qu8" title="Permanent link">&para;</a></h3>
-<p>Coral のモデルは uint8 で量子化されています。XNNPACK のデリゲートは、既定では uint8 の演算を受け持たず、LiteRT 自身の遅い実装で計算されます。<code>--cpu</code> では、<code>TFLITE_XNNPACK_DELEGATE_FLAG_QU8</code> を付けた XNNPACK のデリゲートを明示的に作っています。</p>
-<h2 id="_7">測定結果<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
-<p>Coral Dev Board（Debian 13、カーネル 7.3、LiteRT 2.4.2、libedgetpu max 版）、<code>grace_hopper.bmp</code> での 1 回の推論時間です。CPU は 4 スレッドです。</p>
+<p>Coral のモデルは、uint8 に量子化されています。XNNPACK のデリゲートは、既定では uint8 の演算を処理しません。その場合、uint8 の演算は、LiteRT の組み込みの実装で実行されます。測定では、この実装での推論時間は、QU8 を有効にした XNNPACK より長くなりました（<a href="#results">測定結果</a>）。<code>--cpu</code> を指定すると、アプリは <code>TFLITE_XNNPACK_DELEGATE_FLAG_QU8</code> を指定した XNNPACK のデリゲートを明示的に作成します。</p>
+<h2 id="results">測定結果<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
+<p>測定条件は、Coral Dev Board（Debian 13、カーネル 7.3、LiteRT 2.4.2、libedgetpu max 版）、モデル MobileNet V2、入力画像 <code>grace_hopper.bmp</code> です。推論時間は、<code>TfLiteInterpreterInvoke()</code> の呼び出し 1 回の時間で、画像の読み込みとリサイズを含みません。CPU の行は、4 スレッドで測定しました。</p>
 <table>
 <thead>
 <tr>
 <th>実行先</th>
 <th>推論時間</th>
-<th>1 位のクラス</th>
+<th>1 位のクラスとスコア</th>
 </tr>
 </thead>
 <tbody>
@@ -1501,11 +1503,11 @@
 </tr>
 </tbody>
 </table>
-<p><code>benchmark_model</code> での値（Edge TPU 2.90 ms、CPU 23.05 ms、<a href="../litert_benchmark/">LiteRT ベンチマーク</a>）と同程度です。</p>
-<h2 id="_8">制限<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<p>Edge TPU と CPU（XNNPACK、QU8 あり）の推論時間は、<code>benchmark_model</code> での測定値（Edge TPU 2.90 ms、CPU 23.05 ms、<a href="../litert_benchmark/">LiteRT ベンチマーク</a>）と同程度でした。</p>
+<h2 id="_7">制限事項<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
 <ul>
-<li>入力画像は非圧縮の 24 / 32 ビット BMP だけです。縦横比は保たずに、モデルの入力サイズに縮小します。</li>
-<li>入出力が uint8 の分類モデルだけを扱います。</li>
+<li>入力画像は、非圧縮の 24 ビットまたは 32 ビットの BMP だけです。アプリは、縦横比を保たずに、画像をモデルの入力サイズにリサイズします。</li>
+<li>入力と出力が uint8 の分類モデルだけに対応しています。</li>
 </ul>
 
 

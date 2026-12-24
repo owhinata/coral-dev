@@ -1313,8 +1313,8 @@
 
 
 <h1 id="image-classification-on-the-edge-tpu-c">Image Classification on the Edge TPU (C++)<a class="headerlink" href="#image-classification-on-the-edge-tpu-c" title="Permanent link">&para;</a></h1>
-<p><code>apps/edgetpu-classify/</code> is an example of using the Edge TPU from C++. It runs inference with LiteRT's C API (<code>libtensorflowlite_c.so.2</code>) and adds the Edge TPU as a delegate from libedgetpu (<code>edgetpu_c.h</code>). Both are the shared libraries installed system-wide on the board.</p>
-<p>It classifies an image with MobileNet V2 and prints the top classes. With <code>--cpu</code> the same runs on the CPU (XNNPACK).</p>
+<p><code>apps/edgetpu-classify/</code> is a sample that uses the Edge TPU from C++. It runs inference with the LiteRT C API (<code>libtensorflowlite_c.so.2</code>) and adds the Edge TPU to the interpreter as a delegate from libedgetpu (<code>edgetpu_c.h</code>). Both are shared libraries installed system-wide on the board.</p>
+<p>The sample classifies an image with MobileNet V2 and prints the classes with the highest scores. With <code>--cpu</code>, it runs the same processing on the CPU (XNNPACK).</p>
 <h2 id="files">Files<a class="headerlink" href="#files" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1326,28 +1326,30 @@
 <tbody>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/CMakeLists.txt">CMakeLists.txt</a></td>
-<td>Build, model download, deploy, ctest</td>
+<td>Build, model download, deployment, ctest</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/src/main.cc">src/main.cc</a></td>
-<td>Classification with LiteRT's C API and the Edge TPU / XNNPACK delegates</td>
+<td>Classification with the LiteRT C API and the Edge TPU or XNNPACK delegate</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/src/image.h">src/image.h</a> / <a href="https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/src/image.cc">image.cc</a></td>
-<td>BMP reading and resizing (no image library needed)</td>
+<td>BMP reading and resizing (so that the app does not depend on an image library)</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/cmake/coral-edgetpu.cmake">cmake/coral-edgetpu.cmake</a></td>
-<td>Shared module for linking libedgetpu and LiteRT</td>
+<td>Shared CMake module for linking libedgetpu and LiteRT</td>
 </tr>
 </tbody>
 </table>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Docker on the PC (the cross-compiler runs inside an image; see <a href="../../setup/getting_started/#cross-compiler">Cross-Compiler</a>)</li>
-<li>libedgetpu and LiteRT's C API installed on the board (<code>edgetpu/install-board.sh</code>; see <a href="../../technical/litert_pycoral/">LiteRT + PyCoral</a>)</li>
+<li>Docker installed on the PC (the cross-compiler runs inside a Docker image; see <a href="../../setup/getting_started/#cross-compiler">Cross-Compiler</a>)</li>
+<li>git, CMake 3.25 or later and Ninja installed on the PC (when the app is configured, <code>cmake/edgetpu-build.cmake</code> configures the <code>edgetpu/</code> project with <code>-G Ninja</code> and builds it; that project requires CMake 3.25 or later and fetches its sources with git)</li>
+<li>Internet access. The first configuration uses it to download the models and the test data, to create the Docker image, and to fetch the sources that the <code>edgetpu/</code> build uses (LiteRT and others)</li>
+<li>libedgetpu and the LiteRT C API installed on the board (install them with <code>edgetpu/install-board.sh</code>; see <a href="../../technical/litert_pycoral/">LiteRT + PyCoral</a>)</li>
 </ul>
-<p>These four packages go onto the board:</p>
+<p>The following four packages are installed on the board.</p>
 <table>
 <thead>
 <tr>
@@ -1375,22 +1377,22 @@
 </tbody>
 </table>
 <h2 id="build">Build<a class="headerlink" href="#build" title="Permanent link">&para;</a></h2>
-<p>Run from the repository root.</p>
+<p>Run the following commands from the repository root.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cmake<span class="w"> </span>-G<span class="w"> </span>Ninja<span class="w"> </span>-B<span class="w"> </span>build/edgetpu-classify<span class="w"> </span>-S<span class="w"> </span>apps/edgetpu-classify<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span>-DCMAKE_TOOLCHAIN_FILE<span class="o">=</span><span class="k">$(</span><span class="nb">pwd</span><span class="k">)</span>/cmake/toolchain-coral-aarch64.cmake
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpu-classify
 </code></pre></div>
-<p>The first <code>cmake</code> run does two things on its own:</p>
+<p>The first <code>cmake</code> run does the following two things automatically.</p>
 <ul>
-<li>It builds libedgetpu and LiteRT in <code>build/edgetpu/</code> and unpacks the same <code>.deb</code> packages that go onto the board into <code>build/edgetpu/sysroot/</code> (ten minutes or more the first time). The app links against the libraries in there.</li>
+<li>It builds libedgetpu and LiteRT in <code>build/edgetpu/</code> and extracts the same <code>.deb</code> packages that are installed on the board into <code>build/edgetpu/sysroot/</code> (the first build takes ten minutes or more). The app links against the libraries in this sysroot.</li>
 <li>It downloads the models (<code>mobilenet_v2_1.0_224_quant_edgetpu.tflite</code>, and <code>mobilenet_v2_1.0_224_quant.tflite</code> for the CPU), the labels and a sample image from <a href="https://github.com/google-coral/test_data">google-coral/test_data</a>.</li>
 </ul>
 <h2 id="deploy-and-run">Deploy and Run<a class="headerlink" href="#deploy-and-run" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpu-classify<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">  </span><span class="c1"># executable, models and image to the board</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpu-classify<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">  </span><span class="c1"># transfer the executable, models and image to the board</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpu-classify<span class="w"> </span>--target<span class="w"> </span>run<span class="w">     </span><span class="c1"># classify on the Edge TPU</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nb">cd</span><span class="w"> </span>build/edgetpu-classify<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>-V<span class="w">                 </span><span class="c1"># classify on the Edge TPU and the CPU</span>
 </code></pre></div>
-<p>Example output of <code>run</code>. The first inference is slower because the model is written to the Edge TPU.</p>
+<p>The following is an example of the output of <code>run</code>. Each <code>ms</code> line is the time of one inference (one call to <code>TfLiteInterpreterInvoke()</code>). The first inference includes writing the model to the Edge TPU. In this example, the first inference took longer than the later ones.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>LiteRT 2.19.0
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>Edge TPU: /dev/apex_0 (PCIe), runtime BuildLabel(COMPILER=14.2.0,DATE=Dec 12 2026,TIME=03:49:56), RuntimeVersion(14)
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>13.50 ms
@@ -1403,12 +1405,12 @@
 <a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>suit, suit of clothes: 0.01172
 <a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>racket, racquet: 0.00781
 </code></pre></div>
-<p><code>LiteRT 2.19.0</code> is what the C API's <code>TfLiteVersion()</code> returns: the LiteRT v2.4.2 sources report this number inherited from TensorFlow.</p>
-<p>Options when running it on the board directly:</p>
+<p><code>LiteRT 2.19.0</code> is the value that the C API's <code>TfLiteVersion()</code> returns. The LiteRT v2.4.2 sources return this version number, which is inherited from TensorFlow.</p>
+<p>The options for running the app directly on the board are as follows.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>edgetpu_classify --model FILE --input FILE.bmp [--labels FILE] [--top_k N] [--count N] [--threads N] [--cpu]
 </code></pre></div>
 <h2 id="using-it-in-your-own-app">Using It in Your Own App<a class="headerlink" href="#using-it-in-your-own-app" title="Permanent link">&para;</a></h2>
-<p>Include the shared module in <code>CMakeLists.txt</code> and link <code>coral::edgetpu</code>. LiteRT (<code>coral::litert</code>) comes along.</p>
+<p>In <code>CMakeLists.txt</code>, include the shared CMake module and link <code>coral::edgetpu</code>. LiteRT (<code>coral::litert</code>) is linked along with it.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">cmake_minimum_required</span><span class="p">(</span><span class="s">VERSION</span><span class="w"> </span><span class="s">3.16</span><span class="p">)</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">project</span><span class="p">(</span><span class="s">my_app</span><span class="w"> </span><span class="s">CXX</span><span class="p">)</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
@@ -1427,7 +1429,7 @@
 <tbody>
 <tr>
 <td><code>coral::edgetpu</code></td>
-<td><code>libedgetpu.so.1</code>, <code>edgetpu_c.h</code> / <code>edgetpu.h</code>. Includes <code>coral::litert</code></td>
+<td><code>libedgetpu.so.1</code>, <code>edgetpu_c.h</code> / <code>edgetpu.h</code>. Also links <code>coral::litert</code></td>
 </tr>
 <tr>
 <td><code>coral::litert</code></td>
@@ -1435,7 +1437,7 @@
 </tr>
 </tbody>
 </table>
-<p>The code goes like this (error handling left out):</p>
+<p>The code flow is as follows (error handling is omitted).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="cp">#include</span><span class="w"> </span><span class="cpf">"edgetpu_c.h"</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="cp">#include</span><span class="w"> </span><span class="cpf">"tflite/c/c_api.h"</span>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
@@ -1455,32 +1457,32 @@
 <a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="n">TfLiteInterpreterInvoke</span><span class="p">(</span><span class="n">interpreter</span><span class="p">);</span>
 <a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="k">const</span><span class="w"> </span><span class="n">TfLiteTensor</span><span class="o">*</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TfLiteInterpreterGetOutputTensor</span><span class="p">(</span><span class="n">interpreter</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
 <a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>
-<a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a><span class="n">TfLiteInterpreterDelete</span><span class="p">(</span><span class="n">interpreter</span><span class="p">);</span><span class="w">  </span><span class="c1">// before the delegate</span>
+<a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a><span class="n">TfLiteInterpreterDelete</span><span class="p">(</span><span class="n">interpreter</span><span class="p">);</span><span class="w">  </span><span class="c1">// delete it before the delegate</span>
 <a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a><span class="n">edgetpu_free_delegate</span><span class="p">(</span><span class="n">delegate</span><span class="p">);</span>
 <a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a><span class="n">TfLiteInterpreterOptionsDelete</span><span class="p">(</span><span class="n">options</span><span class="p">);</span>
 <a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a><span class="n">TfLiteModelDelete</span><span class="p">(</span><span class="n">model</span><span class="p">);</span>
 </code></pre></div>
 <h2 id="how-it-works">How It Works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <h3 id="why-litert-is-a-shared-library">Why LiteRT Is a Shared Library<a class="headerlink" href="#why-litert-is-a-shared-library" title="Permanent link">&para;</a></h3>
-<p>libedgetpu exports only the device handling and delegate functions of the Edge TPU (15 of them). The interpreter, which loads models and runs the CPU ops, is not in it. On the board LiteRT exists only inside the Python wheel (<code>ai-edge-litert</code>), so LiteRT's C API is built as a shared library for C/C++ and installed system-wide as a <code>.deb</code>.</p>
+<p>libedgetpu exports only the Edge TPU device management and delegate functions (15 functions). It does not contain the interpreter, which loads models and runs the CPU operations. On the board, LiteRT was available only inside the Python wheel (<code>ai-edge-litert</code>). For this reason, the LiteRT C API is built as a shared library for C/C++ and installed system-wide as a <code>.deb</code>.</p>
 <ul>
-<li><strong>The C API</strong>: the C++ API has no stable ABI and breaks when combined with a library of another version. The C API stays compatible within 2.x. The soname is <code>libtensorflowlite_c.so.2</code> (the upstream build has no version in it, so one is added: <a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L282-L297">edgetpu/CMakeLists.txt</a>).</li>
-<li><strong>Same version</strong>: it is built from the same LiteRT v2.4.2 sources as libedgetpu.</li>
-<li><strong>Headers</strong>: the C API headers include each other as <code>tflite/...</code>, and <code>edgetpu_c.h</code> includes <code>tensorflow/lite/c/common.h</code>. <code>libtensorflowlite-c-dev</code> puts the 16 headers needed into <code>/usr/include/tflite/</code> and makes <code>/usr/include/tensorflow/lite</code> a symbolic link to <code>tflite</code>.</li>
+<li><strong>Use the C API</strong>: the C++ API has no stable ABI, so it cannot be combined with a library of a different version. The C API stays compatible within 2.x. The SONAME is <code>libtensorflowlite_c.so.2</code>. The upstream build puts no version number in the SONAME, so this repository's build adds one (<a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L282-L297">edgetpu/CMakeLists.txt</a>).</li>
+<li><strong>Use the same version</strong>: the C API library is built from the same LiteRT v2.4.2 sources that were used to build libedgetpu.</li>
+<li><strong>Headers</strong>: the C API headers include each other with <code>tflite/...</code> paths. <code>edgetpu_c.h</code> includes <code>tensorflow/lite/c/common.h</code>. <code>libtensorflowlite-c-dev</code> installs the 16 required headers into <code>/usr/include/tflite/</code> and makes <code>/usr/include/tensorflow/lite</code> a symbolic link to <code>tflite</code>.</li>
 </ul>
 <h3 id="the-sysroot">The Sysroot<a class="headerlink" href="#the-sysroot" title="Permanent link">&para;</a></h3>
-<p><a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/cmake/coral-edgetpu.cmake">coral-edgetpu.cmake</a> defines the libraries and headers in <code>build/edgetpu/sysroot/</code> as <code>coral::edgetpu</code> / <code>coral::litert</code>. The sysroot holds the board's <code>.deb</code> packages unpacked by <a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L299-L312">edgetpu/CMakeLists.txt</a>, so the app links against the same libraries that get installed on the board.</p>
-<p>When the app is configured, <code>cmake</code> configures <code>build/edgetpu</code> (the first time only) and builds it, which does nothing when it is up to date. Changes to <code>edgetpu/versions.env</code> or the patches are fetched and built at that point too.</p>
+<p><a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/cmake/coral-edgetpu.cmake">coral-edgetpu.cmake</a> defines the libraries and headers in <code>build/edgetpu/sysroot/</code> as the imported targets <code>coral::edgetpu</code> / <code>coral::litert</code>. The sysroot contains the board's <code>.deb</code> packages, extracted by <a href="https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L299-L312">edgetpu/CMakeLists.txt</a>. The app therefore links against the same libraries that are installed on the board.</p>
+<p>When <code>cmake</code> configures the app, this module configures <code>build/edgetpu</code> (the first time only) and builds it. This build does nothing when <code>build/edgetpu</code> is up to date. When <code>edgetpu/versions.env</code> or the patches have changed, the sources are also fetched again and built at this point.</p>
 <h3 id="xnnpack-qu8-on-the-cpu">XNNPACK QU8 on the CPU<a class="headerlink" href="#xnnpack-qu8-on-the-cpu" title="Permanent link">&para;</a></h3>
-<p>The Coral models are quantized to uint8. By default the XNNPACK delegate does not take uint8 ops, and LiteRT's own, slower kernels compute them. With <code>--cpu</code> the app creates an XNNPACK delegate with <code>TFLITE_XNNPACK_DELEGATE_FLAG_QU8</code>.</p>
+<p>The Coral models are quantized to uint8. By default, the XNNPACK delegate does not handle uint8 operations. In that case, LiteRT's built-in kernels run the uint8 operations. In the measurement, inference with these kernels took longer than with XNNPACK with QU8 enabled (<a href="#results">Results</a>). With <code>--cpu</code>, the app explicitly creates an XNNPACK delegate with <code>TFLITE_XNNPACK_DELEGATE_FLAG_QU8</code> set.</p>
 <h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
-<p>One inference on <code>grace_hopper.bmp</code> on the Coral Dev Board (Debian 13, kernel 7.3, LiteRT 2.4.2, libedgetpu max). The CPU uses 4 threads.</p>
+<p>Measurement conditions: Coral Dev Board (Debian 13, kernel 7.3, LiteRT 2.4.2, libedgetpu max), MobileNet V2, input image <code>grace_hopper.bmp</code>. The inference time is the time of one call to <code>TfLiteInterpreterInvoke()</code> and does not include reading or resizing the image. The CPU rows were measured with 4 threads.</p>
 <table>
 <thead>
 <tr>
 <th>Device</th>
 <th>Inference time</th>
-<th>Top class</th>
+<th>Top class and score</th>
 </tr>
 </thead>
 <tbody>
@@ -1501,11 +1503,11 @@
 </tr>
 </tbody>
 </table>
-<p>These match <code>benchmark_model</code> (Edge TPU 2.90 ms, CPU 23.05 ms; see <a href="../litert_benchmark/">LiteRT Benchmark</a>).</p>
+<p>The inference times on the Edge TPU and on the CPU (XNNPACK with QU8) were close to the values measured with <code>benchmark_model</code> (Edge TPU 2.90 ms, CPU 23.05 ms; see <a href="../litert_benchmark/">LiteRT Benchmark</a>).</p>
 <h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Input images must be uncompressed 24- or 32-bit BMP. They are resized to the model input without keeping the aspect ratio.</li>
-<li>Only classification models with uint8 input and output are handled.</li>
+<li>The input image must be an uncompressed 24-bit or 32-bit BMP. The app resizes the image to the model's input size without preserving the aspect ratio.</li>
+<li>The app supports only classification models with uint8 input and output.</li>
 </ul>
 
 

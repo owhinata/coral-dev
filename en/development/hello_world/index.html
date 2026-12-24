@@ -1258,8 +1258,9 @@
 
 
 <h1 id="hello-world">Hello World<a class="headerlink" href="#hello-world" title="Permanent link">&para;</a></h1>
-<p>A minimal application that runs on the Coral Dev Board.
-Use this to verify the cross-compile, deploy, and run workflow.</p>
+<p>This is a minimal application that runs on the Coral Dev Board.
+Use the steps on this page to verify the workflow of cross-compiling, deploying and running an application.
+As a prerequisite, the steps in the <a href="../../setup/getting_started/">Getting Started guide</a> must be complete, and the host PC must have Docker, CMake 3.16 or later and Ninja installed.</p>
 <h2 id="source-code">Source Code<a class="headerlink" href="#source-code" title="Permanent link">&para;</a></h2>
 <h3 id="mainc">main.c<a class="headerlink" href="#mainc" title="Permanent link">&para;</a></h3>
 <p><a href="https://github.com/owhinata/coral-dev/blob/8fd917a95bfcf00101f0c7ddb712c1dc2a49f485/apps/hello_world/src/main.c"><code>apps/hello_world/src/main.c</code></a></p>
@@ -1271,7 +1272,7 @@ Use this to verify the cross-compile, deploy, and run workflow.</p>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">}</span>
 </code></pre></div>
 <h3 id="cmakeliststxt">CMakeLists.txt<a class="headerlink" href="#cmakeliststxt" title="Permanent link">&para;</a></h3>
-<p><a href="https://github.com/owhinata/coral-dev/blob/8fd917a95bfcf00101f0c7ddb712c1dc2a49f485/apps/hello_world/CMakeLists.txt"><code>apps/hello_world/CMakeLists.txt</code></a></p>
+<p><a href="https://github.com/owhinata/coral-dev/blob/50423880db86633992f88bc05697fc655503a119/apps/hello_world/CMakeLists.txt"><code>apps/hello_world/CMakeLists.txt</code></a></p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">cmake_minimum_required</span><span class="p">(</span><span class="s">VERSION</span><span class="w"> </span><span class="s">3.16</span><span class="p">)</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">project</span><span class="p">(</span><span class="s">hello_world</span><span class="w"> </span><span class="s">C</span><span class="p">)</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
@@ -1290,14 +1291,15 @@ Use this to verify the cross-compile, deploy, and run workflow.</p>
 <a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">    </span><span class="s">COMMAND</span><span class="w"> </span><span class="s">/home/mendel/work/hello_world/hello_world</span>
 <a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="p">)</span>
 </code></pre></div>
-<p>Including <code>coral-deploy.cmake</code> adds the <code>deploy</code> and <code>run</code> targets.</p>
+<p>Including <code>coral-deploy.cmake</code> and calling the CMake helper functions <code>coral_add_deploy_target()</code> and <code>coral_add_run_target()</code> adds the <code>deploy</code> and <code>run</code> targets. The arguments have the following meanings.</p>
 <ul>
-<li><strong><code>DEPLOY_DIR</code></strong>: Target directory on the board</li>
+<li><strong><code>DEPLOY_DIR</code></strong>: Destination directory on the board</li>
 <li><strong><code>DEPENDS</code></strong>: Targets to build before deploying</li>
-<li><strong><code>FILES</code></strong>: Files to transfer (<code>local_path:remote_filename</code>)</li>
-<li><strong><code>COMMAND</code></strong>: Command to execute remotely</li>
+<li><strong><code>FILES</code></strong>: Files to transfer (in the form <code>local_path:remote_filename</code>)</li>
+<li><strong><code>COMMAND</code></strong>: Command to run on the board</li>
 </ul>
 <h2 id="build">Build<a class="headerlink" href="#build" title="Permanent link">&para;</a></h2>
+<p>Run the following commands from the repository root.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>cmake<span class="w"> </span>-G<span class="w"> </span>Ninja<span class="w"> </span>-B<span class="w"> </span>build/hello_world<span class="w"> </span>-S<span class="w"> </span>apps/hello_world<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span>-DCMAKE_TOOLCHAIN_FILE<span class="o">=</span><span class="k">$(</span><span class="nb">pwd</span><span class="k">)</span>/cmake/toolchain-coral-aarch64.cmake
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/hello_world
@@ -1306,13 +1308,13 @@ Use this to verify the cross-compile, deploy, and run workflow.</p>
 <p>Transfer the built binary to the Coral Dev Board.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/hello_world<span class="w"> </span>--target<span class="w"> </span>deploy
 </code></pre></div>
-<p>Only the files whose contents (SHA-256) differ from the copy on the board are sent, and nothing when nothing has changed. To send everything again, use <code>--target deploy-force</code> (or <code>--force</code> when calling <a href="https://github.com/owhinata/coral-dev/blob/62a8a2a89d6ca6187b0bd5611b0c1d7a2a26cfc8/scripts/deploy.sh">scripts/deploy.sh</a> directly).</p>
+<p><code>deploy</code> transfers only the files whose contents (SHA-256) differ from the files on the board. When nothing has changed, it transfers nothing. To transfer all files again, use <code>--target deploy-force</code> (or <code>--force</code> when running <a href="https://github.com/owhinata/coral-dev/blob/62a8a2a89d6ca6187b0bd5611b0c1d7a2a26cfc8/scripts/deploy.sh">scripts/deploy.sh</a> directly).</p>
 <h2 id="run">Run<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
-<p>Execute the application remotely on the board. <code>run</code> deploys first, so it also builds and transfers what has changed.</p>
+<p>The <code>run</code> target runs the built program on the board. <code>run</code> runs <code>deploy</code> first, so the program runs after the build and the transfer.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/hello_world<span class="w"> </span>--target<span class="w"> </span>run
 </code></pre></div>
-<p>Ctrl-C stops the program on the board as well.</p>
-<p>Expected output:</p>
+<p>Pressing Ctrl-C also terminates the program on the board.</p>
+<p>When the program runs successfully, it prints the following.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Hello from Coral Dev Board!
 </code></pre></div>
 

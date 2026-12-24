@@ -825,7 +825,7 @@
   <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        キャプチャバッファの読み出し
+        キャプチャバッファーの読み出し
       
     </span>
   </a>
@@ -855,7 +855,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_6" class="md-nav__link">
+  <a href="#results" class="md-nav__link">
     <span class="md-ellipsis">
       
         測定結果
@@ -1241,13 +1241,13 @@
 
 
 <h1 id="_1">カメラ物体検出のストリーミング<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
-<p>CSI カメラ（Coral Camera、OV5645）の映像を Edge TPU で物体検出し、検出結果を重ねた映像をブラウザに配信するサンプルです。</p>
+<p>CSI カメラ（Coral Camera、OV5645）の映像に対して Edge TPU で物体検出を実行し、検出結果を重ねた映像をブラウザーに配信するサンプルです。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>OV5645 → V4L2 (UYVY 1280x960) → 1 回だけコピーして縮小 (640x480)
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>       → SSD MobileNet V2 (Edge TPU) → 枠とラベルを描画 → JPEG → HTTP (MJPEG)
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>       → SSD MobileNet V2 (Edge TPU) → 検出枠とラベルを描画 → JPEG → HTTP (MJPEG)
 </code></pre></div>
-<p>既定の設定で、取り込み・検出・配信とも 30 fps で動きます。</p>
+<p>既定の設定では、キャプチャ、検出、配信のすべてが 30 fps で動作します（<a href="#results">測定結果</a>）。</p>
 <h2 id="_2">既存のサンプルとの関係<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
-<p>Coral 公式の <a href="https://github.com/google-coral/examples-camera">examples-camera</a> に、カメラ映像を物体検出するサンプルがあります。</p>
+<p>Coral 公式の <a href="https://github.com/google-coral/examples-camera">examples-camera</a> に、カメラ映像に対して物体検出を実行するサンプルがあります。</p>
 <table>
 <thead>
 <tr>
@@ -1266,29 +1266,29 @@
 </tr>
 </tbody>
 </table>
-<p>どちらもボードにつないだディスプレイに表示するもので、ブラウザへの配信はしません。このリポジトリの構成（Mainline カーネル、Debian 13）では GPU と HDMI が未対応のため、そのままでは使えません。このサンプルは PyCoral の検出 API の使い方を <code>opencv/detect.py</code> に合わせ、取り込みと配信を作り直したものです。</p>
-<h2 id="_3">キャプチャバッファの読み出し<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
-<p><a href="../../technical/linux_mainline_port/">Mainline Linux 7.3 への移植</a> に書いたとおり、Mainline のドライバのままだとキャプチャバッファからの読み出しは通常のメモリの約 15 倍遅く、1280x960 の 1 フレームをコピーするだけで 18.8 ms かかります。このサンプルは次のようにして読み出しを減らしています。キャプチャバッファをキャッシュ付きにするカーネルパッチ（<code>kernel/patches/0020</code>）を入れるとコピーは 2.9 ms になりますが、この作りはそのままでも害はありません。</p>
+<p>どちらも、ボードに接続したディスプレイに映像を表示します。ブラウザーへの配信機能はありません。このサンプルを作成した時点では、このリポジトリの構成（Mainline カーネル、Debian 13）が GPU と HDMI に未対応だったため、どちらもそのままでは使えませんでした。現在は GPU と HDMI が動作します（<a href="../../technical/linux_mainline_port/">Mainline Linux 7.3 への移植</a>）が、公式のサンプルがこの構成で動作するかは未確認です。このサンプルは、PyCoral の検出 API の使い方を <code>opencv/detect.py</code> に合わせ、キャプチャと配信の処理を新しく実装したものです。</p>
+<h2 id="_3">キャプチャバッファーの読み出し<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
+<p><a href="../../technical/linux_mainline_port/">Mainline Linux 7.3 への移植</a> に書いたとおり、Mainline のドライバーをそのまま使うと、キャプチャバッファーからの読み出しは通常のメモリーの約 15 倍遅くなります。測定では、1280 × 960 の 1 フレームのコピーに 18.8 ms かかりました。このサンプルは、次の方法で読み出しの量を減らしています。キャプチャバッファーをキャッシュ付きにするカーネルパッチ（<code>kernel/patches/0020</code>）を適用すると、同じコピーは 2.9 ms になりました。この実装は、パッチを適用したカーネルでもそのまま使えます。</p>
 <ul>
-<li><strong>OpenCV の <code>VideoCapture</code> を使わない</strong>: V4L2 を直接呼び、<code>mmap</code> したバッファを NumPy 配列として扱います。</li>
-<li><strong>読むのは 1 回、必要な行だけ</strong>: 既定の <code>--step 2</code> では 1 行おきにだけコピーします。読む量が半分になり、コピーは 7.8 ms で済みます（パッチありでは 1.0 ms）。列の間引きは、コピー後の通常のメモリ上で行います。</li>
-<li><strong>コピーしたらすぐバッファを返す</strong>: 色変換、縮小、描画、JPEG 圧縮はすべてコピーに対して行います。推論が遅れても、ドライバのバッファは枯渇しません。</li>
-<li><strong>取り込みと推論を別スレッドにする</strong>: 推論スレッドは常に最新のフレームだけを処理します。間に合わない分はアプリ側で捨てます。</li>
+<li><strong>OpenCV の <code>VideoCapture</code> を使わない</strong>: V4L2 の API を直接呼び出し、<code>mmap</code> でマップしたバッファーを NumPy 配列として扱います。</li>
+<li><strong>読み出しは 1 回で、必要な行だけ</strong>: 既定の <code>--step 2</code> では、1 行おきにコピーします。読み出す量が半分になり、測定ではコピーが 7.8 ms でした（パッチありでは 1.0 ms）。列の間引きは、コピー先の通常のメモリー上で行います。</li>
+<li><strong>コピーの直後にバッファーをドライバーに返す</strong>: 色変換、縮小、描画、JPEG 圧縮は、すべてコピーしたデータに対して行います。推論が遅れても、ドライバーのバッファーは不足しません。</li>
+<li><strong>キャプチャと推論を別のスレッドで実行する</strong>: 推論スレッドは、常に最新のフレームだけを処理します。推論スレッドが 1 フレームを処理している間に複数のフレームが届くと、最後のフレーム以外は次のフレームで上書きされ、処理されません。</li>
 </ul>
-<p><a href="https://github.com/owhinata/coral-dev/blob/9ad3dc69d633a9b20b03ebe1799512b82f6fafd4/apps/camera-detect-stream/src/camera_detect_stream.py#L104-L125">camera_detect_stream.py</a> の <code>Camera.read()</code> がバッファを読む唯一の箇所です。</p>
+<p><a href="https://github.com/owhinata/coral-dev/blob/9ad3dc69d633a9b20b03ebe1799512b82f6fafd4/apps/camera-detect-stream/src/camera_detect_stream.py#L104-L125">camera_detect_stream.py</a> の <code>Camera.read()</code> が、バッファーを読み出す唯一の箇所です。</p>
 <h2 id="_4">前提条件<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <ul>
 <li>CMake 3.16 以上</li>
-<li>インターネット接続（初回のモデルのダウンロード時のみ）</li>
-<li>ボードがカメラ対応のカーネルとデバイスツリーで起動していること（<code>/dev/video0</code> が <code>csi capture</code>）</li>
-<li>ボードに <code>~/.litert</code>（PyCoral、OpenCV）と <code>v4l-utils</code> があり、ユーザーが <code>video</code> グループに入っていること（<code>prepare-rootfs.sh</code> で作った rootfs は設定済み）</li>
+<li>インターネット接続（初回の、モデルとラベルファイルのダウンロード時のみ）</li>
+<li>ボードが、カメラに対応したカーネルとデバイスツリーで起動していること（<code>/dev/video0</code> が <code>csi capture</code>）</li>
+<li>ボードに <code>~/.litert</code>（PyCoral、OpenCV）と <code>v4l-utils</code> があり、ユーザーが <code>video</code> グループに属していること（<code>prepare-rootfs.sh</code> で作成した rootfs では設定済み）</li>
 </ul>
 <h2 id="_5">ビルド・デプロイ・実行<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/camera-detect-stream<span class="w"> </span>-S<span class="w"> </span>apps/camera-detect-stream<span class="w">   </span><span class="c1"># モデルとラベルをダウンロード</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/camera-detect-stream<span class="w"> </span>--target<span class="w"> </span>deploy<span class="w">           </span><span class="c1"># ボードへ転送</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/camera-detect-stream<span class="w"> </span>--target<span class="w"> </span>run<span class="w">              </span><span class="c1"># 実行（Ctrl-C で停止）</span>
 </code></pre></div>
-<p>起動すると次のように表示されます。PC のブラウザで <code>http://&lt;ボードの IP&gt;:8080/</code> を開いてください。</p>
+<p>起動すると、次のように表示されます。PC のブラウザーで <code>http://&lt;ボードの IP&gt;:8080/</code> を開いてください。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Serving on http://0.0.0.0:8080/ (sensor 1280x960, stream 640x480)
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>{"capture_fps": 30.0, "driver_missed_frames": 0, "buffer_copy_ms": 1.0, "processed_fps": 30.0, ...}
 </code></pre></div>
@@ -1320,7 +1320,7 @@
 </table>
 <div class="admonition warning">
 <p class="admonition-title">認証はありません</p>
-<p>既定ではすべてのネットワークインターフェースで待ち受け、同じネットワークの誰でも映像を見られます。信頼できるネットワークでだけ使ってください。<code>--host 127.0.0.1</code> を付けるとボード内からだけ接続できます。</p>
+<p>既定では、ボードのすべての IPv4 アドレス（<code>0.0.0.0</code>）で待ち受けます。ボードに到達できるネットワーク上の誰でも映像を見られるので、信頼できるネットワークでだけ使ってください。<code>--host 127.0.0.1</code> を指定すると、ボード上からだけ接続できます。</p>
 </div>
 <p>主なオプションです。</p>
 <table>
@@ -1340,7 +1340,7 @@
 <tr>
 <td><code>--step</code></td>
 <td><code>2</code></td>
-<td>バッファを何行・何列おきに読むか（<code>1</code>、<code>2</code>、<code>4</code>）</td>
+<td>バッファーを読み出す行と列の間隔（<code>1</code>、<code>2</code>、<code>4</code>）</td>
 </tr>
 <tr>
 <td><code>-m</code> / <code>-l</code></td>
@@ -1350,12 +1350,12 @@
 <tr>
 <td><code>-t</code></td>
 <td><code>0.4</code></td>
-<td>検出のしきい値</td>
+<td>スコアのしきい値</td>
 </tr>
 <tr>
 <td><code>--device</code></td>
 <td>自動</td>
-<td>使う Edge TPU（<code>pci:0</code>、<code>usb:0</code> など）</td>
+<td>使用する Edge TPU（<code>pci:0</code>、<code>usb:0</code> など）</td>
 </tr>
 <tr>
 <td><code>--port</code></td>
@@ -1365,32 +1365,32 @@
 <tr>
 <td><code>--duration</code></td>
 <td><code>0</code></td>
-<td>指定した秒数で終了（0 は無制限）</td>
+<td>指定した秒数の経過後に終了（0 は無制限）</td>
 </tr>
 </tbody>
 </table>
-<p>ctest では 10 秒間動かし、フレームが処理されたことを確認します。</p>
+<p>ctest は、アプリを 10 秒間実行し、フレームが処理されたことを確認します。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">cd</span><span class="w"> </span>build/camera-detect-stream<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest
 </code></pre></div>
-<h2 id="_6">測定結果<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
-<p>Coral Dev Board、センサーは 1280x960（30 fps）、内蔵 Edge TPU、カーネルパッチ <code>0020</code> ありです。10 秒間動かしたときの値で、時間は直近 30 フレームの平均です。</p>
+<h2 id="results">測定結果<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
+<p>測定条件は、Coral Dev Board、センサーのモード 1280 × 960（30 fps）、内蔵 Edge TPU、カーネルパッチ <code>0020</code> ありです。アプリを 10 秒間実行したときの値で、時間は直近 30 フレームの平均です。「検出処理」は、Edge TPU の推論（<code>interpreter.invoke()</code>）と後処理（<code>detect.get_objects()</code>）の合計です。</p>
 <table>
 <thead>
 <tr>
 <th><code>--step</code></th>
 <th>配信サイズ</th>
-<th>取り込み</th>
+<th>キャプチャ</th>
 <th>処理</th>
-<th>バッファのコピー</th>
+<th>バッファーのコピー</th>
 <th>色変換・縮小</th>
-<th>推論</th>
-<th>描画・JPEG</th>
+<th>検出処理</th>
+<th>描画・JPEG 圧縮</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>1</td>
-<td>1280x960</td>
+<td>1280 × 960</td>
 <td>30.0 fps</td>
 <td>22.4 fps</td>
 <td>1.5 ms</td>
@@ -1400,7 +1400,7 @@
 </tr>
 <tr>
 <td>2（既定）</td>
-<td>640x480</td>
+<td>640 × 480</td>
 <td>30.0 fps</td>
 <td>30.0 fps</td>
 <td>1.0 ms</td>
@@ -1410,7 +1410,7 @@
 </tr>
 <tr>
 <td>4</td>
-<td>320x240</td>
+<td>320 × 240</td>
 <td>30.0 fps</td>
 <td>30.0 fps</td>
 <td>0.5 ms</td>
@@ -1421,12 +1421,12 @@
 </tbody>
 </table>
 <ul>
-<li>どの設定でも、ドライバ側のフレームの欠け（<code>driver_missed_frames</code>）は 0 でした。</li>
-<li>パッチなしのカーネルでは、バッファのコピーが順に 16.9 ms、7.8 ms、4.2 ms でした。ほかの値はほぼ同じです。</li>
-<li><code>--step 1</code> で処理が 22.4 fps に落ちるのは、1280x960 の JPEG 圧縮に時間がかかるためです。取り込みは 30 fps を保ちます。</li>
-<li>既定の設定で、ブラウザ 3 つ分の同時接続でも配信は 30 fps でした（6 秒で 181 フレーム）。</li>
+<li>どの設定でも、ドライバー側のフレームドロップ（<code>driver_missed_frames</code>）は 0 でした。</li>
+<li>パッチなしのカーネルでは、バッファーのコピーが、表の上の行から順に 16.9 ms、7.8 ms、4.2 ms でした。ほかの値はほぼ同じでした。</li>
+<li><code>--step 1</code> で処理のフレームレートが 22.4 fps に下がったのは、1280 × 960 の JPEG 圧縮に時間がかかるためです。キャプチャは 30 fps のままでした。</li>
+<li>既定の設定では、3 つのクライアントが同時に接続しても、配信は 30 fps でした（6 秒で 181 フレーム）。</li>
 </ul>
-<p>1920x1080 と 2592x1944 のモードでは測っていません。</p>
+<p>1920 × 1080 と 2592 × 1944 のモードは未測定です。</p>
 
 
 

@@ -45,7 +45,7 @@ text{font-family:Inter,"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans
 <text class="bs" x="262.0" y="70" text-anchor="middle">camera → GStreamer → inference</text>
 <rect class="box" x="392" y="32" width="224" height="60" rx="6"/>
 <text class="bt" x="504.0" y="52" text-anchor="middle">yolo26.py / detect.py</text>
-<text class="bs" x="504.0" y="70" text-anchor="middle">invoke three segments in turn</text>
+<text class="bs" x="504.0" y="70" text-anchor="middle">invoke one combined model</text>
 <rect class="box" x="634" y="32" width="224" height="60" rx="6"/>
 <text class="bt" x="746.0" y="52" text-anchor="middle">PyCoral examples</text>
 <text class="bs" x="746.0" y="70" text-anchor="middle">classify, detect, pipeline</text>

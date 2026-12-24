@@ -1141,7 +1141,7 @@
   <a href="#gasket-apex" class="md-nav__link">
     <span class="md-ellipsis">
       
-        gasket / apex ドライバ
+        gasket / apex ドライバー
       
     </span>
   </a>
@@ -1213,7 +1213,7 @@
   <a href="#_6" class="md-nav__link">
     <span class="md-ellipsis">
       
-        再起動が固まる
+        再起動がハングする
       
     </span>
   </a>
@@ -1436,7 +1436,7 @@
 
 <h1 id="mainline-linux-73">Mainline Linux 7.3 への移植<a class="headerlink" href="#mainline-linux-73" title="Permanent link">&para;</a></h1>
 <p>Coral Dev Board（初代、i.MX 8MQ / Phanbell）で Mainline Linux 7.3 を起動し、内蔵 Edge TPU と Wi-Fi を動作させた記録です。
-Mendel Linux 5.3 (Eagle) の rootfs と U-Boot はそのまま使い、カーネル・DTB・モジュールだけを差し替えています。</p>
+移植した時点では、Mendel Linux 5.3 (Eagle) の rootfs と U-Boot をそのまま使い、カーネル、DTB、モジュールだけを置き換えました。その後、rootfs は Debian 13 に移行しています（<a href="../debian13_migration/">Coral Dev Board を Debian 13 に移行する</a>）。</p>
 <h2 id="_1">結果<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1448,64 +1448,64 @@ Mendel Linux 5.3 (Eagle) の rootfs と U-Boot はそのまま使い、カーネ
 </thead>
 <tbody>
 <tr>
-<td>起動（eMMC rootfs、systemd、ログイン）</td>
+<td>起動（eMMC の rootfs、systemd、ログイン）</td>
 <td>OK</td>
 <td>OK</td>
 </tr>
 <tr>
 <td>Edge TPU (PCIe 1ac1:089a)</td>
 <td>Gen2 x1、apex/gasket</td>
-<td>Gen2 x1、apex/gasket（外部モジュール）</td>
+<td>Gen2 x1、apex/gasket（ツリー外のモジュール）</td>
 </tr>
 <tr>
 <td>PyCoral classify_image.py (parrot.jpg)</td>
-<td>Scarlet Macaw 0.75781、2nd 3.37 ms</td>
-<td>Scarlet Macaw 0.75781、2nd 2.85 ms</td>
+<td>Scarlet Macaw 0.75781、Edge TPU の推論時間（2 回目）3.37 ms</td>
+<td>Scarlet Macaw 0.75781、Edge TPU の推論時間（2 回目）2.85 ms</td>
 </tr>
 <tr>
-<td>mobilenet_v2 1000 回連続推論</td>
-<td>-</td>
-<td>3.15 ms/回、出力不一致 0、2 回の再起動後も同一</td>
+<td>mobilenet_v2 の連続推論（1000 回）</td>
+<td>未測定</td>
+<td>3.15 ms/回、出力の不一致 0、2 回の再起動の後も同一</td>
 </tr>
 <tr>
 <td>Wi-Fi (QCA6174)</td>
-<td>Qualcomm 独自ドライバ</td>
-<td>ath10k、AP 接続、mdt/SSH 到達</td>
+<td>Qualcomm 独自のドライバー</td>
+<td>ath10k、AP に接続、mdt と SSH で到達</td>
 </tr>
 <tr>
 <td>USB OTG ガジェット (mdt)</td>
 <td>OK</td>
-<td>OK（super-speed、mdt 検出。要パッチ）</td>
+<td>OK（super-speed、mdt で検出。パッチが必要）</td>
 </tr>
 <tr>
 <td>USB-A ホスト</td>
 <td>OK</td>
-<td>OK（マウス、USB Accelerator を SuperSpeed で確認。要パッチ）</td>
+<td>OK（マウスと、SuperSpeed の USB Accelerator を確認。パッチが必要）</td>
 </tr>
 <tr>
 <td>CSI カメラ (OV5645)</td>
 <td>未確認</td>
-<td>OK（1280x960 / 1920x1080 は 30 fps、2592x1944 は 15 fps。要パッチ）</td>
+<td>OK（1280 × 960 と 1920 × 1080 は 30 fps、2592 × 1944 は 15 fps。パッチが必要）</td>
 </tr>
 <tr>
 <td>eMMC</td>
 <td>HS400</td>
-<td>HS200（HS400 チューニングが不安定なため固定）</td>
+<td>HS200（HS400 のチューニングが不安定なため固定）</td>
 </tr>
 <tr>
 <td>再起動 (<code>reboot</code>)</td>
 <td>OK</td>
-<td>OK（WDOG 経由。要パッチ）</td>
+<td>OK（WDOG 経由。パッチが必要）</td>
 </tr>
 <tr>
 <td>GPU (GC7000)</td>
 <td>OK</td>
-<td>OK（etnaviv + Mesa、OpenGL ES 2.0。<code>kmscube</code> 1920x1080 で 60 fps。要パッチ）</td>
+<td>OK（etnaviv + Mesa、OpenGL ES 2.0。<code>kmscube</code> は 1920 × 1080 で 60 fps。パッチが必要）</td>
 </tr>
 <tr>
 <td>HDMI 出力</td>
 <td>OK</td>
-<td>OK（1920x1080 / 1280x720。720x480 はちらつく。要パッチ）</td>
+<td>OK（1920 × 1080 と 1280 × 720。720 × 480 はちらつく。パッチが必要）</td>
 </tr>
 <tr>
 <td>VPU</td>
@@ -1515,7 +1515,7 @@ Mendel Linux 5.3 (Eagle) の rootfs と U-Boot はそのまま使い、カーネ
 </tbody>
 </table>
 <h2 id="_2">作業ディレクトリ<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
-<p>リポジトリの <code>kernel/</code> に一式があります。ソースツリー（<code>kernel/linux</code>、<code>kernel/gasket-driver</code>）とビルド出力は <code>.gitignore</code> 対象です。</p>
+<p>移植に使うファイルは、リポジトリの <code>kernel/</code> にあります。ソースツリー（<code>kernel/linux</code>、<code>kernel/gasket-driver</code>）とビルドの出力は、<code>.gitignore</code> で Git の管理対象から除外しています。</p>
 <table>
 <thead>
 <tr>
@@ -1526,31 +1526,31 @@ Mendel Linux 5.3 (Eagle) の rootfs と U-Boot はそのまま使い、カーネ
 <tbody>
 <tr>
 <td><code>kernel/docker/Dockerfile</code></td>
-<td>クロスビルド環境（Ubuntu 24.04 + gcc-aarch64-linux-gnu）。Mendel 向け ARM GNU 8.3 は Linux 7.x をビルドできない</td>
+<td>クロスビルド環境（Ubuntu 24.04 + gcc-aarch64-linux-gnu）。Mendel 向けの ARM GNU 8.3 では、Linux 7.x をビルドできない</td>
 </tr>
 <tr>
 <td><code>kernel/coral.config</code></td>
-<td>arm64 defconfig にマージする Kconfig フラグメント</td>
+<td>arm64 の defconfig にマージする Kconfig フラグメント</td>
 </tr>
 <tr>
 <td><code>kernel/build.sh</code></td>
-<td><code>config</code> / <code>kernel</code> / <code>gasket</code> / <code>install</code> をコンテナ内で実行</td>
+<td><code>config</code> / <code>kernel</code> / <code>gasket</code> / <code>install</code> をコンテナ内で実行する</td>
 </tr>
 <tr>
 <td><code>kernel/deploy.sh</code></td>
-<td>Image・DTB・モジュールをボードへ配置（既存ファイルは変更しない）</td>
+<td>Image、DTB、モジュールをボードに転送してインストールする（バージョン付きのファイル名を使うので、Mendel のカーネルのファイルは変更しない）</td>
 </tr>
 <tr>
 <td><code>kernel/uboot-boot.py</code></td>
-<td>シリアル経由で U-Boot を操作し、新カーネルを 1 回だけ起動して起動ログを記録</td>
+<td>シリアルコンソール経由で U-Boot を操作し、新しいカーネルを 1 回だけ起動して、起動ログを記録する</td>
 </tr>
 <tr>
 <td><code>kernel/boot/boot.cmd</code>、<code>kernel/install-bootscr.sh</code></td>
-<td>既定起動を Mainline にする U-Boot スクリプト（Mendel フォールバック付き）とその導入</td>
+<td>既定で Mainline を起動する U-Boot スクリプト（Mendel へのフォールバック付き）と、それをボードにインストールするスクリプト</td>
 </tr>
 <tr>
 <td><code>kernel/patches/</code></td>
-<td>Mainline と gasket-driver への差分</td>
+<td>Mainline と gasket-driver に適用するパッチ</td>
 </tr>
 </tbody>
 </table>
@@ -1562,28 +1562,28 @@ Mendel Linux 5.3 (Eagle) の rootfs と U-Boot はそのまま使い、カーネ
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="o">(</span><span class="nb">cd</span><span class="w"> </span>kernel/linux<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>am<span class="w"> </span>../patches/00*.patch<span class="o">)</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="o">(</span><span class="nb">cd</span><span class="w"> </span>kernel/gasket-driver<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>apply<span class="w"> </span>../patches/gasket-driver-linux-7.3.patch<span class="o">)</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>kernel/build.sh<span class="w"> </span>image<span class="w">     </span><span class="c1"># Docker イメージ作成</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>kernel/build.sh<span class="w"> </span>all<span class="w">       </span><span class="c1"># config + Image/modules/dtbs + gasket + モジュールステージング</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>kernel/build.sh<span class="w"> </span>image<span class="w">     </span><span class="c1"># Docker イメージを作成</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>kernel/build.sh<span class="w"> </span>all<span class="w">       </span><span class="c1"># config + Image/modules/dtbs + gasket + モジュールのステージング</span>
 </code></pre></div>
-<p><code>CONFIG_LOCALVERSION="-imx-coral"</code> にしているのは、Mendel の <code>/usr/bin/usb-gadget-start.sh</code> が <code>uname -r</code> に <code>imx</code> を含むかで機種判定しているためです。</p>
+<p><code>CONFIG_LOCALVERSION="-imx-coral"</code> を設定しているのは、Mendel の <code>/usr/bin/usb-gadget-start.sh</code> が、<code>uname -r</code> の出力に <code>imx</code> が含まれるかどうかで機種を判定するためです。</p>
 <h3 id="2">2. デプロイ<a class="headerlink" href="#2" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>kernel/deploy.sh
 </code></pre></div>
-<p><code>/boot/Image-&lt;ver&gt;</code>、<code>/boot/imx8mq-phanbell-&lt;ver&gt;.dtb</code>、<code>/lib/modules/&lt;ver&gt;/</code> に配置します。
-ボードの sudo のパスワードは端末から入力します（環境変数 <code>CORAL_SUDO_PASSWORD</code> でも指定できます）。<code>/boot</code> は空きが少ないため、古いカーネルイメージを消してから新しいものを書き込みます。
-<code>/boot/Image</code> のシンボリックリンク（Mendel カーネル）と Mendel の DTB はそのまま残します。</p>
+<p>このスクリプトは、ビルド成果物を <code>/boot/Image-&lt;ver&gt;</code>、<code>/boot/imx8mq-phanbell-&lt;ver&gt;.dtb</code>、<code>/lib/modules/&lt;ver&gt;/</code> にインストールします。
+ボードの sudo のパスワードは、端末から入力します（環境変数 <code>CORAL_SUDO_PASSWORD</code> でも指定できます）。<code>/boot</code> は空き容量が少ないため、古いカーネルイメージを削除してから、新しいカーネルイメージを書き込みます。
+<code>/boot/Image</code> のシンボリックリンク（Mendel カーネル）と Mendel の DTB は、変更しません。</p>
 <h3 id="3-73">3. 既定のカーネルを 7.3 にする<a class="headerlink" href="#3-73" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>kernel/install-bootscr.sh
 </code></pre></div>
-<p><code>kernel/boot/boot.cmd</code> を <code>mkimage</code> で <code>boot.scr</code> にして <code>/boot/boot.scr</code> を置き換えます（元の boot.scr は <code>/boot/boot.scr.mendel-orig</code> に保存）。
-新しいスクリプトは <code>Image-7.3.0-imx-coral+</code> と対応する DTB を読み込めれば Mainline を、読み込めなければ従来の Mendel の起動手順（baseboardid による DTB 選択、overlays.txt、M4）にフォールバックします。
-Mendel に戻すには <code>/boot/boot.scr.mendel-orig</code> を <code>/boot/boot.scr</code> にコピーするか、<code>Image-7.3.0-imx-coral+</code> をリネームします。</p>
-<p>ボードは eMMC ブート（<code>/</code> = mmcblk0p2、<code>/boot</code> = mmcblk0p1）で、SD カード（mmcblk1）は <code>/home</code> にのみ使われています。</p>
+<p>このスクリプトは、<code>kernel/boot/boot.cmd</code> を <code>mkimage</code> で <code>boot.scr</code> に変換し、ボードの <code>/boot/boot.scr</code> を置き換えます（元の boot.scr は <code>/boot/boot.scr.mendel-orig</code> に保存します）。
+新しいブートスクリプトは、<code>Image-7.3.0-imx-coral+</code> と対応する DTB を読み込めたときは、Mainline を起動します。読み込めなかったときは、従来の Mendel の起動手順（baseboardid による DTB の選択、overlays.txt、M4）にフォールバックします。
+Mendel の起動に戻すには、<code>/boot/boot.scr.mendel-orig</code> を <code>/boot/boot.scr</code> にコピーするか、<code>Image-7.3.0-imx-coral+</code> の名前を変更します。</p>
+<p>ボードは eMMC から起動します（<code>/</code> = mmcblk0p2、<code>/boot</code> = mmcblk0p1）。SD カード（mmcblk1）は、<code>/home</code> だけに使っています。</p>
 <h3 id="4-1">4. 手動での 1 回限りの起動（検証用）<a class="headerlink" href="#4-1" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>kernel/uboot-boot.py<span class="w"> </span>--version<span class="w"> </span><span class="m">7</span>.3.0-imx-coral+<span class="w"> </span>--port<span class="w"> </span>/dev/ttyUSB0<span class="w"> </span>--reboot<span class="w"> </span>--linger<span class="w"> </span><span class="m">60</span>
 </code></pre></div>
-<p>U-Boot の autoboot を中断し、以下を実行します。Mendel の U-Boot 環境は CRC エラーでデフォルト値になっており <code>fdt_addr</code> が未定義なため、アドレスは明示します。
-Mainline の Image は約 51 MB あり、Mendel が使う DTB アドレス 0x43000000 と重なるので DTB は 0x48000000 に置きます。</p>
+<p>このスクリプトは、U-Boot の autoboot を中断し、次のコマンドを実行します。Mendel の U-Boot の環境変数は、CRC エラーのため既定値になっていて、<code>fdt_addr</code> が定義されていません。そのため、アドレスを明示的に指定します。
+Mainline の Image は約 51 MB で、Mendel が使う DTB のアドレス 0x43000000 と重なるため、DTB は 0x48000000 に配置します。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ext2load mmc 0:1 0x40480000 Image-7.3.0-imx-coral+
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>ext2load mmc 0:1 0x48000000 imx8mq-phanbell-7.3.0-imx-coral+.dtb
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>setenv bootargs console=ttymxc0,115200 earlycon=ec_imx6q,0x30860000,115200 root=PARTUUID=&lt;rootfs&gt; rootfstype=ext4 rw rootwait net.ifnames=0 sysrq_always_enabled panic=10
@@ -1591,51 +1591,51 @@ Mainline の Image は約 51 MB あり、Mendel が使う DTB アドレス 0x430
 </code></pre></div>
 <h2 id="_4">調査結果<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <h3 id="device-tree-pcie">Device Tree: PCIe が存在しない<a class="headerlink" href="#device-tree-pcie" title="Permanent link">&para;</a></h3>
-<p>Mainline の <code>arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts</code> には PCIe ノードが一切なく、Edge TPU も Wi-Fi も有効になりません。
-Google 版 DT（<code>fsl-imx8mq-som.dtsi</code>）との差分から以下を追加しました（<code>patches/0001</code>、<code>0002</code>、<code>0003</code>）。</p>
+<p>Mainline の <code>arch/arm64/boot/dts/freescale/imx8mq-phanbell.dts</code> には PCIe のノードがなく、そのままでは Edge TPU も Wi-Fi も有効になりません。
+Google 版 DT（<code>fsl-imx8mq-som.dtsi</code>）との差分をもとに、次の内容を追加しました（<code>patches/0001</code>、<code>0002</code>、<code>0003</code>）。</p>
 <table>
 <thead>
 <tr>
 <th>項目</th>
 <th>Google 版</th>
-<th>Mainline 向け実装</th>
+<th>Mainline 向けの実装</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Edge TPU (PCIe1 @33c00000)</td>
 <td><code>ext_osc = &lt;1&gt;</code>、<code>reset-gpio</code> gpio3 18、<code>vph-supply</code> LDO7</td>
-<td><code>pcie_bus</code> クロックを 100 MHz <code>fixed-clock</code> に、<code>reset-gpio</code>/<code>vph-supply</code> は同じ</td>
+<td><code>pcie_bus</code> クロックを 100 MHz の <code>fixed-clock</code> として記述。<code>reset-gpio</code> と <code>vph-supply</code> は同じ</td>
 </tr>
 <tr>
-<td>Edge TPU 電源</td>
+<td>Edge TPU の電源</td>
 <td><code>reg_apex</code> (gpio3 15、always-on、500 ms)</td>
-<td><code>regulator-fixed</code> として同内容を移植</td>
+<td>同じ内容を <code>regulator-fixed</code> として移植</td>
 </tr>
 <tr>
 <td>Wi-Fi (PCIe0 @33800000)</td>
 <td><code>ext_osc = &lt;0&gt;</code>、<code>disable-gpio</code> gpio3 11 (WL_REG_ON)、<code>reset-gpio</code> gpio3 10</td>
-<td>下記「内部 refclk」参照。WL_REG_ON は <code>regulator-fixed</code> + <code>vpcie-supply</code></td>
+<td>下の「Wi-Fi PCIe の内部リファレンスクロック」を参照。WL_REG_ON は <code>regulator-fixed</code> と <code>vpcie-supply</code> で記述</td>
 </tr>
 </tbody>
 </table>
 <h3 id="wi-fi-pcie">Wi-Fi PCIe の内部リファレンスクロック<a class="headerlink" href="#wi-fi-pcie" title="Permanent link">&para;</a></h3>
-<p>Google 版ドライバは <code>ext_osc = 0</code> のとき、PHY を CCM 内部の 100 MHz で駆動し（GPR14 <code>REF_USE_PAD = 0</code>）、Wi-Fi モジュール向けの REFCLK を ANAMIX PLLOUT（SYS_PLL1 800 MHz ÷ 8）から GPIO1_IO00 ピンに出力します。
-Mainline の <code>imx8mq_pcie_init_phy()</code> は外部オシレータ前提で <code>REF_USE_PAD</code> を無条件に立てるため、PHY が無クロックになり、レジスタアクセスで AXI バスが停止してシステム全体がハングしました（起動ログは iATU 検出直後で停止）。</p>
-<p>対策（<code>patches/0003</code>）:</p>
+<p>Google 版のドライバーは、<code>ext_osc = 0</code> のとき、PHY を CCM 内部の 100 MHz のクロックで駆動します（GPR14 <code>REF_USE_PAD = 0</code>）。Wi-Fi モジュール向けの REFCLK は、ANAMIX PLLOUT（SYS_PLL1 800 MHz ÷ 8）から GPIO1_IO00 ピンに出力します。
+Mainline の <code>imx8mq_pcie_init_phy()</code> は、外部オシレーターを前提としていて、<code>REF_USE_PAD</code> を無条件にセットします。そのため、PHY にクロックが供給されず、レジスターへのアクセスで AXI バスが停止して、システム全体がハングしました（起動ログの出力は、iATU の検出の直後で停止しました）。</p>
+<p>対策は次のとおりです（<code>patches/0003</code>）。</p>
 <ul>
-<li><code>pci-imx6.c</code>: i.MX8MM/8MP の PHY バインディングと同じ <code>fsl,refclk-pad-mode</code> を読み、<code>IMX8_PCIE_REFCLK_PAD_UNUSED</code> なら <code>REF_USE_PAD</code> を 0 にする。未指定時は従来動作。</li>
-<li>DTS: <code>pcie_bus</code> に Mainline 既存のクロック <code>IMX8MQ_CLK_MON_CLK2_OUT</code> を指定し、<code>assigned-clocks</code> で <code>IMX8MQ_CLK_MON_SEL</code> → <code>IMX8MQ_CLK_MON_SYS_PLL1_DIV</code> (100 MHz) を設定。ピンマルチプレクサに <code>MX8MQ_IOMUXC_GPIO1_IO00_ANAMIX_REF_CLK_32K</code> を追加。</li>
+<li><code>pci-imx6.c</code>: i.MX8MM/8MP の PHY バインディングと同じ <code>fsl,refclk-pad-mode</code> プロパティを読み取り、値が <code>IMX8_PCIE_REFCLK_PAD_UNUSED</code> のときは <code>REF_USE_PAD</code> を 0 にします。プロパティを指定しないときは、従来と同じ動作です。</li>
+<li>DTS: <code>pcie_bus</code> に、Mainline に既存のクロック <code>IMX8MQ_CLK_MON_CLK2_OUT</code> を指定しています。<code>assigned-clocks</code> で <code>IMX8MQ_CLK_MON_SEL</code> → <code>IMX8MQ_CLK_MON_SYS_PLL1_DIV</code> (100 MHz) を設定し、ピンマルチプレクサーの設定に <code>MX8MQ_IOMUXC_GPIO1_IO00_ANAMIX_REF_CLK_32K</code> を追加しています。</li>
 </ul>
 <h3 id="ath10k-mac">ath10k のボードデータと MAC アドレス<a class="headerlink" href="#ath10k-mac" title="Permanent link">&para;</a></h3>
 <ul>
-<li>linux-firmware の <code>board-2.bin</code> には本機のサブシステム ID (0000:0000) のエントリが無く、汎用 <code>board.bin</code> にフォールバックすると初期化直後から <code>wmi command timeout</code> が連続します。
-  Mendel 同梱の Qualcomm 用ボードデータ <code>/lib/firmware/bdwlan30.bin</code> を <code>/lib/firmware/ath10k/QCA6174/hw3.0/board.bin</code> にコピーすると解消しました（元ファイルは <code>board.bin.mendel-orig</code> として保存。Mendel 自身は使用しません）。</li>
-<li>ath10k は OTP の MAC (<code>e8:e8:b7:…</code>) を使いますが、Mendel の NetworkManager プロファイルは Google 割当の MAC (<code>7c:d9:5c:…</code>) に紐づいています。
-  DTS の PCIe0 ルートポート配下に <code>wifi@0,0</code> ノードを置き <code>local-mac-address</code> で渡すことで自動接続するようになりました（<code>patches/0005</code>、ボード固有値）。</li>
+<li>linux-firmware の <code>board-2.bin</code> には、このボードの Wi-Fi モジュールのサブシステム ID (0000:0000) のエントリがありません。汎用の <code>board.bin</code> にフォールバックすると、初期化の直後から <code>wmi command timeout</code> が連続して発生しました。
+  Mendel に含まれる Qualcomm のドライバー用のボードデータ <code>/lib/firmware/bdwlan30.bin</code> を <code>/lib/firmware/ath10k/QCA6174/hw3.0/board.bin</code> にコピーすると、このエラーは解消しました（元のファイルは <code>board.bin.mendel-orig</code> として保存しています。Mendel はこのファイルを使いません）。</li>
+<li>ath10k は OTP の MAC アドレス (<code>e8:e8:b7:…</code>) を使います。一方、Mendel の NetworkManager の接続プロファイルは、Google が割り当てた MAC アドレス (<code>7c:d9:5c:…</code>) に結び付けられています。
+  DTS の PCIe0 のルートポートの下に <code>wifi@0,0</code> ノードを追加し、<code>local-mac-address</code> で MAC アドレスを渡すと、自動で接続するようになりました（<code>patches/0005</code>。値はボード固有です）。</li>
 </ul>
-<h3 id="gasket-apex">gasket / apex ドライバ<a class="headerlink" href="#gasket-apex" title="Permanent link">&para;</a></h3>
-<p>google/gasket-driver（2024-04 時点）を Linux 7.3 向け外部モジュールとしてビルドするには 3 点の修正が必要です（<code>patches/gasket-driver-linux-7.3.patch</code>）。</p>
+<h3 id="gasket-apex">gasket / apex ドライバー<a class="headerlink" href="#gasket-apex" title="Permanent link">&para;</a></h3>
+<p>google/gasket-driver（2024-04 時点）を Linux 7.3 向けのツリー外のモジュールとしてビルドするには、次の 3 つの修正が必要です（<code>patches/gasket-driver-linux-7.3.patch</code>）。</p>
 <table>
 <thead>
 <tr>
@@ -1646,46 +1646,46 @@ Mainline の <code>imx8mq_pcie_init_phy()</code> は外部オシレータ前提�
 <tbody>
 <tr>
 <td><code>.llseek = no_llseek</code> の削除</td>
-<td>6.12 で <code>no_llseek</code> 廃止</td>
+<td>6.12 で <code>no_llseek</code> が廃止</td>
 </tr>
 <tr>
-<td><code>MODULE_IMPORT_NS("DMA_BUF")</code> （文字列化）</td>
+<td><code>MODULE_IMPORT_NS("DMA_BUF")</code>（引数を文字列に変更）</td>
 <td>6.13</td>
 </tr>
 <tr>
 <td><code>zap_vma_ptes()</code> → <code>zap_special_vma_range()</code></td>
-<td>7.1 で改名（同じ引数）</td>
+<td>7.1 で名前が変更（引数は同じ）</td>
 </tr>
 </tbody>
 </table>
 <h3 id="usb-otg-mdt">USB OTG ポート（mdt 用ガジェット）<a class="headerlink" href="#usb-otg-mdt" title="Permanent link">&para;</a></h3>
 <p>3 つの問題が重なっていました（<code>patches/0004</code>、<code>0005</code>、<code>0007</code>）。</p>
 <ol>
-<li><strong>Mendel のガジェットスクリプトの機種判定</strong>: <code>usb-gadget-start.sh</code> は <code>uname -r</code> に <code>imx</code> を含むかで判定するため、<code>CONFIG_LOCALVERSION="-imx-coral"</code> にしました。</li>
-<li><strong>Type-C のロール</strong>: PTN5150（CC ロジック）はストラップで DFP（ホスト）になっており、Mainline ドライバは CONTROL レジスタを書き換えないため、PC 側がデバイスになって VBUS も供給されませんでした。Google ドライバは起動時に DRP → UFP を設定しています。
-   Mainline の <code>extcon-ptn5150.c</code> に、<code>connector</code> 子ノードの <code>power-role</code>（<code>sink</code> → UFP、<code>source</code> → DFP、<code>dual</code> → DRP）からポートモードを設定する処理を追加し、DTS に <code>connector { power-role = "sink"; data-role = "device"; }</code> を置きました。dwc3 は <code>dr_mode = "peripheral"</code> に固定しています。</li>
-<li><strong>dwc3 の USB3 PHY サスペンド</strong>: 上記を直しても dwc3 がイベントを一切受け取らず（GEVNTCOUNT = 0、リンク状態 SS.Disabled）、ホストはプルアップを検出しませんでした。Mendel と dwc3/PHY のレジスタを比較しても差は僅かでしたが、<code>snps,dis_u3_susphy_quirk</code>（GUSB3PIPECTL.SUSPHY を立てない）で接続するようになりました。<code>snps,dis_u2_susphy_quirk</code> 単独では接続しません。</li>
+<li><strong>Mendel のガジェットスクリプトの機種判定</strong>: <code>usb-gadget-start.sh</code> は、<code>uname -r</code> の出力に <code>imx</code> が含まれるかどうかで機種を判定します。そのため、<code>CONFIG_LOCALVERSION="-imx-coral"</code> を設定しました。</li>
+<li><strong>Type-C のロール</strong>: PTN5150（CC ロジック）は、ストラップの設定で DFP（ホスト）になっています。Mainline のドライバーは CONTROL レジスターを書き換えないため、PC 側がデバイスになり、VBUS も供給されませんでした。Google 版のドライバーは、起動時に DRP、UFP の順に設定します。
+   Mainline の <code>extcon-ptn5150.c</code> に、<code>connector</code> 子ノードの <code>power-role</code>（<code>sink</code> → UFP、<code>source</code> → DFP、<code>dual</code> → DRP）に従ってポートモードを設定する処理を追加しました。DTS には <code>connector { power-role = "sink"; data-role = "device"; }</code> を記述し、dwc3 は <code>dr_mode = "peripheral"</code> に固定しています。</li>
+<li><strong>dwc3 の USB3 PHY のサスペンド</strong>: 上記を修正しても、dwc3 はイベントを受け取らず（GEVNTCOUNT = 0、リンク状態 SS.Disabled）、ホストはプルアップを検出しませんでした。dwc3 と PHY のレジスターを Mendel と比較しても、差はわずかでした。<code>snps,dis_u3_susphy_quirk</code>（GUSB3PIPECTL.SUSPHY をセットしない）を指定すると、接続するようになりました。<code>snps,dis_u2_susphy_quirk</code> だけでは、接続しませんでした。</li>
 </ol>
 <h3 id="usb-a">USB-A ホストポート<a class="headerlink" href="#usb-a" title="Permanent link">&para;</a></h3>
-<p>Mainline では USB-A ポートに挿した機器が使えませんでした（<code>patches/0008</code>）。</p>
+<p>Mainline のままでは、USB-A ポートに接続したデバイスが使えませんでした（<code>patches/0008</code>）。</p>
 <ul>
-<li>USB 2.0 の機器（ロースピードのマウス）は接続こそ検出されますが、ポートリセットが毎回失敗して <code>usb usb1-port1: unable to enumerate USB device</code> になります。</li>
-<li>USB 3.0 の機器（Coral USB Accelerator）は SuperSpeed のリンクが確立せず、USB 2.0 に落ちたあとも同じ失敗になります。</li>
+<li>USB 2.0 のデバイス（ロースピードのマウス）は、接続は検出されましたが、ポートリセットが毎回失敗し、<code>usb usb1-port1: unable to enumerate USB device</code> のエラーになりました。</li>
+<li>USB 3.0 のデバイス（Coral USB Accelerator）は、SuperSpeed のリンクが確立せず、USB 2.0 にフォールバックした後も同じエラーになりました。</li>
 </ul>
-<p>OTG ポートと同じく、dwc3 が USB3 PHY をサスペンドさせる設定（GUSB3PIPECTL.SUSPHY）が原因でした。DTS の <code>&amp;usb_dwc3_1</code> に <code>snps,dis_u3_susphy_quirk</code> を追加すると、マウスも USB Accelerator（SuperSpeed）も認識されます。候補を 1 つずつ入れた DTB で再起動して確認しており、<code>snps,dis_enblslpm_quirk</code> と <code>snps,dis_u2_susphy_quirk</code> は単独では効きませんでした。前者を入れると GUSB2PHYCFG が Mendel と同じ値になりますが、それでも動きません。Mendel カーネルは SUSPHY を立てたままで動くので、dwc3 ドライバの挙動が新旧で違うことになります。</p>
-<p>Mendel カーネルの PHY ドライバは SSC range を 4003 ppm に設定し、Mainline の i.MX8MQ 向け初期化は設定しません（既定の 4980 ppm）。この設定を足したカーネルも試しましたが、なくても USB Accelerator は SuperSpeed で動いたので、パッチには含めていません。</p>
-<p>調査中、USB Accelerator がどちらのカーネルでも認識されない時間がありました。原因は USB-C プラグの向きで、手元のケーブルと USB Accelerator の組み合わせでは片方の向きでしか SuperSpeed の信号が通りません。Mendel カーネルでも再現するので、カーネルとは無関係です。</p>
+<p>原因は、OTG ポートと同じく、dwc3 が USB3 PHY をサスペンドさせる設定（GUSB3PIPECTL.SUSPHY）でした。DTS の <code>&amp;usb_dwc3_1</code> に <code>snps,dis_u3_susphy_quirk</code> を追加すると、マウスも USB Accelerator（SuperSpeed）も認識されました。確認には、候補のプロパティを 1 つずつ指定した DTB でボードを再起動する方法を使いました。<code>snps,dis_enblslpm_quirk</code> と <code>snps,dis_u2_susphy_quirk</code> は、どちらも単独では効果がありませんでした。前者を指定すると GUSB2PHYCFG が Mendel と同じ値になりましたが、それでも USB-A ポートは動作しませんでした。Mendel カーネルでは、SUSPHY をセットしたままで USB-A ポートが動作するので、dwc3 ドライバーの動作が 2 つのカーネルで異なることになります。</p>
+<p>Mendel カーネルの PHY ドライバーは、SSC range を 4003 ppm に設定します。Mainline の i.MX8MQ 向けの初期化処理は、この設定をしません（既定の 4980 ppm のままです）。この設定を追加したカーネルも試しました。しかし、この設定がなくても USB Accelerator は SuperSpeed で動作したので、パッチには含めていません。</p>
+<p>調査中に、USB Accelerator がどちらのカーネルでも認識されない期間がありました。原因は USB-C プラグの向きでした。調査に使ったケーブルと USB Accelerator の組み合わせでは、片方の向きでしか SuperSpeed の信号が伝わりません。Mendel カーネルでも再現したので、カーネルとは関係ありません。</p>
 <h3 id="csi-coral-cameraov5645">CSI カメラ（Coral Camera、OV5645）<a class="headerlink" href="#csi-coral-cameraov5645" title="Permanent link">&para;</a></h3>
-<p>Mainline の DTS にはカメラの記述がなく、<code>/dev/video*</code> には VPU のデコーダしか出ていませんでした（<code>patches/0009</code>）。</p>
+<p>Mainline の DTS にはカメラの記述がなく、<code>/dev/video*</code> には VPU のデコーダーだけがありました（<code>patches/0009</code>）。</p>
 <ul>
-<li><strong>DTS</strong>: <code>i2c2</code> と、<code>mipi_csi1</code>（MIPI CSI-2 レシーバ）、<code>csi1</code>（CSI ブリッジ）を有効にし、<code>i2c2</code> の 0x3c に <code>ovti,ov5645</code> を追加しました。ピンと GPIO は Google 版 DT から取りました。</li>
-<li><strong>カーネル設定</strong>: <code>CONFIG_VIDEO_IMX8MQ_MIPI_CSI2</code> が無効でした。<code>coral.config</code> で <code>CONFIG_VIDEO_OV5645</code>、<code>CONFIG_VIDEO_IMX7_CSI</code> とともにモジュールとして有効にしています。</li>
-<li><strong>電源制御ピンの極性</strong>: Google 版 DT が <code>pwn-gpios</code> と呼ぶ GPIO3_IO8 は、High でセンサーが動きます。Low のままだとセンサーが I2C に応答せず、ドライバは <code>ov5645_write_reg: write reg error -6</code> で失敗します。GPIO を手で 4 通りに動かし、GPIO3_IO8 と RESET（GPIO1_IO12）がともに High のときだけ 0x3c が応答してチップ ID 0x5645 が読めることを確かめました。DTS では <code>enable-gpios</code> を <code>GPIO_ACTIVE_HIGH</code>、<code>reset-gpios</code> を <code>GPIO_ACTIVE_LOW</code> にしています。</li>
-<li><strong>クロック</strong>: カメラモジュール上の発振器を 24 MHz の <code>fixed-clock</code> として記述しました。SoC からクロックは出していません。実測のフレームレートがドライバの想定どおり（30.0 fps）なので、24 MHz で合っています。</li>
-<li><strong>画素クロック</strong>: <code>imx8mq.dtsi</code> の既定では、MIPI CSI-2 レシーバの画素出力側のクロック（<code>ui</code>、<code>CSI1_PHY_REF</code>）が 333 MHz です。このままだと、およそ 3 回に 1 回の起動でフレームが 1 枚も届きません。ボードの DTS で、Google 版カーネルと同じ 100 MHz に下げています（<code>patches/0021</code>）。詳細は下の「起動によってフレームが届かない」を参照してください。</li>
-<li><strong>CMA</strong>: 既定の 32 MiB では、2592x1944（1 フレーム約 10 MiB）のバッファを確保できず <code>dma alloc of size 10080256 failed</code> になります。DTS の <code>reserved-memory</code> で 128 MiB にしました。</li>
+<li><strong>DTS</strong>: <code>i2c2</code>、<code>mipi_csi1</code>（MIPI CSI-2 レシーバー）、<code>csi1</code>（CSI ブリッジ）を有効にし、<code>i2c2</code> のアドレス 0x3c に <code>ovti,ov5645</code> を追加しました。ピンと GPIO の設定は、Google 版 DT に合わせました。</li>
+<li><strong>カーネルの設定</strong>: <code>CONFIG_VIDEO_IMX8MQ_MIPI_CSI2</code> が無効でした。<code>coral.config</code> で、<code>CONFIG_VIDEO_OV5645</code>、<code>CONFIG_VIDEO_IMX7_CSI</code> とともに、モジュールとして有効にしています。</li>
+<li><strong>電源制御ピンの極性</strong>: Google 版 DT が <code>pwn-gpios</code> と呼ぶ GPIO3_IO8 は、High のときにセンサーが動作します。Low のままでは、センサーが I2C に応答せず、ドライバーは <code>ov5645_write_reg: write reg error -6</code> で失敗しました。GPIO を手動で 4 通りの組み合わせに設定して確認したところ、GPIO3_IO8 と RESET（GPIO1_IO12）の両方が High のときだけ、0x3c が応答し、チップ ID 0x5645 を読み出せました。DTS では、<code>enable-gpios</code> を <code>GPIO_ACTIVE_HIGH</code>、<code>reset-gpios</code> を <code>GPIO_ACTIVE_LOW</code> にしています。</li>
+<li><strong>クロック</strong>: カメラモジュール上の発振器を、24 MHz の <code>fixed-clock</code> として記述しました。SoC からはクロックを供給していません。測定したフレームレートがドライバーの想定どおり（30.0 fps）だったので、24 MHz という値は正しいと判断しました。</li>
+<li><strong>画素クロック</strong>: <code>imx8mq.dtsi</code> の既定では、MIPI CSI-2 レシーバーの画素出力側のクロック（<code>ui</code>、<code>CSI1_PHY_REF</code>）が 333 MHz です。この設定では、およそ 3 回に 1 回の起動で、カメラから 1 フレームも届きませんでした。ボードの DTS で、Google 版カーネルと同じ 100 MHz に下げています（<code>patches/0021</code>）。詳細は、下の「起動によってフレームが届かない」を参照してください。</li>
+<li><strong>CMA</strong>: 既定の 32 MiB では、2592 × 1944（1 フレーム約 10 MiB）のバッファーを確保できず、<code>dma alloc of size 10080256 failed</code> のエラーになりました。DTS の <code>reserved-memory</code> で 128 MiB に増やしています。</li>
 </ul>
-<p>Mainline のドライバはメディアコントローラ方式なので、撮影前に各段のフォーマットを揃えます。<code>v4l-utils</code> が必要で、ユーザーは <code>video</code> グループに入っている必要があります（どちらも <code>prepare-rootfs.sh</code> が設定します）。</p>
+<p>Mainline のドライバーはメディアコントローラー方式なので、キャプチャの前に、センサー、MIPI CSI-2 レシーバー、CSI ブリッジのそれぞれに、同じフォーマットを設定します。この手順には <code>v4l-utils</code> が必要で、ユーザーは <code>video</code> グループに属している必要があります（どちらも <code>prepare-rootfs.sh</code> が設定します）。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">M</span><span class="o">=</span>/dev/media0
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nv">F</span><span class="o">=</span><span class="s1">'UYVY8_1X16/1280x960'</span>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>media-ctl<span class="w"> </span>-d<span class="w"> </span><span class="nv">$M</span><span class="w"> </span>-V<span class="w"> </span><span class="s2">"'ov5645 1-003c':0 [fmt:</span><span class="nv">$F</span><span class="s2"> field:none]"</span>
@@ -1694,108 +1694,109 @@ Mainline の <code>imx8mq_pcie_init_phy()</code> は外部オシレータ前提�
 <a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>v4l2-ctl<span class="w"> </span>-d<span class="w"> </span>/dev/video0<span class="w"> </span>--set-fmt-video<span class="o">=</span><span class="nv">width</span><span class="o">=</span><span class="m">1280</span>,height<span class="o">=</span><span class="m">960</span>,pixelformat<span class="o">=</span>UYVY
 <a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>v4l2-ctl<span class="w"> </span>-d<span class="w"> </span>/dev/video0<span class="w"> </span>--stream-mmap<span class="w"> </span>--stream-count<span class="o">=</span><span class="m">30</span><span class="w"> </span>--stream-to<span class="o">=</span>/tmp/cam.raw
 </code></pre></div>
+<p><code>v4l2-ctl</code> で測定したフレームレートは、次のとおりでした。</p>
 <table>
 <thead>
 <tr>
 <th>解像度</th>
-<th>結果</th>
+<th>フレームレート</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>1280x960</td>
+<td>1280 × 960</td>
 <td>30.0 fps</td>
 </tr>
 <tr>
-<td>1920x1080</td>
+<td>1920 × 1080</td>
 <td>30.0 fps</td>
 </tr>
 <tr>
-<td>2592x1944</td>
+<td>2592 × 1944</td>
 <td>15.0 fps</td>
 </tr>
 </tbody>
 </table>
-<p>ドライバが持つモードはこの 3 つだけで、640x480 などは指定できません（<code>pipeline start failed with -32</code>）。出力は UYVY です。OpenCV（<code>cv2.VideoCapture('/dev/video0', cv2.CAP_V4L2)</code>）で 1280x960 を取り込み、内蔵 Edge TPU で分類するループは 25.7 fps でした（推論 3.2 ms/フレーム）。</p>
-<p><strong>キャプチャバッファの読み出し速度</strong>: Mainline のドライバのままだと、キャプチャバッファを CPU で読むのが通常のメモリの約 15 倍遅く、<code>kernel/patches/0020</code> でこれを直しています。以下はパッチを入れる前の挙動です。</p>
-<p><code>v4l2-ctl --stream-to=&lt;file&gt;</code> でファイルに書き出すと、30 fps のモードでフレームが欠けます（60 フレーム中 13〜14）。ドライバやセンサーが落としているのではなく、キャプチャバッファからの読み出しが遅いためです。</p>
+<p>ドライバーが対応するモードはこの 3 つだけで、640 × 480 などは指定できません（<code>pipeline start failed with -32</code>）。出力のフォーマットは UYVY です。OpenCV（<code>cv2.VideoCapture('/dev/video0', cv2.CAP_V4L2)</code>）で 1280 × 960 のフレームをキャプチャし、内蔵 Edge TPU で分類するループは、測定では 25.7 fps でした（推論は 1 フレームあたり 3.2 ms）。</p>
+<p><strong>キャプチャバッファーの読み出し速度</strong>: Mainline のドライバーをそのまま使うと、CPU によるキャプチャバッファーの読み出しは、通常のメモリーの約 15 倍遅くなります。<code>kernel/patches/0020</code> は、この問題を修正します。以下は、パッチを適用する前の挙動です。</p>
+<p><code>v4l2-ctl --stream-to=&lt;file&gt;</code> でファイルに書き込むと、30 fps のモードでフレームドロップが発生しました（60 フレーム中 13〜14 フレーム）。原因は、ドライバーやセンサーではなく、キャプチャバッファーからの読み出しが遅いことでした。</p>
 <ul>
-<li>ファイルに書かない場合と <code>/dev/null</code> に書く場合は、600 フレーム連続で連番が欠けません。</li>
-<li>書き出し先が tmpfs でも SD カードでも同じように欠けるので、ストレージの速度は原因ではありません。</li>
-<li>欠け始めるのはバッファを使い切ってからです。既定の 4 枚では 10 フレーム目あたりから約 4.5 フレームに 1 枚、8 枚では 27 フレーム目から欠け、16 枚（<code>--stream-mmap=16</code>）では 60 フレームでは欠けません。</li>
-<li>1280x960 の 1 フレーム（2.46 MB）をキャプチャバッファからコピーするのに 18.8 ms かかります（131 MB/s）。通常のメモリなら同じサイズが 1.2 ms（1980 MB/s）です。</li>
+<li>ファイルに書き込まない場合と、<code>/dev/null</code> に書き込む場合は、600 フレーム連続で、フレーム番号に抜けがありませんでした。</li>
+<li>書き込み先が tmpfs でも SD カードでも、同じようにフレームドロップが発生したので、ストレージの速度は原因ではありません。</li>
+<li>フレームドロップは、空きバッファーがなくなってから始まりました。バッファーが既定の 4 個のときは、10 フレーム目あたりから、約 4.5 フレームに 1 フレームの割合でドロップしました。8 個のときは、27 フレーム目からドロップしました。16 個（<code>--stream-mmap=16</code>）のときは、60 フレームの間にフレームドロップはありませんでした。</li>
+<li>1280 × 960 の 1 フレーム（2.46 MB）をキャプチャバッファーからコピーするのに、18.8 ms かかりました（131 MB/s）。通常のメモリーでは、同じサイズのコピーが 1.2 ms（1980 MB/s）でした。</li>
 </ul>
-<p>キャプチャバッファは DMA 用のメモリで、arm64 ではキャッシュを使わない属性（<code>MT_NORMAL_NC</code>）でユーザー空間にマップされます。そこからの読み出しが遅く、コピーと書き込みを合わせると 1 フレームの周期（33 ms）を超えるため、ドライバ側で空きバッファがなくなってフレームが飛びます。フレームを 1 回コピーするだけなら 30 fps に間に合いますが（OpenCV で raw のまま取り出すループは 30.0 fps）、バッファ上のデータを何度も読む処理は避け、先に通常のメモリへコピーしてから処理する必要がありました。</p>
-<p><code>0020</code> は、このバッファをキャッシュ付きのメモリに変えます。videobuf2 にはその仕組み（non-coherent メモリ）がすでにあり、バッファをドライバに渡すとき（<code>QBUF</code>）と受け取るとき（<code>DQBUF</code>）に CPU キャッシュを同期します。ただしユーザー空間が <code>REQBUFS</code> で <code>V4L2_MEMORY_FLAG_NON_COHERENT</code> を指定したときしか使われず、GStreamer も OpenCV も指定しません。そこでキューごとに既定にできるフラグ（<code>prefer_non_coherent_mem</code>）を videobuf2 に足し、CSI ブリッジ（<code>imx7-media-csi</code>）で有効にしました。</p>
+<p>キャプチャバッファーは DMA 用のメモリーで、arm64 では、キャッシュを使わない属性（<code>MT_NORMAL_NC</code>）でユーザー空間にマップされます。このメモリーからの読み出しは遅く、コピーと書き込みを合わせた時間が 1 フレームの周期（33 ms）を超えます。そのため、ドライバーの空きバッファーがなくなり、フレームドロップが発生します。フレームのコピーが 1 回だけなら、30 fps を維持できました（OpenCV で raw のフレームを取得するだけのループは 30.0 fps でした）。バッファー上のデータを繰り返し読み出す処理は避け、先に通常のメモリーへコピーしてから処理する必要がありました。</p>
+<p><code>0020</code> は、このバッファーをキャッシュ付きのメモリーに変更します。videobuf2 には、そのための機構（non-coherent メモリー）がすでにあります。この機構は、バッファーをドライバーに渡すとき（<code>QBUF</code>）と、ドライバーから受け取るとき（<code>DQBUF</code>）に、CPU キャッシュを同期します。ただし、この機構が使われるのは、ユーザー空間が <code>REQBUFS</code> で <code>V4L2_MEMORY_FLAG_NON_COHERENT</code> を指定したときだけです。GStreamer も OpenCV も、このフラグを指定しません。そこで、この機構をキューごとに既定にできるフラグ（<code>prefer_non_coherent_mem</code>）を videobuf2 に追加し、CSI ブリッジ（<code>imx7-media-csi</code>）で有効にしました。</p>
 <table>
 <thead>
 <tr>
-<th>1280x960 の 1 フレーム</th>
+<th>1280 × 960 の 1 フレーム</th>
 <th>パッチなし</th>
 <th>パッチあり</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>バッファからのコピー</td>
+<td>バッファーからのコピー</td>
 <td>18.8 ms（131 MB/s）</td>
 <td>2.9 ms（860 MB/s）</td>
 </tr>
 <tr>
-<td>GStreamer <code>videoconvert</code>（UYVY → I420）</td>
+<td>GStreamer の <code>videoconvert</code>（UYVY → I420）</td>
 <td>41 ms</td>
 <td>3.9 ms</td>
 </tr>
 <tr>
 <td><code>v4l2-ctl --stream-to</code> で 60 フレーム</td>
-<td>13〜14 フレーム欠ける</td>
-<td>欠けなし</td>
+<td>13〜14 フレームがドロップ</td>
+<td>フレームドロップなし</td>
 </tr>
 </tbody>
 </table>
-<p>キャッシュを使うと、同期が抜けたときに古いデータを読む危険があります。次の方法で、同期が働いていることを確かめました。</p>
+<p>キャッシュを使うと、同期が行われなかったときに、古いデータを読み出すおそれがあります。次の方法で、同期が行われていることを確認しました。</p>
 <ul>
-<li><code>mmap</code> したバッファの先頭 8 行だけを毎フレーム読み、同じ行が過去のフレームとバイト単位で一致しないかを 120 フレーム（4 枚のバッファを各 30 回）調べました。センサーのノイズがあるので、新しいデータなら一致しません。一致は 0 行でした。</li>
-<li>対照として、<code>QBUF</code> に <code>V4L2_BUF_FLAG_NO_CACHE_INVALIDATE</code> と <code>V4L2_BUF_FLAG_NO_CACHE_CLEAN</code> を付けて同期を止めると、960 行中 250〜391 行が過去のフレームと一致しました。この検査で古いデータを検出できること、既定では同期が行われていることが分かります。</li>
-<li>読む範囲を先頭 8 行に絞っているのは、フレーム全体（2.46 MB）を読むと L2 キャッシュ（1 MB）から押し出されてしまい、同期を止めても古いデータが見えないためです。</li>
+<li><code>mmap</code> でマップしたバッファーの先頭 8 行だけをフレームごとに読み出し、同じ行が過去のフレームとバイト単位で一致しないかを、120 フレーム（4 個のバッファーを各 30 回）にわたって調べました。センサーのノイズがあるので、新しいデータであれば一致しません。一致した行は 0 行でした。</li>
+<li>対照として、<code>QBUF</code> に <code>V4L2_BUF_FLAG_NO_CACHE_INVALIDATE</code> と <code>V4L2_BUF_FLAG_NO_CACHE_CLEAN</code> を指定して同期を無効にすると、960 行中 250〜391 行が過去のフレームと一致しました。この結果から、この検査で古いデータを検出できることと、既定では同期が行われていることが分かります。</li>
+<li>読み出す範囲を先頭の 8 行に限定したのは、フレーム全体（2.46 MB）を読み出すと、データが L2 キャッシュ（1 MB）から追い出され、同期を無効にしても古いデータが検出されないためです。</li>
 </ul>
-<p>GPU がバッファを直接取り込む経路（<code>io-mode=dmabuf</code> と <code>glupload</code>）は CPU キャッシュを通らないので、この変更の影響を受けません。</p>
-<p><code>imx7-media-csi</code> と <code>videobuf2-v4l2</code> はモジュールなので、この 2 つを差し替えて再起動すれば反映されます。</p>
+<p>GPU がバッファーを直接インポートする経路（<code>io-mode=dmabuf</code> と <code>glupload</code>）は、CPU キャッシュを経由しないので、この変更の影響を受けません。</p>
+<p><code>imx7-media-csi</code> と <code>videobuf2-v4l2</code> はモジュールなので、この 2 つのモジュールを置き換えて再起動すると、変更が反映されます。</p>
 <h4 id="_5">起動によってフレームが届かない<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h4>
-<p><code>patches/0021</code> を入れる前は、起動によってカメラからフレームが 1 枚も届かないことがありました。失敗する起動では、ストリームを止めるたびにカーネルが <code>csi: wait last EOF timeout</code> を出します。同じ起動の中では何度撮り直しても失敗し、再起動すると直ることがあります。</p>
+<p><code>patches/0021</code> を適用する前は、起動によって、カメラから 1 フレームも届かないことがありました。失敗する起動では、ストリームを停止するたびに、カーネルが <code>csi: wait last EOF timeout</code> を出力しました。同じ起動の中では、キャプチャを何度やり直しても失敗し、再起動すると成功することがありました。</p>
 <ul>
-<li><strong>症状</strong>: CSI ブリッジは、フレームの転送が終わる前に次のフレームが始まったことを示すエラー（<code>BIT_ADDR_CH_ERR_INT</code>）を毎回検出し、復帰処理を繰り返していました。ドライバはこのエラーをログに出さないので、表面上は無音です。</li>
-<li><strong>届いているデータ</strong>: 失敗中のキャプチャバッファを読むと、画素の値は正常でしたが、1 行が 1280 画素ではなく約 690 画素または約 970 画素しかありませんでした。行の途中で画素が失われるため、ブリッジは 1 フレーム分のデータを数え終えられません。</li>
-<li><strong>原因でないもの</strong>: センサーのレジスタ、MIPI レシーバのエラーレジスタ、ブリッジの設定レジスタは、成功時と失敗時で同じでした。<code>hs_settle</code> を 4〜22 の範囲で変えても、失敗する起動は直りません。</li>
-<li><strong>原因</strong>: 失敗している起動のまま <code>ui</code> クロックだけを切り替えると、100 MHz では必ずフレームが届き、333 MHz に戻すと成否が毎回変わりました。合計で、333 MHz は 26 回中 10 回失敗、100 MHz は 24 回中 24 回成功です。成否はクロックの分周器を設定した時点で決まり、設定し直すまで変わりません。起動ごとに結果が違い、同じ起動の中では変わらないのはこのためです。</li>
+<li><strong>症状</strong>: CSI ブリッジは、フレームの転送が終わる前に次のフレームが始まったことを示すエラー（<code>BIT_ADDR_CH_ERR_INT</code>）をフレームごとに検出し、復帰処理を繰り返していました。ドライバーはこのエラーをログに出力しないので、ログからは異常が分かりません。</li>
+<li><strong>届いているデータ</strong>: 失敗しているときのキャプチャバッファーを読み出すと、画素の値は正常でした。しかし、1 行の長さが 1280 画素ではなく、約 690 画素または約 970 画素でした。行の途中で画素が失われるため、ブリッジは 1 フレーム分のデータの受信を完了できません。</li>
+<li><strong>原因ではなかったもの</strong>: センサーのレジスター、MIPI レシーバーのエラーレジスター、ブリッジの設定レジスターの値は、成功する起動と失敗する起動で同じでした。<code>hs_settle</code> を 4〜22 の範囲で変更しても、失敗する起動では失敗したままでした。</li>
+<li><strong>原因</strong>: 失敗している起動のままで <code>ui</code> クロックの周波数だけを切り替えると、100 MHz では毎回フレームが届きました。333 MHz に戻すと、切り替えるたびに成功と失敗が変わりました。合計では、333 MHz は 26 回中 10 回失敗し、100 MHz は 24 回中 24 回成功しました。成功するか失敗するかは、クロックの分周器を設定した時点で決まり、設定し直すまで変わりません。起動ごとに結果が異なり、同じ起動の中では結果が変わらないのは、このためです。</li>
 </ul>
-<p>333 MHz でなぜ画素が失われるのか（分周器の状態がどう効くのか）までは突き止めていません。OV5645 の画素レートは最大でも 84 M 画素/秒（2592x1944）なので、100 MHz で足ります。<code>patches/0021</code> を入れたあとは、15 回続けて再起動してすべての起動でフレームが届き、3 つの解像度とも表のフレームレートで撮れています。</p>
+<p>333 MHz で画素が失われる理由（分周器の状態がどのように影響するか）は、特定できていません。OV5645 の画素レートは最大でも 84 M 画素/秒（2592 × 1944）なので、100 MHz で十分です。<code>patches/0021</code> を適用した後は、15 回連続で再起動し、すべての起動でフレームが届きました。3 つの解像度のすべてで、上の表のフレームレートでキャプチャできました。</p>
 <h3 id="gpu-hdmi">GPU と HDMI 出力<a class="headerlink" href="#gpu-hdmi" title="Permanent link">&para;</a></h3>
-<p><strong>HDMI</strong>: i.MX 8M Quad の HDMI は、表示コントローラ DCSS → Cadence MHDP8501 ブリッジ → HDMI コネクタという構成です。v7.3 には DCSS のドライバはありますが、MHDP8501 と HDMI PHY のドライバがありません。NXP が上流に投稿中の <a href="https://lore.kernel.org/all/20260519-dcss-hdmi-upstreaming-v23-0-5615524a9c63@oss.nxp.com/">v23 シリーズ</a>（2026 年 5 月）を取り込みました（<code>patches/0010</code>〜<code>0016</code>。8 本のうち別ボード用の 1 本は除外）。</p>
+<p><strong>HDMI</strong>: i.MX 8M Quad の HDMI 出力は、表示コントローラー DCSS → Cadence MHDP8501 ブリッジ → HDMI コネクターという構成です。v7.3 には DCSS のドライバーはありますが、MHDP8501 と HDMI PHY のドライバーがありません。そのため、NXP が上流に投稿している <a href="https://lore.kernel.org/all/20260519-dcss-hdmi-upstreaming-v23-0-5615524a9c63@oss.nxp.com/">v23 シリーズ</a>（2026 年 5 月）を適用しました（<code>patches/0010</code>〜<code>0016</code>。シリーズの 8 本のうち、別のボード用の 1 本は除外しました）。</p>
 <ul>
-<li>デバイスツリーのパッチ（<code>0016</code>）は v7.3 にそのままは当たらないため、既存の <code>dcss</code> ノードに <code>port</code> を足す形で当て直しています。</li>
-<li>v7.3 ではブリッジの <code>atomic_reset</code> が <code>atomic_create_state</code> に置き換わっているため、ドライバを 1 か所直しています（<code>0017</code>）。</li>
-<li>ボード側は <code>dcss</code> と <code>mhdp</code> を有効にし、<code>hdmi-connector</code> を追加しました（<code>0019</code>）。</li>
-<li>MHDP8501 のファームウェアはブートイメージ（<code>u-boot.imx</code>）に含まれていて、ブート ROM が起動します。カーネルからの読み込みは不要です（<code>/sys/kernel/debug/32c00000.bridge/firmware_version</code> で確認できます）。</li>
+<li>デバイスツリーのパッチ（<code>0016</code>）は、v7.3 にはそのまま適用できません。既存の <code>dcss</code> ノードに <code>port</code> を追加する形に変更して適用しています。</li>
+<li>v7.3 では、ブリッジの <code>atomic_reset</code> が <code>atomic_create_state</code> に置き換えられています。これに合わせて、ドライバーを 1 か所修正しています（<code>0017</code>）。</li>
+<li>ボードの DTS では、<code>dcss</code> と <code>mhdp</code> を有効にし、<code>hdmi-connector</code> を追加しました（<code>0019</code>）。</li>
+<li>MHDP8501 のファームウェアは、ブートイメージ（<code>u-boot.imx</code>）に含まれていて、ブート ROM が起動します。カーネルからファームウェアを読み込む必要はありません（ファームウェアのバージョンは <code>/sys/kernel/debug/32c00000.bridge/firmware_version</code> で確認できます）。</li>
 </ul>
-<p><strong>GPU の電源</strong>: etnaviv は以前から GPU を認識していましたが、最初の描画でボードが無応答になりました（カーネルのメッセージなし、シリアルも無反応）。GPU の電源である BUCK3 に消費者が登録されておらず、regulator core が起動 30 秒後に「未使用」として切っていたためです（<code>buck3: disabling</code>）。GPU の電源ドメイン <code>pgc_gpu</code> の <code>power-supply</code> に BUCK3 を指定しました（<code>0019</code>）。GPU を使う間だけ電源が入ります。</p>
-<p><strong>モニターの電源が切れているとき</strong>: 電源の切れたモニターは接続（HPD）は示しますが、EDID に応答しません。そのままだと予備の解像度（720x480）でテキストコンソールが作られます。fbdev のコンソールはあとから画面サイズを広げられないので、モニターの電源を入れても 720x480 のままになり、しかもこのボードでは 720x480（ピクセルクロック 27 MHz）の出力がちらつきます。そこで、EDID が読めるまでは接続済みとして通知せず、2 秒ごとに読み直すようにしました（<code>0018</code>）。副作用として、EDID を返さない表示機器には出力しません。</p>
-<p><strong>ユーザー空間</strong>: Mesa が必要です。<code>prepare-rootfs.sh</code> は <code>libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube</code> を入れ、<code>mendel</code> を <code>render</code> グループに加えます。既存のボードでは次を実行します。</p>
+<p><strong>GPU の電源</strong>: etnaviv は、この変更の前から GPU を認識していました。しかし、最初の描画でボードが応答しなくなりました（カーネルのメッセージはなく、シリアルコンソールも応答しませんでした）。原因は、GPU の電源である BUCK3 にコンシューマーが登録されていなかったことです。regulator core が、起動の 30 秒後に、BUCK3 を未使用のレギュレーターとしてオフにしていました（<code>buck3: disabling</code>）。対策として、GPU の電源ドメイン <code>pgc_gpu</code> の <code>power-supply</code> に BUCK3 を指定しました（<code>0019</code>）。BUCK3 は、GPU の使用中だけオンになります。</p>
+<p><strong>モニターの電源が切れているとき</strong>: 電源が切れているモニターは、接続（HPD）を示しますが、EDID の読み出しに応答しません。対策をしないと、フォールバックの解像度（720 × 480）でテキストコンソールが作成されます。fbdev のコンソールは、作成した後に画面サイズを拡大できません。そのため、モニターの電源を入れた後も 720 × 480 のままになります。さらに、このボードでは 720 × 480（ピクセルクロック 27 MHz）の出力がちらつきます。そこで、EDID を読み出せるまでは接続済みとして通知せず、2 秒ごとに読み出しを再試行するようにしました（<code>0018</code>）。この変更の副作用として、EDID を返さない表示デバイスには出力しません。</p>
+<p><strong>ユーザー空間</strong>: Mesa が必要です。<code>prepare-rootfs.sh</code> は、<code>libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube</code> をインストールし、<code>mendel</code> を <code>render</code> グループに追加します。既存のボードでは、次のコマンドを実行します。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>sudo<span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--no-install-recommends<span class="w"> </span>libegl1<span class="w"> </span>libgles2<span class="w"> </span>libgl1-mesa-dri<span class="w"> </span>libgbm1<span class="w"> </span>kmscube
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>sudo<span class="w"> </span>usermod<span class="w"> </span>-aG<span class="w"> </span>render<span class="w"> </span>mendel
 </code></pre></div>
-<p>確認には <code>kmscube</code> を使います。HDMI は <code>card1</code>（<code>imx-dcss</code>）、GPU は <code>card0</code>（<code>etnaviv</code>）です。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>kmscube<span class="w"> </span>-D<span class="w"> </span>/dev/dri/card1<span class="w">              </span><span class="c1"># 回転する立方体。Ctrl-C で終了</span>
+<p>動作の確認には <code>kmscube</code> を使います。確認したときは、HDMI が <code>card1</code>（<code>imx-dcss</code>）、GPU が <code>card0</code>（<code>etnaviv</code>）でした。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>kmscube<span class="w"> </span>-D<span class="w"> </span>/dev/dri/card1<span class="w">              </span><span class="c1"># 回転する立方体を表示。Ctrl-C で終了</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>kmscube<span class="w"> </span>-D<span class="w"> </span>/dev/dri/card1<span class="w"> </span>-v<span class="w"> </span>1280x720<span class="w">  </span><span class="c1"># 解像度を指定</span>
 </code></pre></div>
-<p><code>kmscube</code> は標準入力が読めると終了するので、SSH 越しにコマンドとして実行する場合は <code>tail -f /dev/null | kmscube ...</code> のように入力を開いたままにします。</p>
-<p>確認した内容:</p>
+<p><code>kmscube</code> は、標準入力から読み出せる状態になると終了します。SSH 経由でコマンドとして実行するときは、<code>tail -f /dev/null | kmscube ...</code> のようにして、標準入力を開いたままにします。</p>
+<p>確認した内容は次のとおりです。</p>
 <ul>
-<li>1920x1080 60 Hz でコンソール表示、<code>kmscube</code> が 60.0 fps（レンダラ <code>Vivante GC7000 rev 6214</code>、OpenGL ES 2.0）</li>
-<li>1280x720 は正常、720x480 はちらつく（EDID が読めている状態でも同じ）</li>
-<li>ケーブルの抜き挿し、モニターなしで起動してからの接続、モニターの電源を切った状態で起動してからの電源投入で、いずれも 1920x1080 で表示</li>
+<li>1920 × 1080、60 Hz でコンソールが表示され、<code>kmscube</code> は 60.0 fps でした（レンダラー <code>Vivante GC7000 rev 6214</code>、OpenGL ES 2.0）。</li>
+<li>1280 × 720 は正常に表示され、720 × 480 はちらつきました（EDID を読み出せている状態でも同じでした）。</li>
+<li>ケーブルの抜き挿し、モニターを接続せずに起動した後の接続、モニターの電源を切った状態で起動した後の電源投入の、どの場合も 1920 × 1080 で表示されました。</li>
 </ul>
-<p><strong>Weston</strong>: Wayland コンポジタの Weston（Debian 13 の 14.0.2）が動きます。レンダラは GPU（<code>Vivante GC7000</code>）で、<code>weston-simple-egl</code> が 1920x1080 で 60 fps です。<code>prepare-rootfs.sh</code> は <code>weston</code> と <code>seatd</code> を入れ、起動時に Weston を自動起動します。</p>
+<p><strong>Weston</strong>: Wayland コンポジターの Weston（Debian 13 の 14.0.2）が動作します。レンダラーは GPU（<code>Vivante GC7000</code>）で、<code>weston-simple-egl</code> は 1920 × 1080 で 60 fps でした。<code>prepare-rootfs.sh</code> は、<code>weston</code> と <code>seatd</code> をインストールし、ボードの起動時に Weston が自動で起動するように設定します。</p>
 <table>
 <thead>
 <tr>
@@ -1806,49 +1807,49 @@ Mainline の <code>imx8mq_pcie_init_phy()</code> は外部オシレータ前提�
 <tbody>
 <tr>
 <td><code>/etc/systemd/system/weston.service</code></td>
-<td><code>mendel</code> で <code>weston --backend=drm</code> を起動。画面と入力機器は seatd 経由で取得（<code>LIBSEAT_BACKEND=seatd</code>）。DRM のカード番号は固定でないため、<code>/dev/dri/by-path/platform-32e00000.display-controller-card</code> から求める</td>
+<td>ユーザー <code>mendel</code> で <code>weston --backend=drm</code> を起動する。ディスプレイと入力デバイスは、seatd 経由で取得する（<code>LIBSEAT_BACKEND=seatd</code>）。DRM のカード番号は固定ではないため、<code>/dev/dri/by-path/platform-32e00000.display-controller-card</code> から求める</td>
 </tr>
 <tr>
 <td><code>/etc/xdg/weston/weston.ini</code></td>
-<td><code>require-outputs=none</code>: モニターがなくても起動したままにし、接続されたら出力を有効にする。<code>idle-time=0</code>: 画面を消さない。既定では無操作が 300 秒続くと出力を止め、信号がなくなったモニターが数秒おきにホットプラグを繰り返して、キーかマウスを操作するまで何も映らなくなる</td>
+<td><code>require-outputs=none</code>: モニターがなくても Weston を実行したままにし、モニターが接続されたら出力を有効にする。<code>idle-time=0</code>: 画面を消さない。既定では、操作のない状態が 300 秒続くと、Weston が出力をオフにする。信号がなくなったモニターは数秒おきにホットプラグを繰り返し、キーかマウスを操作するまで何も表示されなくなる</td>
 </tr>
 <tr>
 <td><code>/etc/profile.d/weston.sh</code></td>
-<td>ログインシェルで <code>XDG_RUNTIME_DIR=/run/weston</code> と <code>WAYLAND_DISPLAY</code> を設定</td>
+<td>ログインシェルで <code>XDG_RUNTIME_DIR=/run/weston</code> と <code>WAYLAND_DISPLAY</code> を設定する</td>
 </tr>
 </tbody>
 </table>
-<p>この環境では SSH ログイン時に <code>XDG_RUNTIME_DIR</code> が作られないため、サービスが <code>/run/weston</code> を用意します。SSH から Wayland のアプリを起動する例:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>weston-terminal<span class="w"> </span><span class="p">&amp;</span><span class="w">          </span><span class="c1"># ログインシェル（ssh でログインした状態）ならそのまま</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># 非ログインシェルやスクリプトからは明示する</span>
+<p>この環境では、SSH でログインしたときに <code>XDG_RUNTIME_DIR</code> が作成されません。そのため、サービスが <code>/run/weston</code> を作成します。SSH から Wayland のアプリを起動する例です。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>weston-terminal<span class="w"> </span><span class="p">&amp;</span><span class="w">          </span><span class="c1"># ログインシェル（ssh でログインした状態）では、そのまま実行できる</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># 非ログインシェルとスクリプトでは、環境変数を明示的に指定する</span>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nv">XDG_RUNTIME_DIR</span><span class="o">=</span>/run/weston<span class="w"> </span><span class="nv">WAYLAND_DISPLAY</span><span class="o">=</span>wayland-1<span class="w"> </span>weston-simple-egl
 </code></pre></div>
-<p>USB マウスとキーボードでの操作、モニターの電源を切った状態で起動してからの電源投入も確認済みです。</p>
-<p>既存のボードでは、<code>apt-get install weston seatd</code> のあと上の 3 ファイルを <code>prepare-rootfs.sh</code> と同じ内容で置き、<code>systemctl enable --now seatd weston</code> を実行します。自動起動をやめるには <code>sudo systemctl disable --now weston</code> です（テキストコンソールに戻ります）。Weston が動いている間は画面を Weston が占有するので、<code>kmscube</code> を直接は実行できません。</p>
-<p><strong>720x480 のちらつき（未解決）</strong>: 720x480（27 MHz）だけがちらつきます。次の点は調べて、原因ではないと確認しました。</p>
+<p>USB マウスとキーボードでの操作と、モニターの電源を切った状態で起動した後の電源投入も、確認済みです。</p>
+<p>既存のボードでは、<code>apt-get install weston seatd</code> を実行した後、上の 3 つのファイルを <code>prepare-rootfs.sh</code> と同じ内容で作成し、<code>systemctl enable --now seatd weston</code> を実行します。自動起動を無効にするには、<code>sudo systemctl disable --now weston</code> を実行します（テキストコンソールに戻ります）。Weston の実行中は、Weston がディスプレイを占有するので、<code>kmscube</code> を直接実行できません。</p>
+<p><strong>720 × 480 のちらつき（未解決）</strong>: 試したモードのうち、720 × 480（27 MHz）だけがちらつきました。次の項目を調べ、どれも原因ではないことを確認しました。</p>
 <table>
 <thead>
 <tr>
-<th>調べたこと</th>
+<th>調べた項目</th>
 <th>結果</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>ピクセルクロックの作り方。27 MHz は基準クロックと同じ周波数なので、SSCG PLL が迂回（bypass）されてロックしない</td>
-<td>PLL で 27 MHz を作ってロックさせても、ちらつく</td>
+<td>ピクセルクロックの生成方法。27 MHz は基準クロックと同じ周波数なので、SSCG PLL がバイパスされ、ロックしない</td>
+<td>PLL で 27 MHz を生成してロックさせても、ちらつく</td>
 </tr>
 <tr>
-<td>AVI InfoFrame の映像形式コード。モニターの EDID は VIC 3（16:9）だけを申告し、送っていたのは VIC 2（4:3）</td>
-<td>VIC 3 で送っても、ちらつく</td>
+<td>AVI InfoFrame の映像フォーマットコード。モニターの EDID に記載されているのは VIC 3（16:9）だけで、送信していたのは VIC 2（4:3）だった</td>
+<td>VIC 3 を送信しても、ちらつく</td>
 </tr>
 <tr>
-<td>同期信号の極性。試したモードで負極性なのは 720x480 だけ</td>
-<td>DCSS とブリッジの両方を正極性にしても、ちらつく（DCSS だけ正極性にすると映らない）</td>
+<td>同期信号の極性。試したモードのうち、負極性なのは 720 × 480 だけ</td>
+<td>DCSS とブリッジの両方を正極性にしても、ちらつく（DCSS だけを正極性にすると、表示されない）</td>
 </tr>
 <tr>
 <td>HDMI PHY の 27 MHz 用の設定値</td>
-<td>NXP のベンダーカーネル（lf-6.6.y）の表と同じ</td>
+<td>NXP のベンダーカーネル（lf-6.6.y）のテーブルと同じ</td>
 </tr>
 <tr>
 <td>DCSS のタイミング設定、ブリッジのモード設定</td>
@@ -1856,22 +1857,22 @@ Mainline の <code>imx8mq_pcie_init_phy()</code> は外部オシレータ前提�
 </tr>
 </tbody>
 </table>
-<p>残る候補は、低い TMDS レートでの HDMI PHY のアナログ設定か、使用したモニター側の 720x480 の扱いです。別の表示機器での確認はしていません。なお、ドライバは色深度を 8 ビットに固定しているため、同じモードを別の TMDS レート（10 / 12 ビット）で試すことはできません。</p>
-<p>未確認: Weston での一般の GUI アプリ、HDMI 音声、CEC、1920x1080 を超える解像度、DisplayPort。</p>
-<h3 id="_6">再起動が固まる<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h3>
-<p>Mainline では <code>reboot: Restarting system</code> の直後で停止します。PSCI SYSTEM_RESET が戻ってこないためです。
-Mendel カーネルでも PSCI を使いますが、シャットダウン時に imx2-wdt が稼働中（<code>Device shutdown: Expect reboot!</code>）で 1 秒後に WDOG がリセットするため問題が見えません。
-imx2-wdt の restart ハンドラ優先度を PSCI (129) より高い 192 にして WDOG で再起動するようにしました（<code>patches/0006</code>）。</p>
+<p>残る候補は、低い TMDS レートでの HDMI PHY のアナログ設定か、使用したモニターでの 720 × 480 の扱いです。別の表示デバイスでは確認していません。また、ドライバーが色深度を 8 ビットに固定しているため、同じモードを別の TMDS レート（10 / 12 ビット）で試すことはできません。</p>
+<p>未確認事項は、Weston での一般の GUI アプリ、HDMI 音声、CEC、1920 × 1080 を超える解像度、DisplayPort です。</p>
+<h3 id="_6">再起動がハングする<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h3>
+<p>Mainline のままでは、<code>reboot: Restarting system</code> を出力した直後にハングします。PSCI の SYSTEM_RESET の呼び出しから戻らないためです。
+Mendel カーネルも PSCI を使います。しかし、シャットダウンの時点で imx2-wdt が動作していて（<code>Device shutdown: Expect reboot!</code>）、1 秒後に WDOG がボードをリセットするため、この問題が表面化しません。
+対策として、imx2-wdt の restart ハンドラーの優先度を、PSCI (129) より高い 192 に変更し、WDOG で再起動するようにしました（<code>patches/0006</code>）。</p>
 <h3 id="emmc-hs400">eMMC HS400<a class="headerlink" href="#emmc-hs400" title="Permanent link">&para;</a></h3>
-<p>HS400 のチューニングが起動ごとに成功・失敗（<code>mmc_select_hs400 failed, error -84</code>）し、失敗時は rootfs が見つからず <code>rootwait</code> で止まります。<code>usdhc1</code> に <code>no-mmc-hs400</code> を付けて HS200 に固定しています。</p>
+<p>HS400 のチューニングは、起動によって、成功することと失敗することがありました（失敗時は <code>mmc_select_hs400 failed, error -84</code>）。失敗した起動では、rootfs が見つからず、起動が <code>rootwait</code> の待機から先に進みませんでした。そのため、<code>usdhc1</code> に <code>no-mmc-hs400</code> を指定して、HS200 に固定しています。</p>
 <h2 id="_7">未解決の課題<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
 <ul>
-<li>VPU、HDMI 音声</li>
-<li>HDMI の 720x480（27 MHz）出力がちらつく</li>
-<li>MHDP8501 / HDMI PHY ドライバは上流でレビュー中のパッチ（v23）。マージされたら置き換える</li>
-<li>snvs RTC の probe 失敗 (-110)</li>
-<li>eMMC HS400</li>
-<li><code>fsl,refclk-pad-mode</code>、PTN5150 のポートモード設定、WDOG 優先度変更の upstream 向け整理</li>
+<li>VPU は未対応で、HDMI 音声は未確認です。</li>
+<li>HDMI の 720 × 480（27 MHz）の出力がちらつきます。</li>
+<li>MHDP8501 と HDMI PHY のドライバーは、上流でレビュー中のパッチ（v23）です。上流にマージされたら、置き換えます。</li>
+<li>snvs RTC の probe が失敗します (-110)。</li>
+<li>eMMC の HS400 は、チューニングが不安定なため使っていません（HS200 に固定しています）。</li>
+<li><code>fsl,refclk-pad-mode</code>、PTN5150 のポートモードの設定、WDOG の優先度の変更は、上流に投稿できる形に整理していません。</li>
 </ul>
 <h2 id="_8">参考<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
 <ul>

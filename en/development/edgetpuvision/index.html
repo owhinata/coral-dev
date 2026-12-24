@@ -1263,24 +1263,24 @@
 
 
 <h1 id="edgetpuvision">edgetpuvision<a class="headerlink" href="#edgetpuvision" title="Permanent link">&para;</a></h1>
-<p>This runs Coral's official camera package, <a href="https://coral.googlesource.com/edgetpuvision">edgetpuvision</a>, on this repository's setup (mainline kernel, Debian 13, Weston). It classifies or detects objects in the CSI camera (OV5645) frames on the Edge TPU and either shows the result on the HDMI display or streams it to a browser.</p>
+<p>This app is a port of Coral's official camera package, <a href="https://coral.googlesource.com/edgetpuvision">edgetpuvision</a>, to this repository's setup (mainline kernel, Debian 13, Weston). It runs classification or object detection on video from the CSI camera (OV5645) with the Edge TPU, and either shows the results on the HDMI display or streams them to a web browser.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>OV5645 → v4l2src (UYVY 1280x960, DMABUF) → glupload ─┬→ overlaycomposition → glimagesink (display)
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>                                                      └→ glbox (GPU scaling) → appsink → Edge TPU → SVG
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>                                                      └→ glbox (GPU downscaling) → appsink → Edge TPU → SVG
 </code></pre></div>
-<p>Scaling and colour conversion run on the GPU (etnaviv); only an image of the model's input size reaches the CPU. See <a href="../../technical/edgetpuvision/">Notes on edgetpuvision</a> for how it works.</p>
+<p>Downscaling and color conversion run on the GPU (etnaviv). Only an image downscaled to the model's input size is passed to the CPU. See <a href="../../technical/edgetpuvision/">Notes on edgetpuvision</a> for details of how it works.</p>
 <table>
 <thead>
 <tr>
 <th>App</th>
 <th>Output</th>
-<th>Measured (1280x960)</th>
+<th>Measurements (camera resolution 1280 × 960)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>detect</code></td>
 <td>HDMI (Weston)</td>
-<td>display 30 fps, inference 30 fps (about 29 fps in full screen)</td>
+<td>display 30 fps, inference 30 fps (inference about 29 fps in full screen)</td>
 </tr>
 <tr>
 <td><code>classify</code></td>
@@ -1290,18 +1290,19 @@
 <tr>
 <td><code>detect_server</code></td>
 <td>browser (<code>http://&lt;board IP&gt;:4664/</code>)</td>
-<td>stream 30 fps, inference 30 fps, CPU about 210 %</td>
+<td>streaming 30 fps, inference 30 fps, CPU usage about 210 %</td>
 </tr>
 <tr>
 <td><code>classify_server</code></td>
 <td>browser</td>
-<td>stream 30 fps, inference 30 fps, CPU about 175 %</td>
+<td>streaming 30 fps, inference 30 fps, CPU usage about 175 %</td>
 </tr>
 </tbody>
 </table>
-<p>The i.MX 8M Quad has no hardware H.264 encoder, so the stream is 1280x960 encoded in software with x264. Streaming at 30 fps needs the kernel patch that makes the capture buffers cached memory (<code>kernel/patches/0020</code>). On a kernel without it the stream stays at about 15 fps (<a href="../../technical/edgetpuvision/#30-fps">why</a>).</p>
+<p>In the table, "inference" is the number of frames per second on which inference ran. The CPU usage values in the table were recorded when the default streaming bitrate was 1000000 bit/s, the same as upstream. The CPU usage of the whole application with the current default (4000000 bit/s) has not been measured.</p>
+<p>The i.MX 8M Quad has no hardware H.264 encoder, so streaming encodes the 1280 × 960 video in software with x264. Streaming at 30 fps requires the kernel patch that makes the capture buffers cached memory (<code>kernel/patches/0020</code>). In the measurement, streaming on a kernel without this patch was about 15 fps (<a href="../../technical/edgetpuvision/#30-fps">why</a>).</p>
 <h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">&para;</a></h2>
-<p>The upstream source is not kept in this repository; a pinned commit is fetched and patched. What the board gets (<code>edgetpuvision/</code>, <code>plugins/python/</code>, <code>LICENSE</code>) is also unpacked into <code>apps/edgetpuvision/src/</code>, so <code>src/</code> has the same layout as <code>~/work/edgetpuvision/</code> on the board and the patched code can be read there (ignored by <code>.gitignore</code>). It is unpacked again when a patch changes or <code>src/edgetpuvision/</code> is removed, which loses any edits made there: make changes as patches.</p>
+<p>The upstream source is not kept in this repository. The build fetches a pinned commit and applies the patch. The part that is transferred to the board (<code>edgetpuvision/</code>, <code>plugins/python/</code>, <code>LICENSE</code>) is also unpacked into <code>apps/edgetpuvision/src/</code>. As a result, <code>src/</code> has the same layout as <code>~/work/edgetpuvision/</code> on the board, and you can read the patched code in <code>src/</code> (<code>.gitignore</code> excludes the unpacked files). When a patch changes or <code>src/edgetpuvision/</code> is deleted, the build unpacks the files again, and any edits made to the unpacked files are lost. To change the code, add a patch.</p>
 <table>
 <thead>
 <tr>
@@ -1315,16 +1316,16 @@
 <td>Fetches upstream (commit <code>d17d7fdf</code>), applies the patch, downloads the models, deploys</td>
 </tr>
 <tr>
-<td><a href="https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/patches/0001-port-to-debian-13.patch">patches/0001-port-to-debian-13.patch</a></td>
+<td><a href="https://github.com/owhinata/coral-dev/blob/d6354ce67feb39260927f28718fc88ecf896fa3a/apps/edgetpuvision/patches/0001-port-to-debian-13.patch">patches/0001-port-to-debian-13.patch</a></td>
 <td>The changes made for the port</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/edgetpuvision/src/edgetpuvision.sh">src/edgetpuvision.sh</a></td>
-<td>Launcher on the board. Sets up the camera (<code>media-ctl</code>) and the environment</td>
+<td>Launcher script that runs on the board. Sets up the camera (<code>media-ctl</code>) and the environment variables</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/edgetpuvision/src/run_app.py">src/run_app.py</a></td>
-<td>Starts an app from the PyCoral venv with the system GStreamer (<code>gi</code>) and friends also importable</td>
+<td>Starts an app with the Python of the PyCoral venv, with the system GStreamer (<code>gi</code>) and other system packages also importable. It can also start apps kept outside edgetpuvision</td>
 </tr>
 <tr>
 <td><a href="https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/src/setup-board.sh">src/setup-board.sh</a></td>
@@ -1334,11 +1335,11 @@
 </table>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
-<li>CMake 3.16 or later, git, and an internet connection (for the first fetch and the model download)</li>
-<li>The board runs a kernel with GPU, HDMI and camera support, and Weston is running (<a href="../../technical/linux_mainline_port/">Porting to mainline Linux 7.3</a>). Streaming to a browser also needs Weston's display for the GPU scaling</li>
+<li>CMake 3.16 or later, git, and internet access (for the first fetch and the model download)</li>
+<li>The board booted with a kernel that supports the GPU, HDMI and the camera, and Weston running (<a href="../../technical/linux_mainline_port/">Porting to mainline Linux 7.3</a>). Even when only streaming to a browser is used, downscaling on the GPU uses Weston's display</li>
 <li><code>~/.litert</code> (PyCoral) on the board</li>
 <li>
-<p>GStreamer and related packages. A rootfs made with <code>prepare-rootfs.sh</code> has them. On a board set up before that, run this once after deploying:</p>
+<p>GStreamer and related packages installed on the board. A rootfs created by <code>prepare-rootfs.sh</code> already has them. On a rootfs created before these packages were added to <code>prepare-rootfs.sh</code>, run the following commands once after deploying:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mdt<span class="w"> </span>shell
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>sudo<span class="w"> </span>bash<span class="w"> </span>~/work/edgetpuvision/setup-board.sh
 </code></pre></div>
@@ -1350,8 +1351,8 @@
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>run<span class="w">               </span><span class="c1"># object detection full screen on HDMI (Ctrl-C to stop)</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/edgetpuvision<span class="w"> </span>--target<span class="w"> </span>run-server<span class="w">        </span><span class="c1"># object detection streamed to a browser (Ctrl-C to stop)</span>
 </code></pre></div>
-<p>With <code>run-server</code>, open <code>http://&lt;board IP&gt;:4664/</code> in a browser on the PC.</p>
-<p>For the other apps and arguments, call the launcher directly.</p>
+<p>After running <code>run-server</code>, open <code>http://&lt;board IP&gt;:4664/</code> in a browser on the PC.</p>
+<p>To run the other apps or to pass arguments, run the launcher script directly.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>scripts/run.sh<span class="w"> </span><span class="s1">'bash ~/work/edgetpuvision/edgetpuvision.sh classify'</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>scripts/run.sh<span class="w"> </span><span class="s1">'bash ~/work/edgetpuvision/edgetpuvision.sh detect --displaymode window --threshold 0.4'</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>scripts/run.sh<span class="w"> </span><span class="s1">'ETV_DURATION=10 bash ~/work/edgetpuvision/edgetpuvision.sh detect --displaymode none --print'</span>
@@ -1366,39 +1367,39 @@
 <tbody>
 <tr>
 <td><code>--displaymode fullscreen</code> / <code>window</code> / <code>none</code></td>
-<td>Full screen (default), window, no display (<code>detect</code>, <code>classify</code>)</td>
+<td>Full screen (default), window, or no display (an argument of <code>detect</code> and <code>classify</code>)</td>
 </tr>
 <tr>
 <td><code>--source</code></td>
-<td>Default <code>/dev/video0:UYVY:1280x960:30/1</code>. Sizes: 1280x960, 1920x1080, 2592x1944</td>
+<td>The default is <code>/dev/video0:UYVY:1280x960:30/1</code>. Choose the resolution from <code>1280x960</code>, <code>1920x1080</code> and <code>2592x1944</code></td>
 </tr>
 <tr>
 <td><code>--model</code>, <code>--labels</code></td>
-<td>Default to the deployed models (SSD MobileNet V2 for detection, MobileNet V2 for classification)</td>
+<td>Default to the model and labels deployed with the app (SSD MobileNet V2 for detection, MobileNet V2 for classification)</td>
 </tr>
 <tr>
 <td><code>--print</code></td>
-<td>Print the inference rate and results to standard output</td>
+<td>Print the inference frame rate and the results to standard output</td>
 </tr>
 <tr>
 <td><code>--bitrate</code></td>
-<td>Stream bitrate (default 4000000 bit/s, <code>*_server</code>. Upstream defaults to 1000000, which looks blocky at 1280x960; x264 uses about the same CPU for both: about 160 % at 1 Mbit/s and 175 % at 4 Mbit/s)</td>
+<td>Streaming bitrate (an argument of <code>*_server</code>; the default is 4000000 bit/s). Upstream defaults to 1000000 bit/s, which shows noticeable block noise at 1280 × 960. In the measurement, x264 used about 160 % CPU at 1 Mbit/s and about 175 % at 4 Mbit/s, which is almost the same</td>
 </tr>
 <tr>
 <td><code>ETV_DURATION</code></td>
-<td>Stop after this many seconds</td>
+<td>Exit after this many seconds</td>
 </tr>
 </tbody>
 </table>
 <h2 id="test">Test<a class="headerlink" href="#test" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">cd</span><span class="w"> </span>build/edgetpuvision<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest
 </code></pre></div>
-<p>Runs detection without a display for 10 seconds and checks that inference took place.</p>
+<p>ctest runs object detection without a display for 10 seconds and checks that inference ran.</p>
 <h2 id="external-app">Running apps kept outside edgetpuvision<a class="headerlink" href="#external-app" title="Permanent link">&para;</a></h2>
-<p>The launcher can also run an app kept outside edgetpuvision: give it a Python file that calls <code>run_app()</code> (display) or <code>run_server()</code> (streaming) of <code>edgetpuvision.apps</code>, and the name of the function to call. The file's directory goes first on the Python module path, so it can import the files next to it.</p>
+<p>The launcher script can also run an app kept outside edgetpuvision. Pass it a Python file that calls <code>run_app()</code> (display) or <code>run_server()</code> (streaming) of <code>edgetpuvision.apps</code>, and the name of the function in that file. The file's directory is added to the front of the Python module search path, so the app can import files in the same directory.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>scripts/run.sh<span class="w"> </span><span class="s1">'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/edgetpuvision_detect.py main_server --model ~/work/yolo26/yolo26n_320_qat'</span>
 </code></pre></div>
-<p>When the function name ends in <code>server</code>, <code>--bitrate</code> defaults to 4 Mbit/s as for <code>*_server</code>. There is no default for <code>--model</code> and <code>--labels</code>. For YOLO26n, see the <a href="../yolo26/#edgetpuvision">YOLO26n app</a>.</p>
+<p>When the function name ends in <code>server</code>, <code>--bitrate</code> defaults to 4 Mbit/s, as it does for <code>*_server</code>. <code>--model</code> and <code>--labels</code> have no defaults. For how to use it with YOLO26n, see the <a href="../yolo26/#edgetpuvision">YOLO26n app</a>.</p>
 <h2 id="changes-from-upstream">Changes from upstream<a class="headerlink" href="#changes-from-upstream" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1409,71 +1410,71 @@
 </thead>
 <tbody>
 <tr>
-<td>Display uses <code>overlaycomposition</code> + <code>glimagesink</code> instead of <code>glsvgoverlaysink</code></td>
-<td>The original element depends on OpenGL ES 3 and on PyGObject internals, and does not work with etnaviv (ES 2.0) and the current PyGObject. The SVG is drawn with librsvg and cairo, and the sink blends it on the GPU</td>
+<td>Replace the display element <code>glsvgoverlaysink</code> with <code>overlaycomposition</code> + <code>glimagesink</code></td>
+<td>The original element depends on OpenGL ES 3 and on PyGObject internals, and does not work with etnaviv (ES 2.0) or the current PyGObject. The SVG is rendered with librsvg and cairo, and the sink composites it onto the video on the GPU</td>
 </tr>
 <tr>
-<td>The inference image is read back as RGBA and <code>videoconvert</code> drops the alpha channel</td>
-<td>etnaviv can only read back RGBA</td>
+<td>Read the inference image back as RGBA and drop the alpha channel with <code>videoconvert</code></td>
+<td>etnaviv can read back only RGBA</td>
 </tr>
 <tr>
-<td>A <code>queue</code> in front of the appsink gives the inference callback a thread of its own</td>
-<td>Scaling on the GPU and inference overlap, so detection reaches 30 fps</td>
+<td>Add a <code>queue</code> in front of the appsink and run the inference callback in a separate thread</td>
+<td>To run downscaling on the GPU and inference in parallel, so that detection reaches 30 fps</td>
 </tr>
 <tr>
-<td>The camera display pipeline converts to RGBA once, in front of the <code>tee</code></td>
-<td>A conversion in each of the display and inference branches is more than the GPU can do at 30 fps</td>
+<td>In the camera display pipeline, convert to RGBA only once, in front of the <code>tee</code></td>
+<td>Converting separately in the display and inference branches is more work than the GPU can do at 30 fps</td>
 </tr>
 <tr>
-<td>QoS is off on the display sink, which also shows late frames</td>
-<td>When the GPU is busy frames miss their deadline, and QoS then skips frames upstream, leaving about 27 fps on screen</td>
+<td>Disable QoS on the display sink and show late frames too</td>
+<td>Under high GPU load, frames reach the sink after their deadline. With QoS enabled, the upstream elements dropped frames, and the display was about 27 fps in the measurement before this change</td>
 </tr>
 <tr>
-<td>The overlay is redrawn at most 15 times a second and only the area with content is uploaded</td>
-<td>Every overlay update is a texture upload that waits for the GPU; one per frame keeps the display below 30 fps</td>
+<td>Limit overlay updates to 15 per second and transfer only the area that has content to the GPU</td>
+<td>Every overlay update is a texture upload that waits for the GPU to finish. With an update on every frame, the display does not reach 30 fps</td>
 </tr>
 <tr>
-<td>The <code>queue</code> of the inference branch in the streaming pipeline is leaky</td>
-<td>Slow inference never holds back the video stream</td>
+<td>Make the <code>queue</code> of the inference branch in the streaming pipeline discard buffers when it is full (<code>leaky</code>)</td>
+<td>So that slow inference does not hold back the video stream</td>
 </tr>
 <tr>
-<td><code>v4l2src</code> uses <code>io-mode=dmabuf</code></td>
-<td>So the GPU imports the capture buffers without a CPU copy</td>
+<td>Set <code>io-mode=dmabuf</code> on <code>v4l2src</code></td>
+<td>So that the GPU imports the capture buffers without a CPU copy</td>
 </tr>
 <tr>
-<td>Full screen embeds <code>glimagesink</code> in a Gtk window and shares one GL display between all elements</td>
-<td><code>glimagesink</code> on Wayland has no full screen mode of its own</td>
+<td>For full screen, embed <code>glimagesink</code> in a Gtk window and share one GL display between all elements</td>
+<td><code>glimagesink</code> on Wayland has no full-screen mode of its own</td>
 </tr>
 <tr>
-<td>The main loop is GLib's; Gtk is only loaded when a display is used</td>
-<td>Gtk connecting to Wayland from the streaming server's thread causes a protocol error</td>
+<td>Use a GLib main loop, and load Gtk only when showing video on a display</td>
+<td>A protocol error occurs when Gtk connects to Wayland from the streaming server's thread</td>
 </tr>
 <tr>
-<td><code>VideoInfo.from_caps()</code>, <code>collections.Sequence</code> and <code>Structure.get_value()</code> replaced</td>
-<td>No longer available with GStreamer 1.26, Python 3.13 and PyGObject 3.50</td>
+<td>Replace <code>VideoInfo.from_caps()</code>, <code>collections.Sequence</code> and <code>Structure.get_value()</code></td>
+<td>They are not available in GStreamer 1.26, Python 3.13 and PyGObject 3.50</td>
 </tr>
 <tr>
-<td>H.264 buffers are copied before being queued for the clients</td>
-<td>The memory was referenced after it had been unmapped</td>
+<td>Copy the H.264 buffers before adding them to the streaming queue</td>
+<td>The original code referenced the memory after unmapping it</td>
 </tr>
 <tr>
-<td>The server waits by polling instead of <code>signal.pause()</code></td>
-<td>It could fail to exit when the signal landed on a thread other than the main one</td>
+<td>Wait for the server to exit by polling instead of <code>signal.pause()</code></td>
+<td>The server could fail to exit when the signal was delivered to a thread other than the main thread</td>
 </tr>
 <tr>
-<td><code>messages_pb2.py</code> regenerated with protoc 3.21</td>
-<td>The original file cannot be loaded by the current protobuf</td>
+<td>Regenerate <code>messages_pb2.py</code> with protoc 3.21</td>
+<td>The current protobuf cannot load the original file</td>
 </tr>
 <tr>
-<td>Default <code>--source</code> changed to UYVY 1280x960</td>
-<td>To match the mainline ov5645 driver</td>
+<td>Change the default <code>--source</code> to UYVY 1280 × 960</td>
+<td>To match the format of the mainline ov5645 driver</td>
 </tr>
 </tbody>
 </table>
 <h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Video and image files as <code>--source</code> were not tested.</li>
-<li>One <code>Cannot copy External OES textures</code> error may be printed at start-up. It has no effect.</li>
+<li>Using a video file or an image file as <code>--source</code> has not been tested.</li>
+<li>At start-up, the error <code>Cannot copy External OES textures</code> may be printed once. It does not affect operation.</li>
 </ul>
 
 

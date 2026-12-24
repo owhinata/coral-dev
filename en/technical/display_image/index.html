@@ -1347,18 +1347,17 @@
 
 
 <h1 id="displaying-images">Displaying Images<a class="headerlink" href="#displaying-images" title="Permanent link">&para;</a></h1>
-<p>This page describes how to display images on the Coral Dev Board's HDMI output.
-Four methods — GStreamer, ImageMagick, OpenCV, and Pillow — were tested on the actual board,
-and all formats (BMP, JPG, PNG, WebP) were confirmed to work with each method.</p>
+<p>This page describes how to display images on the HDMI output of the Coral Dev Board. Four methods (GStreamer, ImageMagick, OpenCV and Pillow) were tested on the board, and each of them displayed BMP, JPG, PNG and WebP images. The methods on this page were tested on Mendel Linux and have not been tested on this repository's current setup (mainline kernel, Debian 13) (see <a href="#display-environment">Display Environment</a>).</p>
 <h2 id="display-environment">Display Environment<a class="headerlink" href="#display-environment" title="Permanent link">&para;</a></h2>
-<p>The display stack on Coral Dev Board (Mendel Linux) is configured as follows:</p>
+<p>The display stack of the Coral Dev Board used for the tests (Mendel Linux) is configured as follows.</p>
 <ul>
-<li><strong>Weston</strong> (Wayland compositor) runs by default</li>
-<li><strong>XWayland</strong> is enabled — X11 applications work out of the box</li>
-<li><code>/dev/fb0</code> exists but the i.MX 8M uses DRM/KMS, so direct framebuffer access requires stopping Weston</li>
+<li><strong>Weston</strong> (a Wayland compositor) runs by default.</li>
+<li><strong>XWayland</strong> is enabled, so X11 applications also run without changes.</li>
+<li><code>/dev/fb0</code> exists. However, the i.MX 8M display uses DRM/KMS, so writing to <code>/dev/fb0</code> directly requires stopping Weston.</li>
 </ul>
+<p>On the current setup (mainline kernel, Debian 13), Weston also starts at boot. However, the environment variables are <code>XDG_RUNTIME_DIR=/run/weston</code> and <code>WAYLAND_DISPLAY=wayland-1</code>, and the <code>weston.ini</code> created by <code>prepare-rootfs.sh</code> has no setting that enables XWayland (<a href="../linux_mainline_port/">Porting to mainline Linux 7.3</a>). Whether the commands on this page and the description of <code>/dev/fb0</code> apply to the current setup has not been tested.</p>
 <h2 id="method-1-gstreamer-recommended">Method 1: GStreamer (Recommended)<a class="headerlink" href="#method-1-gstreamer-recommended" title="Permanent link">&para;</a></h2>
-<p>Displays the image as a Wayland window. No need to stop Weston.</p>
+<p>This method displays the image as a Wayland window. Weston does not need to be stopped.</p>
 <h3 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>sudo<span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>gstreamer1.0-tools
 </code></pre></div>
@@ -1366,32 +1365,28 @@ and all formats (BMP, JPG, PNG, WebP) were confirmed to work with each method.</
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">WAYLAND_DISPLAY</span><span class="o">=</span>wayland-0<span class="w"> </span><span class="nv">XDG_RUNTIME_DIR</span><span class="o">=</span>/run/user/1000<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>gst-launch-1.0<span class="w"> </span>filesrc<span class="w"> </span><span class="nv">location</span><span class="o">=</span>&lt;file&gt;<span class="w"> </span>!<span class="w"> </span>decodebin<span class="w"> </span>!<span class="w"> </span>videoconvert<span class="w"> </span>!<span class="w"> </span>imagefreeze<span class="w"> </span>!<span class="w"> </span>waylandsink
 </code></pre></div>
-<p><code>decodebin</code> automatically detects the format and decodes it, so the same command works for BMP, JPG, PNG, and WebP.</p>
+<p><code>decodebin</code> detects the image format automatically and decodes it, so the same command displays BMP, JPG, PNG and WebP images.</p>
 <div class="admonition note">
 <p class="admonition-title">Screen not refreshing after exit</p>
-<p>The screen may not update after GStreamer exits.
-Run <code>sudo systemctl restart weston</code> to recover.</p>
+<p>The screen may not update after GStreamer exits. If this happens, restart Weston with <code>sudo systemctl restart weston</code> to recover.</p>
 </div>
 <h2 id="method-2-imagemagick">Method 2: ImageMagick<a class="headerlink" href="#method-2-imagemagick" title="Permanent link">&para;</a></h2>
-<p>Displays via XWayland. No need to stop Weston.
-Provides GUI controls (zoom, rotate, color adjustment, etc.) with the shortest command.</p>
+<p>This method displays the image through XWayland. Weston does not need to be stopped. The window provides GUI operations (zoom, rotate, color adjustment and so on), and the command is the shortest of the four methods.</p>
 <h3 id="installation_1">Installation<a class="headerlink" href="#installation_1" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>sudo<span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>imagemagick
 </code></pre></div>
 <h3 id="command_1">Command<a class="headerlink" href="#command_1" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nv">DISPLAY</span><span class="o">=</span>:0<span class="w"> </span>display<span class="w"> </span>-geometry<span class="w"> </span>+0+0<span class="w"> </span>&lt;file&gt;
 </code></pre></div>
-<p>Without <code>-geometry +0+0</code>, the window may be placed at the bottom of the screen, causing the image to be clipped.</p>
+<p>Without <code>-geometry +0+0</code>, the window may be placed at the bottom of the screen, and part of the image may not be shown.</p>
 <h2 id="method-3-opencv-python3-opencv">Method 3: OpenCV (python3-opencv)<a class="headerlink" href="#method-3-opencv-python3-opencv" title="Permanent link">&para;</a></h2>
-<p>Displays via XWayland. No need to stop Weston.
-Useful for combining inference result rendering (rectangles, text, etc.) and display in a single library.</p>
+<p>This method displays the image through XWayland. Weston does not need to be stopped. A single library both draws the inference results (rectangles, text and so on) and displays the image.</p>
 <h3 id="installation_2">Installation<a class="headerlink" href="#installation_2" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>sudo<span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>python3-opencv
 </code></pre></div>
 <div class="admonition warning">
-<p class="admonition-title">pip install not supported</p>
-<p><code>pip install opencv-python-headless</code> fails due to numpy build errors.
-Always install via apt.</p>
+<p class="admonition-title">pip install cannot be used</p>
+<p>In the tested environment (Mendel Linux), <code>pip install opencv-python-headless</code> failed while building numpy. Install the package with apt.</p>
 </div>
 <h3 id="code-example">Code Example<a class="headerlink" href="#code-example" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">cv2</span>
@@ -1406,10 +1401,8 @@ Always install via apt.</p>
 <a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="n">cv2</span><span class="o">.</span><span class="n">destroyAllWindows</span><span class="p">()</span>
 </code></pre></div>
 <h2 id="method-4-pillow-gstreamer">Method 4: Pillow + GStreamer<a class="headerlink" href="#method-4-pillow-gstreamer" title="Permanent link">&para;</a></h2>
-<p>Load the image with Pillow, convert to raw bytes, and pipe into GStreamer's <code>rawvideoparse</code>.
-Pillow is pre-installed so no additional installation is required, but GStreamer is needed.</p>
-<p>Since GStreamer's <code>decodebin</code> can do the same thing on its own,
-this method is <strong>only useful when you need Python-based image processing before display</strong>.</p>
+<p>This method loads the image with Pillow, converts it to raw pixel data (raw bytes), and pipes the data into GStreamer's <code>rawvideoparse</code>. Pillow is pre-installed, so it needs no additional installation. GStreamer is required.</p>
+<p>GStreamer's <code>decodebin</code> alone can display the same image. This method is useful <strong>only when the image needs processing in Python before display</strong>.</p>
 <h2 id="comparison">Comparison<a class="headerlink" href="#comparison" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1424,31 +1417,31 @@ this method is <strong>only useful when you need Python-based image processing b
 <tr>
 <td>GStreamer</td>
 <td><code>gstreamer1.0-tools</code></td>
-<td style="text-align: center;">No</td>
-<td>CLI-only, flexible pipelines</td>
+<td style="text-align: center;">Not required</td>
+<td>Runs from the command line alone. The pipeline can be configured flexibly</td>
 </tr>
 <tr>
 <td>ImageMagick</td>
 <td><code>imagemagick</code></td>
-<td style="text-align: center;">No</td>
-<td>GUI controls, shortest command</td>
+<td style="text-align: center;">Not required</td>
+<td>GUI operations. Shortest command</td>
 </tr>
 <tr>
 <td>OpenCV</td>
 <td><code>python3-opencv</code> (apt)</td>
-<td style="text-align: center;">No</td>
-<td>Easy to integrate into Python inference pipelines</td>
+<td style="text-align: center;">Not required</td>
+<td>Easy to integrate into a Python inference pipeline</td>
 </tr>
 <tr>
 <td>Pillow + GStreamer</td>
 <td><code>gstreamer1.0-tools</code></td>
-<td style="text-align: center;">No</td>
-<td>Display after Python image processing</td>
+<td style="text-align: center;">Not required</td>
+<td>Displays the image after processing it in Python</td>
 </tr>
 </tbody>
 </table>
 <h2 id="supported-formats">Supported Formats<a class="headerlink" href="#supported-formats" title="Permanent link">&para;</a></h2>
-<p>All tools were verified on the actual board with BMP / JPG / PNG / WebP.</p>
+<p>Display of BMP, JPG, PNG and WebP images was verified on the board with all four methods.</p>
 
 
 

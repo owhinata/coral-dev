@@ -1212,33 +1212,33 @@
 
 
 <h1 id="coral-dev-board-guide">Coral Dev Board Guide<a class="headerlink" href="#coral-dev-board-guide" title="Permanent link">&para;</a></h1>
-<p>A guide for embedded AI development with Google Coral Dev Board.</p>
+<p>This is a guide to embedded AI development with the Google Coral Dev Board.</p>
 <h2 id="about-this-project">About This Project<a class="headerlink" href="#about-this-project" title="Permanent link">&para;</a></h2>
 <p>This repository provides a development environment for the Coral Dev Board.</p>
 <ul>
-<li><strong>Cross-compilation</strong>: Build environment with CMake + aarch64-linux-gnu toolchain</li>
-<li><strong>Deploy &amp; Run</strong>: One-command deployment via SSH/mdt</li>
-<li><strong>AI Inference</strong>: High-speed inference with TensorFlow Lite + Edge TPU</li>
+<li><strong>Cross-compilation</strong>: Builds applications with CMake and the aarch64-linux-gnu toolchain.</li>
+<li><strong>Deploy and Run</strong>: Deploys to the board and runs the application with one command over SSH and mdt.</li>
+<li><strong>AI Inference</strong>: Runs inference with LiteRT (formerly TensorFlow Lite) and the Edge TPU.</li>
 </ul>
 <h2 id="what-is-coral-dev-board">What is Coral Dev Board?<a class="headerlink" href="#what-is-coral-dev-board" title="Permanent link">&para;</a></h2>
-<p><a href="https://coral.ai/products/dev-board/">Coral Dev Board</a> is a single-board computer provided by Google.</p>
+<p><a href="https://coral.ai/products/dev-board/">Coral Dev Board</a> is a single-board computer from Google.</p>
 <ul>
 <li><strong>SoC</strong>: NXP i.MX 8M (Quad-core Cortex-A53 + Cortex-M4F)</li>
 <li><strong>AI Accelerator</strong>: Google Edge TPU (4 TOPS)</li>
-<li><strong>Memory</strong>: 1GB LPDDR4</li>
-<li><strong>OS</strong>: Mendel Linux (Debian-based)</li>
+<li><strong>Memory</strong>: 1 GB LPDDR4</li>
+<li><strong>OS</strong>: Mendel Linux (Debian-based; the factory-installed OS). In this repository, the board has been migrated to Debian 13 and mainline Linux 7.3 (<a href="technical/debian13_migration/">Migrating the Coral Dev Board to Debian 13</a>, <a href="technical/linux_mainline_port/">Porting Mainline Linux 7.3</a>).</li>
 </ul>
 <h2 id="quick-start">Quick Start<a class="headerlink" href="#quick-start" title="Permanent link">&para;</a></h2>
 <ol>
-<li>Follow the <a href="setup/getting_started/">Getting Started guide</a> to set up your board</li>
-<li>Cross-compile and deploy an application</li>
+<li>Set up the board by following the <a href="setup/getting_started/">Getting Started guide</a>.</li>
+<li>Cross-compile an application and deploy it to the board.</li>
 </ol>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># Build</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cmake<span class="w"> </span>-G<span class="w"> </span>Ninja<span class="w"> </span>-B<span class="w"> </span>build/&lt;app&gt;<span class="w"> </span>-S<span class="w"> </span>apps/&lt;app&gt;<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span>-DCMAKE_TOOLCHAIN_FILE<span class="o">=</span><span class="k">$(</span><span class="nb">pwd</span><span class="k">)</span>/cmake/toolchain-coral-aarch64.cmake
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/&lt;app&gt;
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># Deploy &amp; run (run deploys too; only changed files are sent)</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># Deploy and run (run deploys first; only changed files are transferred)</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/&lt;app&gt;<span class="w"> </span>--target<span class="w"> </span>deploy
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>cmake<span class="w"> </span>--build<span class="w"> </span>build/&lt;app&gt;<span class="w"> </span>--target<span class="w"> </span>run
 </code></pre></div>
