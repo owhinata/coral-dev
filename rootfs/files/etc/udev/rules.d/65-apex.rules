@@ -1,0 +1,2 @@
+# The Edge TPU (/dev/apex_0) is for the group apex.
+SUBSYSTEM=="apex", MODE="0660", GROUP="apex"

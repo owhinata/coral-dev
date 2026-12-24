@@ -1,0 +1,63 @@
+# Debian packages of the root file system. Their dependencies are added, recommendations are not.
+
+# System
+systemd-sysv
+systemd-timesyncd
+udev
+kmod
+e2fsprogs
+login               # the serial console and the USB serial port log in with it
+sudo
+python3
+python3-venv        # the venv ~/.litert, with PyCoral
+ca-certificates
+rsync               # kernel/debian13/install-emmc.sh and restore-home.sh
+git
+vim
+less
+patch
+
+# Network and access
+network-manager
+wpasupplicant
+wireless-regdb
+iproute2
+openssh-server
+avahi-daemon        # mdt finds the board with it
+dnsmasq             # gives the computer its address on the USB network
+python3-requests    # mdt-keymaster
+python3-netifaces   # mdt-keymaster
+
+# Edge TPU
+libusb-1.0-0        # libedgetpu
+
+# Camera, GPU and display
+v4l-utils
+libegl1
+libgles2
+libgl1-mesa-dri
+libgbm1
+kmscube
+weston
+seatd
+
+# GStreamer, and Python with what edgetpuvision uses
+gstreamer1.0-tools
+gstreamer1.0-plugins-base
+gstreamer1.0-plugins-good
+gstreamer1.0-plugins-bad
+gstreamer1.0-plugins-ugly
+gstreamer1.0-gl
+gstreamer1.0-python3-plugin-loader
+libpython3.13-dev
+python3-gst-1.0
+python3-gi
+python3-gi-cairo
+python3-cairo
+python3-opengl
+python3-pil
+python3-numpy
+gir1.2-gtk-3.0
+gir1.2-gst-plugins-base-1.0
+gir1.2-gst-plugins-bad-1.0
+gir1.2-rsvg-2.0

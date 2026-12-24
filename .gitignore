@@ -45,6 +45,9 @@ apps/edgetpuvision/src/LICENSE
 # Edge TPU userspace stack sources (fetched, not tracked; built in build/edgetpu)
 edgetpu/src/
 
+# Flash package of Mendel Linux (downloaded by rootfs/build.sh)
+rootfs/dl/
+
 # Edge TPU Compiler 16.0 (downloaded by cmake/edgetpu-compiler.cmake)
 edgetpu/compiler/
 edgetpu/compiler.*
