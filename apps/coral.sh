@@ -28,15 +28,16 @@ coral() (
     docker image inspect "$image" > /dev/null 2>&1 ||
         echo "coral: making the container image; this takes some minutes" >&2
     docker build -q -t "$image" "$CORAL_DIR/rootfs" > /dev/null || exit
-    tty=
-    if [ -t 0 ] && [ -t 1 ]; then tty=-t; fi
+    # Optional arguments are arrays: zsh does not split an unquoted ${name:+-v "$value"}.
+    tty=()
+    if [ -t 0 ] && [ -t 1 ]; then tty=(-t); fi
     # The key that mdt made on this computer; without it only the targets for the board fail.
-    mdt=
-    if [ -d "$HOME/.config/mdt" ]; then mdt="$HOME/.config/mdt:/tmp/.config/mdt:ro"; fi
-    exec docker run --rm --init -i ${tty:+"$tty"} --network host -u "$(id -u):$(id -g)" \
+    mdt=()
+    if [ -d "$HOME/.config/mdt" ]; then mdt=(-v "$HOME/.config/mdt:/tmp/.config/mdt:ro"); fi
+    exec docker run --rm --init -i "${tty[@]}" --network host -u "$(id -u):$(id -g)" \
         -e HOME=/tmp -e TERM -e CORAL_IP -e CORAL_DEPLOY_FORCE \
         -e CMAKE_TOOLCHAIN_FILE="$CORAL_DIR/cmake/aarch64-toolchain.cmake" \
-        -v "$CORAL_DIR:$CORAL_DIR" ${mdt:+-v "$mdt"} -w "$here" "$image" "$@"
+        -v "$CORAL_DIR:$CORAL_DIR" "${mdt[@]}" -w "$here" "$image" "$@"
 )
 
 if [ -n "${BASH_VERSION:-}" ] && [ "${BASH_SOURCE[0]}" = "$0" ]; then
