@@ -53,7 +53,7 @@ coral ctest --test-dir build/pycoral-examples -V -L detect
 
 ### Running Transfer Learning
 
-Before running a transfer learning example, download its training data on the board.
+Before running a transfer learning example, download its training data on the board. The download targets run `curl` and `wget` on the board. `rootfs/build.sh` installs both into the rootfs (`rootfs/packages`). As of 2026-12-24, neither was installed on a board whose rootfs was created by the earlier method (`prepare-rootfs.sh`). In that case, first run `sudo apt-get install curl wget` on the board.
 
 ```bash
 # For backprop_last_layer

@@ -53,7 +53,7 @@ coral ctest --test-dir build/pycoral-examples -V -L detect
 
 ### 転移学習の実行
 
-転移学習の example は、訓練データをボード上にダウンロードしてから実行します。
+転移学習の example は、訓練データをボード上にダウンロードしてから実行します。ダウンロードのターゲットは、ボード上で `curl` と `wget` を実行します。`rootfs/build.sh` は、この 2 つを rootfs にインストールします（`rootfs/packages`）。2026-12-24 の時点で、以前の方法（`prepare-rootfs.sh`）で作成した rootfs のボードには、どちらもインストールされていませんでした。その場合は、先にボード上で `sudo apt-get install curl wget` を実行します。
 
 ```bash
 # backprop_last_layer 用
