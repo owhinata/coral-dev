@@ -93,11 +93,12 @@ The results are written to `build/rootfs/`.
 !!! warning "Verified scope (2026-12-24)"
     Booting the board from a rootfs created by `rootfs/build.sh` has not been verified. The generation of the SSH host keys at boot has not been verified on the board either. The following was verified.
 
-    - The std and max variants were each created once on the PC (AMD Ryzen 7 8840U, 16 threads, 16 GB of memory). They took 7 min 19 s and 7 min 24 s. The flash package download, the Docker image, and the build of `build/edgetpu` were already done when the time was measured.
+    - The std and max variants were each created once on the PC (AMD Ryzen 7 8840U, 16 threads, 16 GB of memory), before `curl` and `wget` were added. They took 7 min 19 s and 7 min 24 s. The flash package download, the Docker image, and the build of `build/edgetpu` were already done when the time was measured.
     - Both archives contained the 4 files that `write-sd.sh` checks before writing (the venv, PyCoral, the mdt service, the kernel modules). Writing with `write-sd.sh` was not done.
-    - The rootfs of the max variant had 587 packages, and all of their names matched those of the running board (a rootfs created by the earlier method, with the max variant of libedgetpu). Thirteen packages had newer versions than on the board because of Debian updates (Debian 13.8).
+    - In the measurement before `curl` and `wget` were added to `rootfs/packages`, the rootfs of the max variant had 587 packages, and all of their names matched those of the running board (a rootfs created by the earlier method, with the max variant of libedgetpu). Thirteen packages had newer versions than on the board because of Debian updates (Debian 13.8).
     - The 11 files of the mdt services and their settings, the 4 files of the Wi-Fi firmware, and `modules.dep` had the same SHA-256 as those on the board. `/etc/passwd` and `/etc/group` also had the same contents as on the board.
-    - The rootfs of the max variant was run in QEMU on the PC. `ssh-keygen -A` generated three types of host keys, and `sshd -t` succeeded. The Python of `~/.litert` could import `ai_edge_litert`, PyCoral, and OpenCV.
+    - After `curl` and `wget` were added, the std variant was created again (7 min 45 s). It had 589 packages, including `curl` and `wget`. This run also verified that the public key given with `SSH_KEY` is registered.
+    - The rootfs of the max variant (the one from before `curl` and `wget` were added) was run in QEMU on the PC. `ssh-keygen -A` generated three types of host keys, and `sshd -t` succeeded. The Python of `~/.litert` could import `ai_edge_litert`, PyCoral, and OpenCV.
 
 ### The earlier method: create it on the Mendel board { #rootfs-on-board }
 

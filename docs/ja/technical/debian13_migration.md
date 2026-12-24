@@ -93,11 +93,12 @@ libedgetpu を max 版にする場合は、`rootfs/build.sh max --accept-max-war
 !!! warning "確認した範囲（2026-12-24）"
     `rootfs/build.sh` で作成した rootfs でのボードの起動は、未確認です。起動時の SSH のホスト鍵の生成も、ボードでは未確認です。確認した範囲は、次のとおりです。
 
-    - PC（AMD Ryzen 7 8840U、16 スレッド、メモリー 16 GB）で、std 版と max 版を 1 回ずつ作成しました。所要時間は、7 分 19 秒と 7 分 24 秒でした。フラッシュパッケージのダウンロード、Docker イメージの作成、`build/edgetpu` のビルドは、済んだ状態で測定しました。
+    - PC（AMD Ryzen 7 8840U、16 スレッド、メモリー 16 GB）で、std 版と max 版を 1 回ずつ作成しました（`curl` と `wget` を追加する前）。所要時間は、7 分 19 秒と 7 分 24 秒でした。フラッシュパッケージのダウンロード、Docker イメージの作成、`build/edgetpu` のビルドは、済んだ状態で測定しました。
     - 作成したアーカイブは、どちらも、`write-sd.sh` が書き込みの前に確認する 4 個のファイル（venv、PyCoral、mdt のサービス、カーネルモジュール）を含んでいました。`write-sd.sh` での書き込みは、行っていません。
-    - max 版の rootfs のパッケージは 587 個で、動作中のボード（以前の方法で作成した rootfs。libedgetpu は max 版）と、名前がすべて一致しました。13 個のパッケージは、Debian の更新により、ボードより新しいバージョンでした（Debian 13.8）。
+    - `curl` と `wget` を `rootfs/packages` に追加する前の測定では、max 版の rootfs のパッケージは 587 個で、動作中のボード（以前の方法で作成した rootfs。libedgetpu は max 版）と、名前がすべて一致しました。13 個のパッケージは、Debian の更新により、ボードより新しいバージョンでした（Debian 13.8）。
     - mdt のサービスと設定の 11 ファイル、Wi-Fi のファームウェアの 4 ファイル、`modules.dep` は、SHA-256 がボードのものと一致しました。`/etc/passwd` と `/etc/group` も、ボードと同じ内容でした。
-    - max 版の rootfs を PC の QEMU で実行しました。`ssh-keygen -A` がホスト鍵を 3 種類生成し、`sshd -t` が成功しました。`~/.litert` の Python で、`ai_edge_litert`、PyCoral、OpenCV を import できました。
+    - `curl` と `wget` を追加した後に、std 版を作成し直しました（7 分 45 秒）。パッケージは 589 個で、`curl` と `wget` が含まれていました。このときは、`SSH_KEY` で指定した公開鍵が登録されることも確認しました。
+    - max 版の rootfs（`curl` と `wget` を追加する前のもの）を PC の QEMU で実行しました。`ssh-keygen -A` がホスト鍵を 3 種類生成し、`sshd -t` が成功しました。`~/.litert` の Python で、`ai_edge_litert`、PyCoral、OpenCV を import できました。
 
 ### 以前の方法: Mendel のボード上で作成する { #rootfs-on-board }
 
