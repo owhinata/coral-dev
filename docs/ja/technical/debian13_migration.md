@@ -67,14 +67,14 @@ rootfs/build.sh
 
 libedgetpu を max 版にする場合は、`rootfs/build.sh max --accept-max-warning` を実行します。max 版では USB Accelerator が高温になるため、[警告](litert_pycoral.md#std-max)を読んでから指定してください。省略すると std 版になります。
 
-スクリプト（[rootfs/build.sh](https://github.com/owhinata/coral-dev/blob/06a894ddb7d2391c8b8126f0ff432c9a953c03ac/rootfs/build.sh)）は、次の処理を行います。
+スクリプト（[rootfs/build.sh](https://github.com/owhinata/coral-dev/blob/7185dbe802b62f730eb0dd670de7b8184ed246a9/rootfs/build.sh)）は、次の処理を行います。
 
 | 処理 | 内容 |
 |---|---|
 | Mendel Linux のファイルの取得 | 公式のフラッシュパッケージ（586 MB）を `rootfs/dl/` にダウンロードし（初回のみ）、SHA-256 を確認します。その中の rootfs のイメージから、mdt のサービス（`mdt-keymaster`、`usb-gadget`）と Wi-Fi のファームウェアを抽出します |
 | Edge TPU ランタイムのビルド | `build/edgetpu` をビルドします（[LiteRT + Python 3.13 で PyCoral を使う](litert_pycoral.md#build)）。ビルド済みで変更がなければ、何も行いません |
-| パッケージのインストール | Docker のコンテナの中で mmdebstrap を実行し、[rootfs/packages](https://github.com/owhinata/coral-dev/blob/06a894ddb7d2391c8b8126f0ff432c9a953c03ac/rootfs/packages) のパッケージを Debian 13 のリポジトリ（更新とセキュリティ更新を含む）からインストールします。arm64 のプログラムは、コンテナの中の QEMU で実行されます |
-| 設定 | カーネルモジュールと [rootfs/files/](https://github.com/owhinata/coral-dev/blob/06a894ddb7d2391c8b8126f0ff432c9a953c03ac/rootfs/files) のファイルを配置し、`mendel` ユーザー（入力したパスワード、PC の mdt の公開鍵）を作成します。libedgetpu と LiteRT の C API の `.deb` をインストールし、PyCoral の venv（`/home/mendel/.litert`）を作成して、サービスを有効にします（[rootfs/in-container.sh](https://github.com/owhinata/coral-dev/blob/06a894ddb7d2391c8b8126f0ff432c9a953c03ac/rootfs/in-container.sh)） |
+| パッケージのインストール | Docker のコンテナの中で mmdebstrap を実行し、[rootfs/packages](https://github.com/owhinata/coral-dev/blob/f3bbea26b99b4f8c564f84f81f7e5dc1a7fa6a1c/rootfs/packages) のパッケージを Debian 13 のリポジトリ（更新とセキュリティ更新を含む）からインストールします。arm64 のプログラムは、コンテナの中の QEMU で実行されます |
+| 設定 | カーネルモジュールと [rootfs/files/](https://github.com/owhinata/coral-dev/blob/06a894ddb7d2391c8b8126f0ff432c9a953c03ac/rootfs/files) のファイルを配置し、`mendel` ユーザー（入力したパスワード、PC の mdt の公開鍵）を作成します。libedgetpu と LiteRT の C API の `.deb` をインストールし、PyCoral の venv（`/home/mendel/.litert`）を作成して、サービスを有効にします（[rootfs/in-container.sh](https://github.com/owhinata/coral-dev/blob/7185dbe802b62f730eb0dd670de7b8184ed246a9/rootfs/in-container.sh)） |
 
 結果は、`build/rootfs/` に出力されます。
 

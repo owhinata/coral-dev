@@ -41,7 +41,7 @@ set_tests_properties(hello PROPERTIES PASS_REGULAR_EXPRESSION "Hello")
 coral_add_board_test(hello-board "./hello_world" "Hello")
 ```
 
-`install()` で、ボードへ転送するファイルを指定します。[`cmake/coral-board.cmake`](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/cmake/coral-board.cmake) をインクルードして `coral_add_board_targets()` を呼び出すと、`deploy`、`deploy-force`、`run` の各ターゲットと、テスト `deploy` が追加されます。
+`install()` で、ボードへ転送するファイルを指定します。[`cmake/coral-board.cmake`](https://github.com/owhinata/coral-dev/blob/caf909fba20a4143578515695097b47d565634a1/cmake/coral-board.cmake) をインクルードして `coral_add_board_targets()` を呼び出すと、`deploy`、`deploy-force`、`run` の各ターゲットと、テスト `deploy` が追加されます。
 
 - **`install(... DESTINATION .)`**: `deploy` が転送するファイル。転送先は、ボードの `/home/mendel/work/<プロジェクト名>/` です
 - **`RUN`**: `run` ターゲットが、転送先のディレクトリで実行するコマンド。設定時に `-DRUN_COMMAND='コマンド'` を指定すると、別のコマンドを実行します。指定した値はビルドディレクトリのキャッシュに残り、`-URUN_COMMAND` を指定して設定し直すと、アプリのコマンドに戻ります

@@ -74,7 +74,7 @@ coral cmake --build build/hello_world --target run      # deploy, then run on th
 coral ctest --test-dir build/hello_world                # tests; add -LE board for only the tests that do not use the board
 ```
 
-`coral` runs the command given as its arguments inside the container ([apps/coral.sh](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/coral.sh)).
+`coral` runs the command given as its arguments inside the container ([apps/coral.sh](https://github.com/owhinata/coral-dev/blob/9a7f5221d72537a1aa16709b74c58fd907efde7a/apps/coral.sh)).
 
 - It works in any directory inside the repository. The container mounts the repository at the same path as on the host PC. Therefore, keep the source and build directories inside the repository (for example, `build/`).
 - The CMake toolchain file (`cmake/aarch64-toolchain.cmake`) is set automatically through the environment variable `CMAKE_TOOLCHAIN_FILE`.

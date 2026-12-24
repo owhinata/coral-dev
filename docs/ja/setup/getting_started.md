@@ -74,7 +74,7 @@ coral cmake --build build/hello_world --target run      # deploy の後に、ボ
 coral ctest --test-dir build/hello_world                # テスト。-LE board を指定すると、ボードを使わないテストだけ
 ```
 
-`coral` は、引数に指定したコマンドをコンテナの中で実行します（[apps/coral.sh](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/coral.sh)）。
+`coral` は、引数に指定したコマンドをコンテナの中で実行します（[apps/coral.sh](https://github.com/owhinata/coral-dev/blob/9a7f5221d72537a1aa16709b74c58fd907efde7a/apps/coral.sh)）。
 
 - リポジトリの中であれば、どのディレクトリでも実行できます。コンテナは、リポジトリをホスト PC と同じパスでマウントします。そのため、ソースとビルドディレクトリは、リポジトリの中に置いてください（`build/` など）。
 - CMake のツールチェーンファイル（`cmake/aarch64-toolchain.cmake`）は、環境変数 `CMAKE_TOOLCHAIN_FILE` で自動的に指定されます。
