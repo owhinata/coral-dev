@@ -7,6 +7,10 @@ AI モデルなどのサイズの大きいファイルを扱うには、/home �
 このページの手順では、eMMC のパーティションを /boot と / の 2 つに再構成し、SD カードを /home としてマウントします。
 この手順は、Mendel Linux を対象にしています。Debian 13 に移行するときの /home 用 SD カードの扱いは、[Coral Dev Board を Debian 13 に移行する](../technical/debian13_migration.md) を参照してください。
 
+!!! warning "eMMC のデータは引き継がれません"
+    この手順は、eMMC のパーティションテーブルを置き換え、rootfs を書き込み直します（手順 5）。eMMC の / と /home にあったデータは、引き継がれません。手順 7 で SD カードにコピーする /home は、書き込み直した後の rootfs の中の /home です。
+    必要なデータは、作業を始める前に別の媒体（ホスト PC など）にバックアップし、バックアップから読み出せることを確認してください。バックアップしたデータは、手順 7 で SD カードを /home にマウントした後に復元します。バックアップと復元のコマンドは、データの量と保存先によって異なるため、このページには含めていません。
+
 ### 最終構成
 
 | デバイス | マウントポイント | サイズ | 用途 |
@@ -61,24 +65,24 @@ sgdisk \
 
 !!! warning "PARTUUID の一致"
     カーネルは、PARTUUID でルートパーティションを特定します。
-    元のパーティションテーブルで rootfs パーティションの PARTUUID を確認し、カスタム GPT に同じ値を設定する必要があります。
+    元のパーティションテーブルで rootfs パーティションの PARTUUID を確認し、カスタム GPT に同じ値を設定する必要があります。この手順では、boot パーティションにも、元のパーティションテーブルと同じ値を設定します。
 
     ```bash
-    # 元の PARTUUID を確認（Python で GPT を解析）
+    # 元のパーティションテーブルの各パーティションの番号、名前、PARTUUID を表示（Python で GPT を解析）
     python3 -c "
-    import struct
+    import uuid
     with open('enterprise-eagle-20211117215217/partition-table-8gb.img', 'rb') as f:
         data = f.read()
-    entry = data[1024 + 3 * 128 : 1024 + 4 * 128]  # 4 番目のパーティション (rootfs)
-    guid = entry[16:32]
-    u = struct.unpack_from('<IHH', guid, 0)
-    rest = guid[8:16]
-    print(f'{u[0]:08x}-{u[1]:04x}-{u[2]:04x}-{rest[0]:02x}{rest[1]:02x}-'
-          f'{rest[2]:02x}{rest[3]:02x}{rest[4]:02x}{rest[5]:02x}{rest[6]:02x}{rest[7]:02x}')
+    for i in range(128):
+        entry = data[1024 + i * 128 : 1024 + (i + 1) * 128]
+        if len(entry) < 128 or entry[:16] == bytes(16):
+            continue
+        name = entry[56:128].decode('utf-16-le').rstrip('\x00')
+        print(i + 1, name, uuid.UUID(bytes_le=entry[16:32]))
     "
     ```
 
-    確認した PARTUUID を、`-u 2:<PARTUUID>` オプションで指定してください。
+    出力は、`boot`、`misc`、`home`、`rootfs` の 4 行です。`boot` の行の PARTUUID を `-u 1:` に、`rootfs` の行の PARTUUID を `-u 2:` に指定してください。
 
     ```bash
     sgdisk -Z disk-custom.img
@@ -136,7 +140,7 @@ img2simg rootfs_raw.img rootfs_custom.img
 
 ## 4. SD カードから起動
 
-recovery.img を SD カードに書き込みます。
+recovery.img を SD カードに書き込みます。`dd` は、指定したデバイスの内容を上書きします。書き込む前に、`lsblk` で `<device>` が SD カードであることと、そのパーティションがマウントされていないことを確認してください。マウントされている場合は、アンマウントしてから書き込みます。
 
 ```bash
 # <device> は SD カードのデバイスパス（例: /dev/sda）
@@ -214,7 +218,7 @@ Filesystem      Size  Used Avail Use% Mounted on
 
 ## 7. SD カードを /home にマウント
 
-SD カードをボードに挿入し、次のコマンドで /home 用にセットアップします。
+SD カードをボードに挿入し、次のコマンドで /home 用にセットアップします。`fdisk` と `mkfs.ext4` は、SD カードの内容を消去します。実行する前に、`lsblk` で `/dev/mmcblk1` が SD カードであること（eMMC は約 7.3 GB です）と、そのパーティションがマウントされていないことを確認してください。
 
 ```bash
 # パーティションを作成
@@ -242,6 +246,8 @@ echo '/dev/mmcblk1p1 /home ext4 noatime,nosuid,nodev,defaults 0 3' | sudo tee -a
 sudo umount /mnt/sd
 sudo mount /home
 ```
+
+作業の前にバックアップしたデータがある場合は、ここで /home に復元します。復元した後に、所有者とパーミッションを確認してください（[/home のパーミッションが正しくない](#home-permissions)）。
 
 マウントの結果を確認します。
 
@@ -294,7 +300,7 @@ SD カードから起動した場合、デバイス番号が入れ替わるこ�
 - eMMC: 約 7.3 GB
 - SD カード: カードの容量に依存
 
-### /home のパーミッションが正しくない
+### /home のパーミッションが正しくない { #home-permissions }
 
 rsync でコピーするときは、`-aAX` オプションを指定してください。
 所有者やパーミッションが正しくない場合は、次のコマンドで修正します。

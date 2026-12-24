@@ -17,7 +17,8 @@
 ## 前提条件
 
 - ボードに `libedgetpu1-std` または `libedgetpu1-max` がインストールされていること（[LiteRT + PyCoral](../technical/litert_pycoral.md) を参照）
-- CMake 3.25 以上（`benchmark_model` をビルドする `edgetpu/` のプロジェクトが要求します）と、インターネット接続（初回のモデルのダウンロード時のみ）
+- CMake 3.25 以上と Ninja（`cmake/edgetpu-build.cmake` が、`benchmark_model` をビルドする `edgetpu/` のプロジェクトを `-G Ninja` で設定します。このプロジェクトが CMake 3.25 以上を要求します）
+- インターネット接続（初回のモデルのダウンロード時のみ）
 
 ## ビルドとデプロイ
 

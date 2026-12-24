@@ -45,7 +45,7 @@ text{font-family:Inter,"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans
 <text class="bs" x="262.0" y="70" text-anchor="middle">カメラ → GStreamer → 推論</text>
 <rect class="box" x="392" y="32" width="224" height="60" rx="6"/>
 <text class="bt" x="504.0" y="52" text-anchor="middle">yolo26.py / detect.py</text>
-<text class="bs" x="504.0" y="70" text-anchor="middle">3 区間を順に invoke</text>
+<text class="bs" x="504.0" y="70" text-anchor="middle">結合済みのモデルを 1 回 invoke</text>
 <rect class="box" x="634" y="32" width="224" height="60" rx="6"/>
 <text class="bt" x="746.0" y="52" text-anchor="middle">PyCoral のサンプル</text>
 <text class="bs" x="746.0" y="70" text-anchor="middle">分類・検出・パイプライン</text>
@@ -172,7 +172,7 @@ text{font-family:Inter,"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans
 <rect class="chip" x="166" y="1038" width="190" height="44" rx="6"/>
 <text class="bts" x="261.0" y="1058" text-anchor="middle">Cortex-A53 ×4</text>
 <rect class="chip" x="374" y="1038" width="190" height="44" rx="6"/>
-<text class="bts" x="469.0" y="1058" text-anchor="middle">PCIe1 コントローラ</text>
+<text class="bts" x="469.0" y="1058" text-anchor="middle">PCIe1 コントローラー</text>
 <rect class="chip" x="166" y="1096" width="398" height="72" rx="6"/>
 <text class="bts" x="365.0" y="1116" text-anchor="middle">DRAM</text>
 <text class="bs" x="365.0" y="1134" text-anchor="middle">入出力テンソル・命令列・パラメーター</text>
@@ -190,7 +190,7 @@ text{font-family:Inter,"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans
 <rect class="chip" x="726" y="1134" width="170" height="38" rx="6"/>
 <text class="bts" x="811.0" y="1154" text-anchor="middle">SRAM 8 MiB</text>
 <rect class="chip" x="908" y="1134" width="170" height="38" rx="6"/>
-<text class="bts" x="993.0" y="1154" text-anchor="middle">温度センサ</text>
+<text class="bts" x="993.0" y="1154" text-anchor="middle">温度センサー</text>
 <line class="ar" x1="365" y1="974" x2="469" y2="1036" marker-end="url(#arw)"/>
 <line class="link" x1="564" y1="1060" x2="726" y2="1060"/>
 <text class="al" x="645" y="1052" text-anchor="middle">PCIe Gen2 x1</text>

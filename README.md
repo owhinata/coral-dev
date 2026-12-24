@@ -20,6 +20,7 @@ See the [Coral Dev Board Guide](https://owhinata.github.io/coral-dev/en/) for de
 ### Prerequisites
 
 - CMake 3.16+ (3.19+ for the apps that convert models, 3.25+ to build `edgetpu/`)
+- Ninja (used by `-G Ninja` in the commands below and by the `edgetpu/` build)
 - Python 3 (for venv)
 - Docker (the cross-compiler runs inside an image, built automatically by the first `cmake`)
 

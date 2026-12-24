@@ -32,6 +32,7 @@ YOLO26n には注意機構（attention）が 2 か所あります。Edge TPU コ
 
 ## 前提条件
 
+- x86-64 の Linux の PC。Edge TPU コンパイラーは amd64 向けのバイナリで、CMake の設定時と変換時に PC 上で実行されます
 - CMake 3.19 以上、Python 3.12、git、curl、unzip
 - インターネット接続。初回のビルドで、PyTorch / TensorFlow（数 GB）、COCO 2017 の一部（1.5 GB）、アノテーション（250 MB）、YOLO26n の重みをダウンロードします
 - ボードに `~/.litert`（`ai-edge-litert` + PyCoral）がインストールされていること（[LiteRT + PyCoral](../technical/litert_pycoral.md) 参照）

@@ -65,7 +65,7 @@ ip addr show wlan0
 
 C/C++ apps are built with the cross-compiler inside the Docker image `coral-edgetpu-builder` ([edgetpu/docker/Dockerfile](https://github.com/owhinata/coral-dev/blob/main/edgetpu/docker/Dockerfile)). The image is Debian 13 and uses the same GCC 14 and glibc / libstdc++ as the board.
 
-The host PC needs only Docker (`docker` must run without `sudo`). You do not need to install a compiler separately.
+The cross-compiler is inside the Docker image, so you do not need to install a compiler on the host PC. The host PC needs Docker (`docker` must run without `sudo`), CMake, and Ninja, which the command examples in this guide use (`-G Ninja`).
 
 - When you run `cmake` with the toolchain file `cmake/toolchain-coral-aarch64.cmake`, it builds the image at that point if the image is missing or the Dockerfile has changed (the first build takes a few minutes).
 - The compiler that CMake calls is a wrapper (`cmake/docker/`) that runs the compiler in the image. The wrapper mounts the repository in the container at the same path as on the host PC. Therefore, keep the source and build directories inside the repository (for example, `build/`).

@@ -7,6 +7,10 @@ The /home partition is too small for large files such as AI models.
 The procedure on this page repartitions the eMMC into two partitions, /boot and /, and mounts an SD card as /home.
 The procedure is for Mendel Linux. For how the /home SD card is handled in the migration to Debian 13, see [Migrating the Coral Dev Board to Debian 13](../technical/debian13_migration.md).
 
+!!! warning "Data on the eMMC Is Not Carried Over"
+    This procedure replaces the partition table of the eMMC and rewrites the rootfs (step 5). The data that was in / and /home on the eMMC is not carried over. The /home that step 7 copies to the SD card is the /home inside the rewritten rootfs.
+    Before you start, back up the data you need to another medium (for example, the host PC), and confirm that you can read it back from the backup. Restore the backed-up data in step 7, after the SD card is mounted as /home. This page does not include the backup and restore commands, because they depend on the amount of data and on where you store it.
+
 ### Final Configuration
 
 | Device | Mount point | Size | Purpose |
@@ -61,24 +65,24 @@ sgdisk \
 
 !!! warning "PARTUUID Must Match"
     The kernel identifies the root partition by PARTUUID.
-    You must check the PARTUUID of the rootfs partition in the original partition table and set the same value in the custom GPT.
+    You must check the PARTUUID of the rootfs partition in the original partition table and set the same value in the custom GPT. This procedure also sets the boot partition to the same value as in the original partition table.
 
     ```bash
-    # Check the original PARTUUID (parse the GPT with Python)
+    # Show the number, name and PARTUUID of each partition in the original partition table (parse the GPT with Python)
     python3 -c "
-    import struct
+    import uuid
     with open('enterprise-eagle-20211117215217/partition-table-8gb.img', 'rb') as f:
         data = f.read()
-    entry = data[1024 + 3 * 128 : 1024 + 4 * 128]  # 4th partition (rootfs)
-    guid = entry[16:32]
-    u = struct.unpack_from('<IHH', guid, 0)
-    rest = guid[8:16]
-    print(f'{u[0]:08x}-{u[1]:04x}-{u[2]:04x}-{rest[0]:02x}{rest[1]:02x}-'
-          f'{rest[2]:02x}{rest[3]:02x}{rest[4]:02x}{rest[5]:02x}{rest[6]:02x}{rest[7]:02x}')
+    for i in range(128):
+        entry = data[1024 + i * 128 : 1024 + (i + 1) * 128]
+        if len(entry) < 128 or entry[:16] == bytes(16):
+            continue
+        name = entry[56:128].decode('utf-16-le').rstrip('\x00')
+        print(i + 1, name, uuid.UUID(bytes_le=entry[16:32]))
     "
     ```
 
-    Specify the PARTUUID that you checked with the `-u 2:<PARTUUID>` option.
+    The output has four lines: `boot`, `misc`, `home` and `rootfs`. Specify the PARTUUID on the `boot` line for `-u 1:` and the PARTUUID on the `rootfs` line for `-u 2:`.
 
     ```bash
     sgdisk -Z disk-custom.img
@@ -136,7 +140,7 @@ img2simg rootfs_raw.img rootfs_custom.img
 
 ## 4. Boot from SD Card
 
-Write recovery.img to the SD card.
+Write recovery.img to the SD card. `dd` overwrites the contents of the device you specify. Before writing, check with `lsblk` that `<device>` is the SD card and that none of its partitions is mounted. If a partition is mounted, unmount it before writing.
 
 ```bash
 # <device> is the device path of the SD card (e.g., /dev/sda)
@@ -214,7 +218,7 @@ Filesystem      Size  Used Avail Use% Mounted on
 
 ## 7. Mount SD Card as /home
 
-Insert the SD card into the board, and set it up for /home with the following commands.
+Insert the SD card into the board, and set it up for /home with the following commands. `fdisk` and `mkfs.ext4` erase the contents of the SD card. Before running them, check with `lsblk` that `/dev/mmcblk1` is the SD card (the eMMC is about 7.3 GB) and that none of its partitions is mounted.
 
 ```bash
 # Create a partition
@@ -242,6 +246,8 @@ echo '/dev/mmcblk1p1 /home ext4 noatime,nosuid,nodev,defaults 0 3' | sudo tee -a
 sudo umount /mnt/sd
 sudo mount /home
 ```
+
+If you backed up data before starting, restore it to /home here. After restoring, check the owner and the permissions (see [/home permissions are broken](#home-permissions)).
 
 Check the result of the mount.
 
@@ -294,7 +300,7 @@ Check the sizes with `lsblk` and identify the correct device.
 - eMMC: about 7.3 GB
 - SD card: depends on the card capacity
 
-### /home permissions are broken
+### /home permissions are broken { #home-permissions }
 
 When copying with rsync, specify the `-aAX` options.
 If the ownership or permissions are wrong, fix them with the following commands.

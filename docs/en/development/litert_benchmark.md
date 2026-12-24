@@ -17,7 +17,8 @@ Unlike the [pycoral benchmark](pycoral_benchmark.md), the measurement runs entir
 ## Prerequisites
 
 - `libedgetpu1-std` or `libedgetpu1-max` installed on the board (see [LiteRT + PyCoral](../technical/litert_pycoral.md))
-- CMake 3.25 or later (required by the `edgetpu/` project, which builds `benchmark_model`), and internet access (only for the first model download)
+- CMake 3.25 or later and Ninja (`cmake/edgetpu-build.cmake` configures the `edgetpu/` project, which builds `benchmark_model`, with `-G Ninja`; that project requires CMake 3.25 or later)
+- Internet access (only for the first model download)
 
 ## Build and deploy
 

@@ -39,6 +39,7 @@ cmake --build build/mobilenetv4 --target run               # サンプル画像�
 
 ## 前提条件
 
+- x86-64 の Linux の PC。Edge TPU コンパイラーは amd64 向けのバイナリで、CMake の設定時と変換時に PC 上で実行されます
 - CMake 3.19 以上、Python 3.12、git、curl
 - インターネット接続。初回のビルドで、PyTorch / TensorFlow（数 GB）と ImageNetV2（1.2 GB）をダウンロードします
 - ボードに `~/.litert`（`ai-edge-litert` + PyCoral）がインストールされていること（[LiteRT + PyCoral](../technical/litert_pycoral.md) を参照）

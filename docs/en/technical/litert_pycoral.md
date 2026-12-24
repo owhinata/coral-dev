@@ -22,7 +22,7 @@ The latest version of `ai-edge-litert` on PyPI is 2.4.1. LiteRT v2.4.1 and v2.4.
 
 ## Prerequisites
 
-- Docker, git and CMake 3.25 or later are installed on the PC. Fetching the sources and building need network access.
+- Docker, git, CMake 3.25 or later and Ninja are installed on the PC. Fetching the sources and building need network access.
 - The board boots Debian 13 with the mainline kernel 7.3.0-imx-coral+, and a regular user can use `/dev/apex_0`.
 - The board can reach the internet (pip is used).
 - The board's sudo password (used to install the `.deb` packages).

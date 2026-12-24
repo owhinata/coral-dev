@@ -20,6 +20,7 @@ Google Coral Dev Board 向けの組み込み AI 開発環境です。
 ### 前提条件
 
 - CMake 3.16 以上（モデルを変換するアプリは 3.19 以上、`edgetpu/` のビルドは 3.25 以上）
+- Ninja（下のコマンド例の `-G Ninja` と、`edgetpu/` のビルドで使用）
 - Python 3（venv 用）
 - Docker（クロスコンパイラーは Docker イメージの中で実行されます。イメージは、初回の `cmake` の実行時に自動で作成されます）
 

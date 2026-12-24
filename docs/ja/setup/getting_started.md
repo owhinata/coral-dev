@@ -65,7 +65,7 @@ ip addr show wlan0
 
 C/C++ のアプリは、Docker イメージ `coral-edgetpu-builder`（[edgetpu/docker/Dockerfile](https://github.com/owhinata/coral-dev/blob/main/edgetpu/docker/Dockerfile)）の中のクロスコンパイラーでビルドします。イメージは Debian 13 で、ボードと同じ GCC 14 と glibc / libstdc++ を使います。
 
-ホスト PC に必要なのは Docker だけです（`sudo` なしで `docker` を実行できること）。コンパイラーを別にインストールする必要はありません。
+クロスコンパイラーは Docker イメージの中にあるので、ホスト PC にコンパイラーをインストールする必要はありません。ホスト PC には、Docker（`sudo` なしで `docker` を実行できること）、CMake と、このガイドのコマンド例（`-G Ninja`）で使う Ninja が必要です。
 
 - ツールチェーンファイル `cmake/toolchain-coral-aarch64.cmake` を指定して `cmake` を実行すると、イメージがない場合と、Dockerfile が変更された場合に、その時点でイメージをビルドします（初回は数分かかります）。
 - CMake が呼び出すコンパイラーは、イメージの中のコンパイラーを実行するラッパー（`cmake/docker/`）です。ラッパーは、リポジトリをホスト PC と同じパスでコンテナにマウントします。そのため、ソースとビルドディレクトリは、リポジトリの中に置いてください（`build/` など）。

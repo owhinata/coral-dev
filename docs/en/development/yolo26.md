@@ -32,6 +32,7 @@ YOLO26n has two attention blocks. Edge TPU Compiler 16.0 also maps the attention
 
 ## Prerequisites
 
+- A PC running x86-64 Linux. The Edge TPU compiler is an amd64 binary, and it runs on the PC when CMake configures the project and during the conversion
 - CMake 3.19 or later, Python 3.12, git, curl, unzip
 - Internet access. The first build downloads PyTorch / TensorFlow (several GB), part of COCO 2017 (1.5 GB), its annotations (250 MB) and the YOLO26n weights
 - `~/.litert` (`ai-edge-litert` + PyCoral) installed on the board (see [LiteRT + PyCoral](../technical/litert_pycoral.md))
