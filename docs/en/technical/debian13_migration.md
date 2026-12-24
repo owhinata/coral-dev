@@ -199,7 +199,7 @@ CORAL_DEPLOY_DIR=/home/mendel/debian13-build scripts/deploy.sh \
   kernel/debian13/restore-home.sh:restore-home.sh
 ```
 
-Log in to the board and run the following commands. The script does not overwrite existing files on the SD card. It copies only the files that exist only in the eMMC `/home` to the SD card. If a PyCoral venv (`~/.litert`) already exists on the SD card, the script does not merge the eMMC venv into it and keeps the venv on the SD card as it is. If the SSH keys (`authorized_keys`) differ between the eMMC and the SD card, the script exits with an error. Review the contents, and then merge them manually. The comparison ignores differences in line endings and empty lines.
+Log in to the board and run the following commands. The script does not overwrite existing files on the SD card. It copies only the files that exist only in the eMMC `/home` to the SD card. If a PyCoral venv (`~/.litert`) already exists on the SD card, the script does not merge the eMMC venv into it and keeps the venv on the SD card as it is. If the SSH keys (`authorized_keys`) differ between the eMMC and the SD card, the script exits with an error. Review the contents, and then merge them manually. The comparison ignores differences in line endings and empty lines. The script also exits with an error when either file cannot be read or contains no key.
 
 ```bash
 sudo bash /home/mendel/debian13-build/restore-home.sh --mount-home

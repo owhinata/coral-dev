@@ -14,10 +14,14 @@ cleanup() { if mountpoint -q /mnt/home-inspect; then umount /mnt/home-inspect ||
 trap cleanup EXIT
 test "$(stat -c '%u:%g' /mnt/home-inspect/mendel)" = 1000:1000
 # The keys must be the same. mdt writes its key with CR LF and rootfs/build.sh with LF, so
-# line ends and empty lines are not compared.
+# line ends and empty lines are not compared. A file that is missing, unreadable or without
+# a key stops the script: keys fails then (pipefail; grep finds no line).
 keys() { tr -d '\r' < "$1" | grep -v '^[[:space:]]*$' | sort; }
-if ! diff <(keys /home/mendel/.ssh/authorized_keys) \
-          <(keys /mnt/home-inspect/mendel/.ssh/authorized_keys) > /dev/null; then
+emmc_keys="$(keys /home/mendel/.ssh/authorized_keys)" ||
+  { echo 'No SSH keys on the eMMC: /home/mendel/.ssh/authorized_keys' >&2; exit 1; }
+sd_keys="$(keys /mnt/home-inspect/mendel/.ssh/authorized_keys)" ||
+  { echo 'No SSH keys on the SD card: mendel/.ssh/authorized_keys' >&2; exit 1; }
+if [[ -z $emmc_keys || $emmc_keys != "$sd_keys" ]]; then
   echo 'The SSH keys of the eMMC and of the SD card differ' >&2; exit 1
 fi
 if [[ -e /mnt/home-inspect/mendel/.litert ]]; then
