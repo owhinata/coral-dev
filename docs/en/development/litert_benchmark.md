@@ -1,60 +1,60 @@
 # LiteRT Benchmark
 
-This makes [`benchmark_model`](https://github.com/google-ai-edge/LiteRT/tree/v2.4.2/tflite/tools/benchmark), the benchmark tool that comes with LiteRT, available on the board. It measures the inference time of a model on the Edge TPU and on the CPU (XNNPACK) without going through Python.
+This app makes [`benchmark_model`](https://github.com/google-ai-edge/LiteRT/tree/v2.4.2/tflite/tools/benchmark), the benchmark tool that comes with LiteRT, available on the board. It measures the inference time of a single model on the Edge TPU and on the CPU (XNNPACK) without using Python.
 
-Unlike the [pycoral benchmark](pycoral_benchmark.md), the measurement is pure C++, and all `benchmark_model` options such as the thread count and per-operator profiling can be used as they are.
+Unlike the [pycoral benchmark](pycoral_benchmark.md), the measurement runs entirely in a C++ program, and all `benchmark_model` options, such as the thread count and per-operator profiling, are available unchanged.
 
 ## Layout
 
-| File | Content |
+| File | Description |
 |---|---|
 | [edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L314-L322) | The `benchmark` target cross-builds `benchmark_model` |
-| [apps/litert-benchmark/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/d777934c3157696f1813e0b2e3dcb0d493344109/apps/litert-benchmark/CMakeLists.txt) | Building `benchmark_model`, model download, deploy, ctest |
-| [apps/litert-benchmark/src/litert-benchmark.sh](https://github.com/owhinata/coral-dev/blob/fcfd2bf99ba25c524cbbf6d5caa677b9708923f9/apps/litert-benchmark/src/litert-benchmark.sh) | Script that measures several models and prints a table |
+| [apps/litert-benchmark/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/d777934c3157696f1813e0b2e3dcb0d493344109/apps/litert-benchmark/CMakeLists.txt) | Builds `benchmark_model`, downloads the models, and defines the deploy target and the ctest tests |
+| [apps/litert-benchmark/src/litert-benchmark.sh](https://github.com/owhinata/coral-dev/blob/fcfd2bf99ba25c524cbbf6d5caa677b9708923f9/apps/litert-benchmark/src/litert-benchmark.sh) | Script that measures several models in sequence and prints the results as a table |
 
-`benchmark_model` comes from the same LiteRT build (with XNNPACK) as libedgetpu and PyCoral. Building `apps/litert-benchmark` builds the `benchmark` target of `build/edgetpu` (ten minutes or more the first time; `build/edgetpu` is configured when `apps/litert-benchmark` is, if it is not yet). The Edge TPU is used as an external delegate by passing `libedgetpu.so.1` to `--external_delegate_path`.
+`benchmark_model` is built from the same LiteRT build (with XNNPACK) as libedgetpu and PyCoral. Building `apps/litert-benchmark` builds the `benchmark` target of `build/edgetpu`. The first build takes ten minutes or more. If `build/edgetpu` is not configured yet, configuring `apps/litert-benchmark` also configures `build/edgetpu`. The Edge TPU is used as an external delegate: pass `libedgetpu.so.1` to `--external_delegate_path`.
 
 ## Prerequisites
 
-- `libedgetpu1-std` or `libedgetpu1-max` is installed on the board (see [LiteRT + PyCoral](../technical/litert_pycoral.md))
-- CMake 3.16 or later, and an internet connection (for the first model download only)
+- `libedgetpu1-std` or `libedgetpu1-max` installed on the board (see [LiteRT + PyCoral](../technical/litert_pycoral.md))
+- CMake 3.25 or later (required by the `edgetpu/` project, which builds `benchmark_model`), and internet access (only for the first model download)
 
 ## Build and deploy
 
 ```bash
 cmake -B build/litert-benchmark -S apps/litert-benchmark # download the models
 cmake --build build/litert-benchmark                     # build benchmark_model
-cmake --build build/litert-benchmark --target deploy     # copy to ~/work/litert-benchmark/ on the board
+cmake --build build/litert-benchmark --target deploy     # transfer to ~/work/litert-benchmark/ on the board
 ```
 
-The models are the same six as in the pycoral benchmark (CPU and Edge TPU versions).
+The models are the same six as in the pycoral benchmark. Each has a CPU version and an Edge TPU version.
 
 ## Run
 
 ```bash
-cmake --build build/litert-benchmark --target run        # all models on the Edge TPU
+cmake --build build/litert-benchmark --target run        # run all models on the Edge TPU
 cd build/litert-benchmark && ctest -V                    # both Edge TPU and CPU
 ctest -V -L edgetpu                                      # Edge TPU only
 ```
 
-It can also be run directly on the board.
+You can also run the script directly on the board.
 
 ```bash
 cd ~/work/litert-benchmark
-./litert-benchmark.sh                          # all models on the Edge TPU
-./litert-benchmark.sh --device cpu --threads 4 # all models on the CPU
+./litert-benchmark.sh                          # run all models on the Edge TPU
+./litert-benchmark.sh --device cpu --threads 4 # run all models on the CPU
 ./litert-benchmark.sh --device cpu --threads 1 mobilenet_v2_1.0_224_quant.tflite
 ```
 
-| Option | Default | Content |
+| Option | Default | Meaning |
 |---|---|---|
-| `--device edgetpu\|cpu` | `edgetpu` | `edgetpu` runs `*_edgetpu.tflite` on the Edge TPU, `cpu` runs the plain models on the CPU |
+| `--device edgetpu\|cpu` | `edgetpu` | `edgetpu` runs `*_edgetpu.tflite` on the Edge TPU; `cpu` runs the plain models on the CPU |
 | `--threads N` | 4 | Number of CPU threads |
 | `--runs N` | 50 | Minimum number of measured runs |
 
 ### Using benchmark_model directly
 
-Options the script does not have are passed to `benchmark_model` directly. `./benchmark_model --help` lists them.
+To use an option that the script does not have, run `benchmark_model` directly with that option. `./benchmark_model --help` lists the options.
 
 ```bash
 # Edge TPU
@@ -66,13 +66,13 @@ Options the script does not have are passed to `benchmark_model` directly. `./be
     --num_threads=4 --enable_op_profiling=true
 ```
 
-The CMake build of `benchmark_model` does not support the outputs that use protobuf, such as `--result_file_path`, which writes the results to a file.
+The CMake build of `benchmark_model` does not support output that uses protobuf. For example, `--result_file_path`, which writes the results to a file, is not available.
 
 ## Results
 
-Average inference time on the Coral Dev Board (i.MX 8M Quad, Debian 13, kernel 7.3, LiteRT 2.4.2, libedgetpu max variant). The CPU runs use four threads.
+Measurement conditions: Coral Dev Board (i.MX 8M Quad), Debian 13, kernel 7.3, LiteRT 2.4.2, and the max variant of libedgetpu. The values in the table are the average inference time that `benchmark_model` reported (`Inference (avg)`). They do not include model initialization (`Init`) or the first inference (`First inference`). The CPU measurements used four threads.
 
-| Model | Edge TPU (ms) | CPU (ms) |
+| Model | Edge TPU inference time (ms) | CPU inference time (ms) |
 |---|---|---|
 | inception_v1_224_quant | 4.39 | 88.80 |
 | inception_v4_299_quant | 99.98 | 737.69 |

@@ -1,7 +1,7 @@
 # Hello World
 
-Coral Dev Board で動作する最小限のアプリケーションです。
-クロスコンパイル・デプロイ・実行の一連の流れを確認できます。
+Coral Dev Board で実行する最小限のアプリケーションです。
+このページの手順で、クロスコンパイル、デプロイ、実行の一連の流れを確認できます。
 
 ## ソースコード
 
@@ -42,14 +42,16 @@ coral_add_run_target(
 )
 ```
 
-`coral-deploy.cmake` を include することで `deploy` / `run` ターゲットが追加されます。
+`coral-deploy.cmake` をインクルードし、CMake のヘルパー関数 `coral_add_deploy_target()` と `coral_add_run_target()` を呼び出すと、`deploy` / `run` ターゲットが追加されます。引数の意味は、次のとおりです。
 
-- **`DEPLOY_DIR`**: ボード上の配置先ディレクトリ
-- **`DEPENDS`**: デプロイ前にビルドするターゲット
-- **`FILES`**: 転送するファイル（`ローカルパス:リモートファイル名`）
-- **`COMMAND`**: リモート実行するコマンド
+- **`DEPLOY_DIR`**: ボード上の転送先ディレクトリ
+- **`DEPENDS`**: デプロイの前にビルドするターゲット
+- **`FILES`**: 転送するファイル（`ローカルパス:リモートファイル名` の形式）
+- **`COMMAND`**: ボード上で実行するコマンド
 
 ## ビルド
+
+次のコマンドを、リポジトリのルートで実行します。
 
 ```bash
 cmake -G Ninja -B build/hello_world -S apps/hello_world \
@@ -65,19 +67,19 @@ cmake --build build/hello_world
 cmake --build build/hello_world --target deploy
 ```
 
-転送するのは、ボード上のファイルと内容（SHA-256）が違うものだけです。変更がなければ何も送りません。すべてを送り直すときは `--target deploy-force` を使います（[scripts/deploy.sh](https://github.com/owhinata/coral-dev/blob/62a8a2a89d6ca6187b0bd5611b0c1d7a2a26cfc8/scripts/deploy.sh) を直接使う場合は `--force`）。
+`deploy` は、ボード上のファイルと内容（SHA-256）が異なるファイルだけを転送します。変更がなければ、何も転送しません。すべてのファイルを転送し直すときは、`--target deploy-force` を指定します（[scripts/deploy.sh](https://github.com/owhinata/coral-dev/blob/62a8a2a89d6ca6187b0bd5611b0c1d7a2a26cfc8/scripts/deploy.sh) を直接実行する場合は `--force`）。
 
 ## 実行
 
-ボード上でリモート実行します。`run` は先に `deploy` を行うので、ビルドと転送も済ませてから実行します。
+`run` ターゲットは、ビルドしたプログラムをボード上で実行します。`run` は先に `deploy` を実行するため、ビルドと転送の後にプログラムを実行します。
 
 ```bash
 cmake --build build/hello_world --target run
 ```
 
-Ctrl-C を押すと、ボード上のプログラムも止まります。
+Ctrl-C を押すと、ボード上のプログラムも終了します。
 
-期待される出力:
+正常に実行されると、次のように出力されます。
 
 ```
 Hello from Coral Dev Board!

@@ -8,7 +8,7 @@ Embedded AI development environment for the Google Coral Dev Board.
 
 - CMake-based cross-compilation (aarch64-linux-gnu)
 - One-command deploy & run via SSH/mdt
-- AI inference with TensorFlow Lite + Edge TPU
+- AI inference with LiteRT (formerly TensorFlow Lite) + Edge TPU
 - Bilingual documentation (JA/EN) with MkDocs
 
 ## Documentation
@@ -19,7 +19,7 @@ See the [Coral Dev Board Guide](https://owhinata.github.io/coral-dev/en/) for de
 
 ### Prerequisites
 
-- CMake 3.16+
+- CMake 3.16+ (3.19+ for the apps that convert models, 3.25+ to build `edgetpu/`)
 - Python 3 (for venv)
 - Docker (the cross-compiler runs inside an image, built automatically by the first `cmake`)
 

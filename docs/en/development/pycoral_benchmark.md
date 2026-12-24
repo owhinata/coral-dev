@@ -1,31 +1,31 @@
 # pycoral Benchmark
 
-A self-contained app for running [pycoral](https://github.com/google-coral/pycoral) inference benchmarks. No repository cloning or `PYTHONPATH` configuration is needed. Supports execution on Edge TPU, board CPU, and development PC CPU.
+This is a self-contained app that runs the [pycoral](https://github.com/google-coral/pycoral) inference benchmarks. It does not need a clone of the pycoral repository or a `PYTHONPATH` setting. The benchmarks run in three environments: the Edge TPU, the board CPU, and the development PC CPU.
 
 ## Prerequisites
 
 - CMake 3.16 or later
-- Internet connection (only for the initial model download)
-- Board execution: `ai-edge-litert` and PyCoral installed in the venv `~/.litert` on the board (see [LiteRT + PyCoral](../technical/litert_pycoral.md))
-- Dev PC execution: Python 3 + venv with `ai-edge-litert` (successor to `tflite-runtime`) and `numpy` installed
+- Internet access (only for the first model download)
+- To run on the board: `ai-edge-litert` and PyCoral installed in the venv `~/.litert` on the board (see [LiteRT + PyCoral](../technical/litert_pycoral.md))
+- To run on the development PC: a Python 3 venv with `ai-edge-litert` (the successor to `tflite-runtime`) and `numpy` installed
 
 ## Design
 
 ### Why self-contained
 
-Running benchmarks from the pycoral repository requires cloning the repo and configuring `PYTHONPATH`. There are also conflicts with the system pycoral package. This app consolidates benchmark scripts and model files in `apps/pycoral-benchmark/`, eliminating these issues.
+Running the benchmarks from the pycoral repository requires cloning the repository and setting `PYTHONPATH`. That approach also conflicts with the system pycoral package. This app keeps the benchmark scripts and the model download in `apps/pycoral-benchmark/`, which avoids both problems.
 
 ### Conditional imports
 
-`pycoral` is only imported in Edge TPU mode. CPU mode uses only `ai_edge_litert` (falling back to `tflite_runtime` when it is missing), so CPU benchmarks can run on development PCs without pycoral installed.
+The inference benchmark script imports `pycoral` only in Edge TPU mode (`--device edgetpu`). In CPU mode (`--device cpu`), it uses only `ai_edge_litert`. Where `ai_edge_litert` is not available, it falls back to `tflite_runtime`. The CPU benchmark therefore runs on a development PC that does not have pycoral installed.
 
 ### Benchmark management with ctest
 
-Benchmarks are registered with `enable_testing()` + `add_test()` and classified by labels. The `ctest` filter feature allows selective execution of Edge TPU / CPU benchmarks. To add future benchmarks, simply add `add_test()` + `set_tests_properties()`.
+The app registers the benchmarks as ctest tests with `enable_testing()` and `add_test()`, and classifies them with labels. With the `ctest` filters, you can run only the Edge TPU benchmarks or only the CPU benchmarks. To add a benchmark, add `add_test()` and `set_tests_properties()` calls.
 
 ## CMakeLists.txt
 
-**`apps/pycoral-benchmark/CMakeLists.txt`**:
+**`apps/pycoral-benchmark/CMakeLists.txt`** (excerpt: the parts for the inference benchmark):
 
 ```cmake
 cmake_minimum_required(VERSION 3.16)
@@ -109,21 +109,21 @@ add_test(NAME inference-cpu
 set_tests_properties(inference-cpu PROPERTIES LABELS "cpu;inference")
 ```
 
-`project(pycoral-benchmark NONE)` skips compiler detection, so no toolchain file is needed for configure. `file(DOWNLOAD ...)` automatically downloads 12 models (6 models x CPU/TPU) from google-coral/test_data.
+`project(pycoral-benchmark NONE)` skips compiler detection, so CMake can configure the project without a toolchain file. `file(DOWNLOAD ...)` automatically downloads 12 model files (the CPU and Edge TPU versions of 6 models) from google-coral/test_data. The actual `CMakeLists.txt` also downloads the model for imprinting (Edge TPU version only) and defines the other tests in the [ctest list](#ctest-list).
 
 ## Model Download
 
-Run from the repository root directory. No toolchain file is needed.
+Run the following command from the repository root directory. It does not need a toolchain file.
 
 ```bash
 cmake -B build/pycoral-benchmark -S apps/pycoral-benchmark
 ```
 
-Downloaded models are saved to `build/pycoral-benchmark/models/`.
+CMake saves the downloaded models to `build/pycoral-benchmark/models/`.
 
 ### Target Models
 
-| Base Name | CPU Version | TPU Version |
+| Base Name | CPU Version | Edge TPU Version |
 |-----------|-------------|-------------|
 | inception_v1_224_quant | `.tflite` | `_edgetpu.tflite` |
 | inception_v4_299_quant | `.tflite` | `_edgetpu.tflite` |
@@ -140,7 +140,7 @@ Downloaded models are saved to `build/pycoral-benchmark/models/`.
 cmake --build build/pycoral-benchmark --target deploy
 ```
 
-Scripts and model files are transferred to `/home/mendel/work/pycoral-benchmark/` on the board.
+The `deploy` target transfers the scripts and the model files to `/home/mendel/work/pycoral-benchmark/` on the board.
 
 ### Run Benchmarks (ctest)
 
@@ -160,7 +160,7 @@ ctest --test-dir build/pycoral-benchmark -V -R inference
 
 ## Running on Development PC
 
-CPU benchmarks can be run via ctest in a venv environment.
+On the development PC, activate the venv and run the CPU inference benchmark with ctest.
 
 ```bash
 source .venv/bin/activate
@@ -168,7 +168,7 @@ pip install -r requirements.txt
 ctest --test-dir build/pycoral-benchmark -V -L local
 ```
 
-Direct execution is also possible:
+You can also run the script directly:
 
 ```bash
 python3 apps/pycoral-benchmark/src/inference_benchmark.py \
@@ -189,34 +189,36 @@ cmake -B build/pycoral-benchmark -S apps/pycoral-benchmark
 
 | Target | Command | Description |
 |--------|---------|-------------|
-| `deploy` | `cmake --build build/pycoral-benchmark --target deploy` | Transfer scripts + models to board |
+| `deploy` | `cmake --build build/pycoral-benchmark --target deploy` | Transfer the scripts and models to the board |
 
-### ctest List
+### ctest List { #ctest-list }
 
 | Test Name | Labels | Description |
 |-----------|--------|-------------|
-| `inference-edgetpu` | `edgetpu`, `inference` | Edge TPU inference benchmark |
-| `inference-cpu` | `cpu`, `inference` | Board CPU inference benchmark |
-| `inference-cpu-local` | `cpu`, `inference`, `local` | Dev PC CPU inference benchmark |
+| `inference-edgetpu` | `edgetpu`, `inference` | Inference benchmark on the Edge TPU |
+| `inference-cpu` | `cpu`, `inference` | Inference benchmark on the board CPU |
+| `inference-cpu-local` | `cpu`, `inference`, `local` | Inference benchmark on the development PC CPU |
 | `softmax-regression` | `cpu`, `softmax-regression` | Softmax regression training benchmark |
 | `imprinting` | `edgetpu`, `imprinting` | Weight imprinting training benchmark |
 | `online-imprinting` | `edgetpu`, `imprinting` | Online imprinting inference benchmark |
 
 ### Connection Settings
 
-Customize connection parameters via CMake cache variables:
+Change the connection target with CMake cache variables.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `CORAL_IP` | (empty = auto-detect via mdt) | Coral Dev Board IP address |
+| `CORAL_IP` | empty (auto-detected with mdt) | IP address of the Coral Dev Board |
 
 ## Benchmark Results
 
-The board numbers were measured with Debian 13, kernel 7.3, LiteRT 2.4.2 (`ai-edge-litert` 2.4.1), and the max variant of libedgetpu. CPU inference on the board runs on one thread because no thread count is set; see the [LiteRT benchmark](litert_benchmark.md) for multi-threaded numbers.
+Measurement conditions for the board values: Debian 13, kernel 7.3, LiteRT 2.4.2 (`ai-edge-litert` 2.4.1), and the max variant of libedgetpu. CPU inference on the board runs on one thread because the script does not set a thread count. For multi-threaded values, see the [LiteRT benchmark](litert_benchmark.md).
 
 === "Inference"
 
-    ### Edge TPU (Board, 200 iterations)
+    The values in the tables are statistics of the time of one `interpreter.invoke()` call, measured the number of times given in each heading. The input is random data, and the times do not include setting the input or reading the output. They also do not include loading the model or the one `invoke()` call that runs before the measurement (warm-up).
+
+    ### Edge TPU Inference Time (Board, 200 iterations) { #edge-tpu-board-200-iterations }
 
     | Model | Mean (ms) | Std (ms) | Min (ms) | Max (ms) |
     |-------|-----------|----------|----------|----------|
@@ -227,7 +229,7 @@ The board numbers were measured with Debian 13, kernel 7.3, LiteRT 2.4.2 (`ai-ed
     | ssd_mobilenet_v1_coco_quant_postprocess_edgetpu | 7.71 | 0.03 | 7.66 | 7.82 |
     | ssd_mobilenet_v2_face_quant_postprocess_edgetpu | 6.17 | 0.01 | 6.16 | 6.20 |
 
-    ### CPU (Board, 20 iterations)
+    ### CPU Inference Time (Board, 20 iterations) { #cpu-board-20-iterations }
 
     | Model | Mean (ms) | Std (ms) | Min (ms) | Max (ms) |
     |-------|-----------|----------|----------|----------|
@@ -238,9 +240,9 @@ The board numbers were measured with Debian 13, kernel 7.3, LiteRT 2.4.2 (`ai-ed
     | ssd_mobilenet_v1_coco_quant_postprocess | 293.57 | 0.25 | 293.36 | 294.60 |
     | ssd_mobilenet_v2_face_quant_postprocess | 216.54 | 0.14 | 216.38 | 217.03 |
 
-    ### CPU (Dev PC, 20 iterations)
+    ### CPU Inference Time (Development PC, 20 iterations) { #cpu-dev-pc-20-iterations }
 
-    Reference specs: AMD Ryzen 7 8840U (16 threads) / 16 GB RAM
+    The development PC used for the measurement has an AMD Ryzen 7 8840U (16 threads) and 16 GB of memory.
 
     | Model | Mean (ms) | Std (ms) | Min (ms) | Max (ms) |
     |-------|-----------|----------|----------|----------|
@@ -255,18 +257,20 @@ The board numbers were measured with Debian 13, kernel 7.3, LiteRT 2.4.2 (`ai-ed
 
     ### Softmax Regression Training (Board CPU, 500 SGD iterations)
 
-    | Classes | Features | Time (ms) | Accuracy |
+    | Classes | Feature dimensions | Training time (ms) | Validation accuracy |
     |---------|----------|-----------|----------|
-    | 4 | 256 | 1002.58 | 24.22% |
-    | 16 | 256 | 1424.94 | 7.81% |
-    | 4 | 1024 | 4929.34 | 26.17% |
-    | 16 | 1024 | 6082.57 | 5.08% |
+    | 4 | 256 | 1002.58 | 24.22 % |
+    | 16 | 256 | 1424.94 | 7.81 % |
+    | 4 | 1024 | 4929.34 | 26.17 % |
+    | 16 | 1024 | 6082.57 | 5.08 % |
 
-    Accuracy is low because training uses random synthetic data (this is expected behavior).
+    The accuracy is low because the training data and the validation data are random. This is the expected result.
 
 === "Imprinting"
 
     ### Weight Imprinting Training (Board Edge TPU, 10 categories x 20 images)
+
+    The training time is the sum, over all images, of setting the input, inference with the feature extraction model (Edge TPU) and the weight update (`ImprintingEngine.train()`), plus the serialization of the trained model (`serialize_model()`).
 
     | Model | Training time (ms) |
     |-------|--------------------|
@@ -274,8 +278,8 @@ The board numbers were measured with Debian 13, kernel 7.3, LiteRT 2.4.2 (`ai-ed
 
     ### Online Imprinting Inference (Board Edge TPU, 10 categories x 20 images)
 
-    After training each category, the model is rebuilt and one inference is performed. Total inference time is reported.
+    After training each category, the benchmark creates an interpreter from the updated model and runs one inference. The value in the table is the total over the 10 categories of the time for this step (model serialization, interpreter creation, setting the input, inference, and reading the classification result).
 
-    | Model | Inference time (ms) |
+    | Model | Interpreter creation and inference, total (ms) |
     |-------|--------------------|
     | mobilenet_v1_1.0_224_l2norm_quant_edgetpu | 241.52 |

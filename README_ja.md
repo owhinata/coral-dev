@@ -1,15 +1,15 @@
 # coral-dev
 
-Google Coral Dev Board 向けの組込みAI開発環境。
+Google Coral Dev Board 向けの組み込み AI 開発環境です。
 
 [English version](README.md)
 
 ## 概要
 
 - CMake ベースのクロスコンパイル環境（aarch64-linux-gnu）
-- SSH/mdt によるワンコマンドデプロイ・実行
-- TensorFlow Lite + Edge TPU による AI 推論
-- MkDocs による日英バイリンガルドキュメント
+- SSH と mdt による、1 つのコマンドでのデプロイと実行
+- LiteRT（旧称 TensorFlow Lite）+ Edge TPU による AI 推論
+- MkDocs による日本語と英語のドキュメント
 
 ## ドキュメント
 
@@ -17,21 +17,21 @@ Google Coral Dev Board 向けの組込みAI開発環境。
 
 ## クイックスタート
 
-### 必要環境
+### 前提条件
 
-- CMake 3.16+
+- CMake 3.16 以上（モデルを変換するアプリは 3.19 以上、`edgetpu/` のビルドは 3.25 以上）
 - Python 3（venv 用）
-- Docker（クロスコンパイラはイメージの中で動きます。イメージは初回の `cmake` で自動作成）
+- Docker（クロスコンパイラーは Docker イメージの中で実行されます。イメージは、初回の `cmake` の実行時に自動で作成されます）
 
 ### セットアップ
 
 ```bash
-# 仮想環境を作成し、ツール（mdt, mkdocs 等）をインストール
+# 仮想環境を作成し、ツール（mdt、mkdocs など）をインストール
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-### ビルド・デプロイ
+### ビルドとデプロイ
 
 ```bash
 # ビルド
@@ -39,7 +39,7 @@ cmake -G Ninja -B build/<app> -S apps/<app> \
     -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
 cmake --build build/<app>
 
-# デプロイ（ボードへ転送）
+# デプロイ（ボードに転送）
 cmake --build build/<app> --target deploy
 
 # リモート実行

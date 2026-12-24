@@ -1,36 +1,36 @@
 # CoreMark
 
-[CoreMark](https://github.com/eembc/coremark) は EEMBC が提供する CPU ベンチマークです。`apps/coremark/` では CMake FetchContent で upstream ソースを自動取得し、**カスタムソースファイルなし**（CMakeLists.txt のみ）でビルドできます。
+[CoreMark](https://github.com/eembc/coremark) は、EEMBC が提供する CPU ベンチマークです。`apps/coremark/` は、CMake の FetchContent で upstream のソースを自動で取得します。**カスタムソースファイルはなく**、CMakeLists.txt だけでビルドできます。
 
 ## 前提条件
 
-- Docker が使えること（クロスコンパイラは Docker イメージの中で動きます。[クロスコンパイラ](../setup/getting_started.md#cross-compiler)参照）
+- Docker を使えること（クロスコンパイラーは、Docker イメージの中で実行されます。[クロスコンパイラー](../setup/getting_started.md#cross-compiler) を参照）
 - ホスト OS: x86_64 Linux
 - CMake 3.16 以上
-- インターネット接続（初回の FetchContent 取得時のみ）
+- インターネット接続（FetchContent が初回にソースを取得するときのみ）
 
 ## 設計
 
-### posix/ port 選択理由
+### posix/ ポートを選択した理由
 
-CoreMark の upstream `posix/` port は以下の設定で動作します:
+CoreMark の upstream の `posix/` ポートは、次の設定で動作します。
 
-- `USE_CLOCK=0`, `HAS_TIME_H=1` → `clock_gettime(CLOCK_REALTIME)` でタイミング計測
-- `SEED_METHOD=SEED_ARG` → コマンドライン引数でシード設定（引数なしで自動検出）
-- `MEM_METHOD=MEM_MALLOC` → 標準ヒープ割り当て
+- `USE_CLOCK=0`、`HAS_TIME_H=1`: 時間の測定に `clock_gettime(CLOCK_REALTIME)` を使います。
+- `SEED_METHOD=SEED_ARG`: シードをコマンドライン引数で指定します（引数がないときは、自動で選択します）。
+- `MEM_METHOD=MEM_MALLOC`: メモリーを標準のヒープから割り当てます。
 
-Coral Dev Board の Debian 13 (glibc) で問題なく動作します。
+Coral Dev Board の Debian 13（glibc）では、この設定のまま動作します。
 
-### カスタムソースファイル不要の理由
+### カスタムソースファイルが不要な理由
 
-- `CORETIMETYPE` は `core_portme.c` 内でのみ使用（`core_main.c` では `CORE_TICKS`=`clock_t` を使用）
-- posix port の `core_portme.c` がそのまま利用可能
-- 設定差分（ITERATIONS 等）は実行時引数または CMake `-D` で対応可能
-- `FLAGS_STR` のみ CMake から定義（upstream Makefile でも `-D` で渡す設計）
+- `CORETIMETYPE` は、`core_portme.c` の中だけで使われます（`core_main.c` は `CORE_TICKS`=`clock_t` を使います）。
+- posix ポートの `core_portme.c` を、そのまま使えます。
+- 設定の違い（ITERATIONS など）は、実行時の引数か、CMake の `-D` で指定できます。
+- CMake から定義するのは `FLAGS_STR` だけです（upstream の Makefile も、`-D` で渡す設計です）。
 
 ### -O2 最適化
 
-ベンチマークとして意味のある結果を得るため、`-O2` を明示的に指定しています。`FLAGS_STR` にも反映され、CoreMark のレポート出力にコンパイラフラグとして表示されます。
+ベンチマークとして意味のある結果を得るために、`-O2` を明示的に指定しています。同じ値を `FLAGS_STR` にも定義しているので、CoreMark のレポートには、コンパイラーのフラグとして `-O2` が表示されます。
 
 ## CMakeLists.txt
 
@@ -91,11 +91,11 @@ coral_add_run_target(
 )
 ```
 
-FetchContent でビルド時に CoreMark ソースを自動取得するため、手動でのソース配置は不要です。`coremark_src_SOURCE_DIR` に展開されたソースから、コアファイル 5 つと `posix/core_portme.c` をビルドします。
+FetchContent が、CMake の設定時に CoreMark のソースを自動で取得します。そのため、ソースを手動で配置する必要はありません。`coremark_src_SOURCE_DIR` に展開されたソースのうち、コアファイル 5 つと `posix/core_portme.c` をビルドします。
 
 ## ビルド
 
-リポジトリのルートディレクトリから実行します。
+次のコマンドを、リポジトリのルートディレクトリで実行します。
 
 ```bash
 cmake -G Ninja -B build/coremark -S apps/coremark \
@@ -103,13 +103,13 @@ cmake -G Ninja -B build/coremark -S apps/coremark \
 cmake --build build/coremark
 ```
 
-### 生成された ELF を確認
+### 生成された ELF の確認
 
 ```bash
 file build/coremark/coremark
 ```
 
-期待される出力:
+次のように出力されます。
 
 ```
 coremark: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, ...
@@ -117,14 +117,14 @@ coremark: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamica
 
 ## デプロイと実行
 
-CMake の `deploy` / `run` ターゲットで転送・実行をワンコマンドで行えます:
+ボードへの転送と実行は、CMake の `deploy` ターゲットと `run` ターゲットで行えます。
 
 ```bash
 cmake --build build/coremark --target deploy
 cmake --build build/coremark --target run
 ```
 
-実行結果の例:
+ボードでの実行結果の例です。
 
 ```
 2K performance run parameters for coremark.
@@ -148,18 +148,18 @@ CoreMark 1.0 : 4992.926687 / GCC14.2.0 -O2 / Heap
 
 ## 実行オプション
 
-CoreMark は引数なしで実行すると、デフォルト設定（ITERATIONS 自動検出、SEED 自動選択）で動作します。
+CoreMark を引数なしで実行すると、既定の設定（ITERATIONS は自動で決定、SEED は自動で選択）で動作します。
 
 ```
 coremark <seed1> <seed2> <seed3> <iterations>
 ```
 
-| 引数 | 説明 | デフォルト |
+| 引数 | 説明 | 既定値 |
 |------|------|-----------|
-| seed1, seed2, seed3 | ベンチマークの入力シード | 自動選択（validation/performance/profile） |
-| iterations | 実行回数 | 自動（最低 10 秒間実行される値） |
+| seed1, seed2, seed3 | ベンチマークの入力シード | 自動で選択（validation/performance/profile） |
+| iterations | 実行回数 | 自動で決定（実行時間が 10 秒以上になる値） |
 
-例: 50000 イテレーションで実行:
+次の例は、実行回数を 50000 回に指定して実行します。
 
 ```bash
 scripts/run.sh '/home/mendel/work/coremark/coremark 0 0 0x66 50000'
@@ -180,25 +180,25 @@ cmake -G Ninja -B build/coremark -S apps/coremark \
 
 | ターゲット | コマンド | 説明 |
 |-----------|---------|------|
-| (デフォルト) | `cmake --build build/coremark` | C バイナリのビルド |
-| `deploy` | `cmake --build build/coremark --target deploy` | ビルド + ボードへの転送（変わったファイルだけ） |
-| `deploy-force` | `cmake --build build/coremark --target deploy-force` | ビルド + すべてのファイルを転送 |
-| `run` | `cmake --build build/coremark --target run` | `deploy` のあと、ボード上でリモート実行 |
+| （既定のターゲット） | `cmake --build build/coremark` | C のバイナリをビルド |
+| `deploy` | `cmake --build build/coremark --target deploy` | ビルドして、ボードへ転送（ボード上と内容が違うファイルだけ） |
+| `deploy-force` | `cmake --build build/coremark --target deploy-force` | ビルドして、すべてのファイルを転送 |
+| `run` | `cmake --build build/coremark --target run` | `deploy` を実行した後に、ボード上でバイナリを実行 |
 
 ### 接続設定
 
-CMake キャッシュ変数で接続先をカスタマイズできます:
+接続先は、CMake のキャッシュ変数で変更できます。
 
-| 変数 | デフォルト | 説明 |
+| 変数 | 既定値 | 説明 |
 |------|-----------|------|
-| `CORAL_IP` | (空 = mdt で自動検出) | Coral Dev Board の IP アドレス |
+| `CORAL_IP` | 空（mdt で自動検出） | Coral Dev Board の IP アドレス |
 
 ## 将来の拡張
 
 ### マルチスレッド対応
 
-マルチスレッドで CoreMark を実行する場合:
+CoreMark をマルチスレッドで実行するには、次のように変更します。
 
-1. `apps/coremark/src/core_portme.c` に upstream の `posix/core_portme.c` をコピー
-2. CMakeLists.txt のソースパスを `src/core_portme.c` に変更
-3. CMake で `-DMULTITHREAD=4 -DUSE_PTHREAD=1` を追加し、`target_link_libraries` に `pthread` を追加
+1. upstream の `posix/core_portme.c` を、`apps/coremark/src/core_portme.c` にコピーします。
+2. CMakeLists.txt のソースのパスを、`src/core_portme.c` に変更します。
+3. CMake で `-DMULTITHREAD=4 -DUSE_PTHREAD=1` を追加し、`target_link_libraries` に `pthread` を追加します。

@@ -1,36 +1,36 @@
 # CoreMark
 
-[CoreMark](https://github.com/eembc/coremark) is a CPU benchmark provided by EEMBC. `apps/coremark/` uses CMake FetchContent to automatically fetch the upstream source and builds with **no custom source files** — only a CMakeLists.txt.
+[CoreMark](https://github.com/eembc/coremark) is a CPU benchmark provided by EEMBC. `apps/coremark/` fetches the upstream source automatically with CMake FetchContent. It has **no custom source files** and builds with only a CMakeLists.txt.
 
 ## Prerequisites
 
 - Docker (the cross-compiler runs inside a Docker image; see [Cross-Compiler](../setup/getting_started.md#cross-compiler))
 - Host OS: x86_64 Linux
 - CMake 3.16 or later
-- Internet connection (only for the initial FetchContent download)
+- Internet access (only when FetchContent downloads the source for the first time)
 
 ## Design
 
 ### Why the posix/ port
 
-The upstream CoreMark `posix/` port operates with the following settings:
+The upstream CoreMark `posix/` port runs with the following settings.
 
-- `USE_CLOCK=0`, `HAS_TIME_H=1` → uses `clock_gettime(CLOCK_REALTIME)` for timing
-- `SEED_METHOD=SEED_ARG` → seed configurable via command-line arguments (auto-detect when no arguments)
-- `MEM_METHOD=MEM_MALLOC` → standard heap allocation
+- `USE_CLOCK=0`, `HAS_TIME_H=1`: the port uses `clock_gettime(CLOCK_REALTIME)` for timing.
+- `SEED_METHOD=SEED_ARG`: the port takes the seeds from command-line arguments (and selects them automatically when there are no arguments).
+- `MEM_METHOD=MEM_MALLOC`: the port allocates memory from the standard heap.
 
-This works out of the box on the Coral Dev Board's Debian 13 (glibc).
+On the Coral Dev Board's Debian 13 (glibc), the port runs with these settings unchanged.
 
 ### Why no custom source files are needed
 
-- `CORETIMETYPE` is only used within `core_portme.c` (`core_main.c` uses `CORE_TICKS`=`clock_t`)
-- The posix port's `core_portme.c` works as-is
-- Configuration differences (ITERATIONS, etc.) can be handled via runtime arguments or CMake `-D`
-- Only `FLAGS_STR` needs to be defined from CMake (upstream Makefile also passes it via `-D`)
+- `CORETIMETYPE` is used only inside `core_portme.c` (`core_main.c` uses `CORE_TICKS`=`clock_t`).
+- The posix port's `core_portme.c` works as it is.
+- Configuration differences (ITERATIONS and so on) can be set with runtime arguments or CMake `-D`.
+- CMake defines only `FLAGS_STR` (the upstream Makefile also passes it with `-D`).
 
 ### -O2 optimization
 
-`-O2` is explicitly specified to produce meaningful benchmark results. It is also reflected in `FLAGS_STR`, which appears in the CoreMark report output as the compiler flags used.
+The build specifies `-O2` explicitly to produce meaningful benchmark results. `FLAGS_STR` is defined with the same value, so the CoreMark report shows `-O2` as the compiler flags.
 
 ## CMakeLists.txt
 
@@ -91,11 +91,11 @@ coral_add_run_target(
 )
 ```
 
-FetchContent automatically downloads the CoreMark source at build time, so no manual source placement is needed. It builds the 5 core files plus `posix/core_portme.c` from the sources extracted into `coremark_src_SOURCE_DIR`.
+FetchContent downloads the CoreMark source automatically when CMake configures the project, so you do not need to place the source manually. The build compiles the 5 core files and `posix/core_portme.c` from the source extracted into `coremark_src_SOURCE_DIR`.
 
 ## Build
 
-Run from the repository root directory.
+Run the following commands from the repository root directory.
 
 ```bash
 cmake -G Ninja -B build/coremark -S apps/coremark \
@@ -109,7 +109,7 @@ cmake --build build/coremark
 file build/coremark/coremark
 ```
 
-Expected output:
+The command prints output like the following.
 
 ```
 coremark: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, ...
@@ -117,14 +117,14 @@ coremark: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamica
 
 ## Deploy and Run
 
-The CMake `deploy` / `run` targets handle transfer and execution in one command:
+Use the CMake `deploy` and `run` targets to transfer the binary to the board and run it.
 
 ```bash
 cmake --build build/coremark --target deploy
 cmake --build build/coremark --target run
 ```
 
-Example output:
+Example output from a run on the board:
 
 ```
 2K performance run parameters for coremark.
@@ -148,7 +148,7 @@ CoreMark 1.0 : 4992.926687 / GCC14.2.0 -O2 / Heap
 
 ## Runtime Options
 
-CoreMark runs with default settings (auto-detect ITERATIONS, auto-select SEED) when executed without arguments.
+When run without arguments, CoreMark uses the default settings (ITERATIONS determined automatically, SEED selected automatically).
 
 ```
 coremark <seed1> <seed2> <seed3> <iterations>
@@ -156,10 +156,10 @@ coremark <seed1> <seed2> <seed3> <iterations>
 
 | Argument | Description | Default |
 |----------|-------------|---------|
-| seed1, seed2, seed3 | Benchmark input seeds | Auto-selected (validation/performance/profile) |
-| iterations | Number of iterations | Auto (minimum value for ~10 seconds execution) |
+| seed1, seed2, seed3 | Benchmark input seeds | Selected automatically (validation/performance/profile) |
+| iterations | Number of iterations | Determined automatically (a value that makes the run take at least 10 seconds) |
 
-Example: run with 50000 iterations:
+The following example runs CoreMark with 50000 iterations.
 
 ```bash
 scripts/run.sh '/home/mendel/work/coremark/coremark 0 0 0x66 50000'
@@ -180,25 +180,25 @@ cmake -G Ninja -B build/coremark -S apps/coremark \
 
 | Target | Command | Description |
 |--------|---------|-------------|
-| (default) | `cmake --build build/coremark` | Build C binary |
-| `deploy` | `cmake --build build/coremark --target deploy` | Build + transfer to board (changed files only) |
-| `deploy-force` | `cmake --build build/coremark --target deploy-force` | Build + transfer every file |
-| `run` | `cmake --build build/coremark --target run` | `deploy`, then run remotely on board |
+| (default target) | `cmake --build build/coremark` | Build the C binary |
+| `deploy` | `cmake --build build/coremark --target deploy` | Build, then transfer to the board (only the files that differ from the board's copy) |
+| `deploy-force` | `cmake --build build/coremark --target deploy-force` | Build, then transfer every file |
+| `run` | `cmake --build build/coremark --target run` | Run `deploy`, then run the binary on the board |
 
 ### Connection Settings
 
-Customize connection parameters via CMake cache variables:
+Change the connection target with CMake cache variables.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `CORAL_IP` | (empty = auto-detect via mdt) | Coral Dev Board IP address |
+| `CORAL_IP` | empty (auto-detected with mdt) | IP address of the Coral Dev Board |
 
 ## Future Extensions
 
 ### Multi-threaded support
 
-To run CoreMark in multi-threaded mode:
+To run CoreMark with multiple threads, make the following changes.
 
-1. Copy the upstream `posix/core_portme.c` to `apps/coremark/src/core_portme.c`
-2. Change the source path in CMakeLists.txt to `src/core_portme.c`
-3. Add `-DMULTITHREAD=4 -DUSE_PTHREAD=1` in CMake and add `pthread` to `target_link_libraries`
+1. Copy the upstream `posix/core_portme.c` to `apps/coremark/src/core_portme.c`.
+2. Change the source path in CMakeLists.txt to `src/core_portme.c`.
+3. Add `-DMULTITHREAD=4 -DUSE_PTHREAD=1` in CMake, and add `pthread` to `target_link_libraries`.

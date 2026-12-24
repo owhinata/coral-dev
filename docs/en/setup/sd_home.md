@@ -2,39 +2,40 @@
 
 ## Overview
 
-The Coral Dev Board's eMMC (7.3GB) is partitioned by default into / (5.1GB) and /home (2.0GB).
-The /home partition is insufficient for large files such as AI models.
-This guide reconfigures the eMMC as a single / partition and mounts an SD card as /home.
+The Coral Dev Board's eMMC (7.3 GB) is partitioned by default into / (5.1 GB) and /home (2.0 GB).
+The /home partition is too small for large files such as AI models.
+The procedure on this page repartitions the eMMC into two partitions, /boot and /, and mounts an SD card as /home.
+The procedure is for Mendel Linux. For how the /home SD card is handled in the migration to Debian 13, see [Migrating the Coral Dev Board to Debian 13](../technical/debian13_migration.md).
 
 ### Final Configuration
 
-| Device | Mount | Size | Purpose |
+| Device | Mount point | Size | Purpose |
 |---|---|---|---|
-| mmcblk0p1 (eMMC) | /boot | 128MB | Boot partition |
-| mmcblk0p2 (eMMC) | / | ~7.1GB | Root filesystem |
-| mmcblk1p1 (SD) | /home | SD card capacity | Home directory |
+| mmcblk0p1 (eMMC) | /boot | 128 MB | Boot partition |
+| mmcblk0p2 (eMMC) | / | about 7.1 GB | Root filesystem |
+| mmcblk1p1 (SD) | /home | Capacity of the SD card | Home directory |
 
 ## Prerequisites
 
-- SD card (16GB or larger recommended)
-- USB serial adapter (for U-Boot console)
-- USB-C cable (OTG port connection, for fastboot)
-- `fastboot` installed on host PC
+- SD card (16 GB or larger recommended)
+- USB serial adapter (for the U-Boot console)
+- USB-C cable (connected to the OTG port, for fastboot)
+- `fastboot` installed on the host PC
 
 ## 1. Obtain the Flash Package
 
-Download and extract the Mendel Linux flash package:
+Download and extract the Mendel Linux flash package.
 
 ```bash
 curl -O https://dl.google.com/coral/mendel/enterprise/enterprise-eagle-20211117215217.zip
 unzip enterprise-eagle-20211117215217.zip
 ```
 
-The package contains the following files:
+The package contains the following files.
 
 | File | Description |
 |---|---|
-| `recovery.img` | U-Boot image (for SD card boot) |
+| `recovery.img` | U-Boot image (for booting from the SD card) |
 | `u-boot.imx` | Bootloader |
 | `boot_arm64.img` | Kernel + initramfs |
 | `rootfs_arm64.img` | Root filesystem (Android sparse image) |
@@ -43,14 +44,14 @@ The package contains the following files:
 
 ## 2. Create a Custom Partition Table
 
-Create a custom GPT that changes the default eMMC layout (boot + misc + home + rootfs)
-to a 2-partition layout (boot + rootfs).
+Change the default eMMC partition layout (boot + misc + home + rootfs) to a 2-partition layout (boot + rootfs).
+Create a custom GPT for this layout.
 
 ```bash
-# Create a virtual disk matching eMMC size (8GB eMMC = 15269888 sectors)
+# Create a virtual disk that matches the eMMC size (8 GB eMMC = 15269888 sectors)
 truncate -s $((15269888 * 512)) disk-custom.img
 
-# Create partition table
+# Create the partition table
 sgdisk -Z disk-custom.img
 sgdisk \
   -n 1:16384:278527 -t 1:8300 -c 1:boot \
@@ -59,11 +60,11 @@ sgdisk \
 ```
 
 !!! warning "PARTUUID Must Match"
-    The kernel locates the root partition by PARTUUID.
-    You must check the original rootfs partition's PARTUUID and set the same value in the custom GPT.
+    The kernel identifies the root partition by PARTUUID.
+    You must check the PARTUUID of the rootfs partition in the original partition table and set the same value in the custom GPT.
 
     ```bash
-    # Check the original PARTUUID (parse GPT with Python)
+    # Check the original PARTUUID (parse the GPT with Python)
     python3 -c "
     import struct
     with open('enterprise-eagle-20211117215217/partition-table-8gb.img', 'rb') as f:
@@ -77,7 +78,7 @@ sgdisk \
     "
     ```
 
-    Then specify the PARTUUID with the `-u 2:<PARTUUID>` option:
+    Specify the PARTUUID that you checked with the `-u 2:<PARTUUID>` option.
 
     ```bash
     sgdisk -Z disk-custom.img
@@ -89,7 +90,7 @@ sgdisk \
       disk-custom.img
     ```
 
-Extract the GPT image:
+Extract the GPT image from the virtual disk.
 
 ```bash
 dd if=disk-custom.img of=partition-table-custom.img bs=512 count=34
@@ -101,22 +102,22 @@ dd if=disk-custom.img of=partition-table-custom.img bs=512 \
 
 Modify fstab in the rootfs image to match the new partition layout.
 
-`simg2img` / `img2simg` (from the `android-sdk-libsparse-utils` package) are required:
+This step requires `simg2img` / `img2simg` (from the `android-sdk-libsparse-utils` package).
 
 ```bash
 sudo apt install android-sdk-libsparse-utils
 ```
 
 ```bash
-# Convert sparse image to raw image
+# Convert the sparse image to a raw image
 simg2img enterprise-eagle-20211117215217/rootfs_arm64.img rootfs_raw.img
 
-# Mount and modify fstab
+# Mount it and modify fstab
 sudo mkdir -p /mnt/rootfs
 sudo mount -o loop rootfs_raw.img /mnt/rootfs
 ```
 
-Replace fstab with the following:
+Replace fstab with the following contents.
 
 ```bash
 sudo tee /mnt/rootfs/etc/fstab << 'EOF'
@@ -129,35 +130,35 @@ EOF
 ```bash
 sudo umount /mnt/rootfs
 
-# Convert raw image back to sparse image
+# Convert the raw image back to a sparse image
 img2simg rootfs_raw.img rootfs_custom.img
 ```
 
 ## 4. Boot from SD Card
 
-Write recovery.img to the SD card:
+Write recovery.img to the SD card.
 
 ```bash
-# Replace <device> with your SD card device path (e.g., /dev/sda)
+# <device> is the device path of the SD card (e.g., /dev/sda)
 sudo dd if=enterprise-eagle-20211117215217/recovery.img of=<device> bs=4M status=progress
 sync
 ```
 
-Board setup:
+Set up the board in the following order.
 
-1. Power off the board
-2. Set boot switches to SD mode
+1. Power off the board.
+2. Set the boot switches to SD mode.
 
     | Switch | 1 | 2 | 3 | 4 |
     |---|---|---|---|---|
     | SD mode | ON | OFF | ON | ON |
 
-3. Insert the SD card
-4. Connect USB serial adapter
-5. Connect USB-C to OTG port
-6. Power on
+3. Insert the SD card.
+4. Connect the USB serial adapter.
+5. Connect the USB-C cable to the OTG port.
+6. Power on the board.
 
-At the U-Boot prompt (`=>`) on the serial console (115200bps):
+When the U-Boot prompt (`=>`) appears on the serial console (115200 bps), enter the following command.
 
 ```
 fastboot 0
@@ -165,20 +166,20 @@ fastboot 0
 
 ## 5. Flash the eMMC
 
-Flash from the host PC via fastboot. Serial console interaction is required between steps.
+Flash the eMMC from the host PC with fastboot. Between the steps, you need to enter a command on the serial console.
 
 ```bash
-# Step 1: Write bootloader
+# Step 1: Write the bootloader
 sudo fastboot flash bootloader0 enterprise-eagle-20211117215217/u-boot.imx
 sudo fastboot reboot-bootloader
-# → Run fastboot 0 on serial console
+# → Enter fastboot 0 on the serial console
 
-# Step 2: Write custom partition table
+# Step 2: Write the custom partition table
 sudo fastboot flash gpt partition-table-custom.img
 sudo fastboot reboot-bootloader
-# → Run fastboot 0 on serial console
+# → Enter fastboot 0 on the serial console
 
-# Step 3: Write kernel and rootfs
+# Step 3: Write the kernel and rootfs
 sudo fastboot flash boot enterprise-eagle-20211117215217/boot_arm64.img
 sudo fastboot flash rootfs rootfs_custom.img
 sudo fastboot reboot
@@ -186,23 +187,23 @@ sudo fastboot reboot
 
 ## 6. Boot from eMMC
 
-1. Power off the board
-2. Remove the SD card
-3. Set boot switches back to eMMC mode
+1. Power off the board.
+2. Remove the SD card.
+3. Set the boot switches back to eMMC mode.
 
     | Switch | 1 | 2 | 3 | 4 |
     |---|---|---|---|---|
     | eMMC mode | ON | OFF | OFF | OFF |
 
-4. Power on
+4. Power on the board.
 
-Verify after boot:
+After boot, check the filesystem layout.
 
 ```bash
 df -h
 ```
 
-Expected output:
+The expected output is as follows.
 
 ```
 Filesystem      Size  Used Avail Use% Mounted on
@@ -213,10 +214,10 @@ Filesystem      Size  Used Avail Use% Mounted on
 
 ## 7. Mount SD Card as /home
 
-Insert the SD card into the board and set it up as /home:
+Insert the SD card into the board, and set it up for /home with the following commands.
 
 ```bash
-# Create partition
+# Create a partition
 sudo fdisk /dev/mmcblk1 << 'EOF'
 n
 p
@@ -226,29 +227,29 @@ p
 w
 EOF
 
-# Format as ext4
+# Format it as ext4
 sudo mkfs.ext4 -L home /dev/mmcblk1p1
 
-# Copy current /home
+# Copy the current /home
 sudo mkdir -p /mnt/sd
 sudo mount /dev/mmcblk1p1 /mnt/sd
 sudo rsync -aAX /home/ /mnt/sd/
 
-# Add to fstab
+# Add an entry to fstab
 echo '/dev/mmcblk1p1 /home ext4 noatime,nosuid,nodev,defaults 0 3' | sudo tee -a /etc/fstab
 
-# Mount
+# Mount it
 sudo umount /mnt/sd
 sudo mount /home
 ```
 
-Verify:
+Check the result of the mount.
 
 ```bash
 df -h
 ```
 
-Expected output:
+The expected output is as follows.
 
 ```
 Filesystem      Size  Used Avail Use% Mounted on
@@ -260,9 +261,10 @@ Filesystem      Size  Used Avail Use% Mounted on
 
 ## Verification
 
-Verify mdt connectivity and app deploy/run from the host PC:
+Verify the mdt connection, and that an app can be deployed and run.
 
 ```bash
+# Run from the host PC
 mdt devices
 cmake --build build/<app> --target deploy
 cmake --build build/<app> --target run
@@ -270,32 +272,32 @@ cmake --build build/<app> --target run
 
 !!! note "Hostname Change"
     Re-flashing the eMMC changes the board's hostname.
-    Use `mdt devices` to check the new hostname.
+    Check the new hostname with `mdt devices`.
 
 ## Troubleshooting
 
 ### Boot hangs at "Waiting for root device PARTUUID=..."
 
-The rootfs partition PARTUUID in the custom GPT does not match the original.
-Review "2. Create a Custom Partition Table" and set the correct PARTUUID.
+The PARTUUID of the rootfs partition in the custom GPT does not match the value in the original partition table.
+Review the steps in "2. Create a Custom Partition Table" and set the correct PARTUUID.
 
 ### Boot times out with "A start job is running for /dev/mmcblk0p3"
 
-The fstab still references an old partition (/dev/mmcblk0p3).
-Follow "3. Modify fstab" to fix fstab in the rootfs image.
+The fstab still has a line that refers to a partition from before the change (/dev/mmcblk0p3).
+Follow the steps in "3. Modify fstab" to fix fstab in the rootfs image.
 
 ### Device names mmcblk0 / mmcblk1 are swapped
 
-When booting from SD card, device numbers may be swapped.
-Use `lsblk` to identify the correct device by size:
+When the board boots from the SD card, the device numbers may be swapped.
+Check the sizes with `lsblk` and identify the correct device.
 
-- eMMC: approximately 7.3GB
-- SD card: depends on card capacity
+- eMMC: about 7.3 GB
+- SD card: depends on the card capacity
 
 ### /home permissions are broken
 
-Always use the `-aAX` options with rsync when copying.
-If permissions are corrupted:
+When copying with rsync, specify the `-aAX` options.
+If the ownership or permissions are wrong, fix them with the following commands.
 
 ```bash
 sudo chown -R mendel:mendel /home/mendel

@@ -1,6 +1,6 @@
 # PyCoral API Examples
 
-A self-contained port of [pycoral](https://github.com/google-coral/pycoral) [examples](https://github.com/google-coral/pycoral/tree/master/examples). The purpose is to learn [PyCoral API](https://gweb-coral-full.uc.r.appspot.com/docs/reference/py/) usage. It targets 7 examples that can run on a single Edge TPU.
+This application is a self-contained port of the [examples](https://github.com/google-coral/pycoral/tree/master/examples) in [pycoral](https://github.com/google-coral/pycoral). Its purpose is to show how to use the [PyCoral API](https://gweb-coral-full.uc.r.appspot.com/docs/reference/py/). It covers the 7 examples that can run on a single Edge TPU.
 
 | Example | Description | Key APIs |
 |---------|-------------|----------|
@@ -8,16 +8,16 @@ A self-contained port of [pycoral](https://github.com/google-coral/pycoral) [exa
 | detect_image | Object detection | `detect.get_objects`, `common.set_resized_input` |
 | semantic_segmentation | Semantic segmentation | `segment.get_output`, `common.set_resized_input` |
 | movenet_pose_estimation | Pose estimation (17 keypoints) | `common.output_tensor`, `common.set_input` |
-| small_object_detection | Tile-based small object detection + NMS | `detect.get_objects`, `common.set_resized_input` |
-| backprop_last_layer | Transfer learning (last layer backprop) | `SoftmaxRegression`, `classify.get_scores` |
+| small_object_detection | Tile-based small object detection and NMS | `detect.get_objects`, `common.set_resized_input` |
+| backprop_last_layer | Transfer learning (last-layer backpropagation) | `SoftmaxRegression`, `classify.get_scores` |
 | imprinting_learning | Transfer learning (weight imprinting) | `ImprintingEngine`, `classify.get_classes` |
 
-## Prerequisites
+## Prerequisites { #prerequisites }
 
 - CMake 3.16 or later
-- Internet connection (only for initial model/test data download)
-- pycoral / tflite-runtime installed on Coral Dev Board (pre-installed on Mendel Linux)
-- `python3-opencv` installed on the board if using `--display` flag for image output examples
+- Internet access (only for the first download of the models and test data)
+- A PyCoral runtime environment on the board. When this page was written, the examples ran with the pycoral and tflite-runtime packages preinstalled on Mendel Linux. The current setup (Debian 13) uses the venv `~/.litert` (`ai-edge-litert`, PyCoral, OpenCV) ([PyCoral on LiteRT and Python 3.13](../technical/litert_pycoral.md)). ctest runs the examples with `BOARD_PYTHON` (default: `/home/mendel/.litert/bin/python`).
+- With the setup at the time this page was written, using `--display` with the examples that output an image required `python3-opencv` to be installed on the board. The OpenCV in the current venv `~/.litert` is `opencv-python-headless`. `--display` has not been tested on this setup.
 
 ## Build, Deploy, and Run
 
@@ -27,7 +27,7 @@ A self-contained port of [pycoral](https://github.com/google-coral/pycoral) [exa
 cmake -B build/pycoral-examples -S apps/pycoral-examples
 ```
 
-Downloaded files are saved to `build/pycoral-examples/data/`.
+This command (the CMake configure step) downloads the models and test data to `build/pycoral-examples/data/`.
 
 ### Deploy to Board
 
@@ -35,12 +35,12 @@ Downloaded files are saved to `build/pycoral-examples/data/`.
 cmake --build build/pycoral-examples --target deploy
 ```
 
-Scripts and data are transferred to `/home/mendel/work/pycoral-examples/` on the board.
+This target transfers the scripts and data to `/home/mendel/work/pycoral-examples/` on the board.
 
 ### Run Examples (ctest)
 
 ```bash
-# Run all examples (excluding transfer-learning)
+# Run all examples (except transfer learning)
 ctest --test-dir build/pycoral-examples -V -E "(backprop|imprinting)"
 
 # Classification only
@@ -52,7 +52,7 @@ ctest --test-dir build/pycoral-examples -V -L detect
 
 ### Running Transfer Learning
 
-Transfer learning examples require downloading training data to the board first.
+Before running a transfer learning example, download its training data on the board.
 
 ```bash
 # For backprop_last_layer
@@ -72,7 +72,7 @@ ctest --test-dir build/pycoral-examples -V -R imprinting
 
     ### Image Classification
 
-    Classifies a bird image with MobileNet V2 and outputs the top-k class labels and scores.
+    This example classifies an image of a bird with MobileNet V2 and prints the labels and scores of the top k classes.
 
     Source code: [classify_image.py](https://github.com/owhinata/coral-dev/blob/99fd61ac/apps/pycoral-examples/src/classify_image.py)
 
@@ -80,13 +80,13 @@ ctest --test-dir build/pycoral-examples -V -R imprinting
 
     **Processing flow**:
 
-    1. `read_label_file()` loads the label file
-    2. `make_interpreter()` creates an interpreter with Edge TPU delegate
-    3. `common.input_size()` gets the model's input size, PIL resizes the image
-    4. Check quantization parameters to determine if preprocessing is needed
-    5. `common.set_input()` sets data to the input tensor
-    6. `interpreter.invoke()` runs inference (1st run includes model load)
-    7. `classify.get_classes()` retrieves classification results
+    1. `read_label_file()` loads the label file.
+    2. `make_interpreter()` creates an interpreter that uses the Edge TPU delegate.
+    3. `common.input_size()` returns the model's input size, and PIL resizes the image to that size.
+    4. The script checks the input quantization parameters to decide whether preprocessing is needed.
+    5. `common.set_input()` copies the data to the input tensor.
+    6. `interpreter.invoke()` runs inference (the 1st run includes loading the model onto the Edge TPU).
+    7. `classify.get_classes()` returns the classification results.
 
     ```python
     # 1. Load labels
@@ -128,7 +128,7 @@ ctest --test-dir build/pycoral-examples -V -R imprinting
 
     ### Object Detection
 
-    Detects objects in an image and draws bounding boxes with labels.
+    This example detects objects in an image and draws the bounding boxes and labels.
 
     Source code: [detect_image.py](https://github.com/owhinata/coral-dev/blob/99fd61ac/apps/pycoral-examples/src/detect_image.py)
 
@@ -136,12 +136,12 @@ ctest --test-dir build/pycoral-examples -V -R imprinting
 
     **Processing flow**:
 
-    1. `read_label_file()` loads the label file
-    2. `make_interpreter()` creates the interpreter
-    3. `common.set_resized_input()` resizes the image to model input size while returning the scale factor
-    4. `interpreter.invoke()` runs inference
-    5. `detect.get_objects()` retrieves detection results above the score threshold
-    6. OpenCV draws bounding boxes
+    1. `read_label_file()` loads the label file.
+    2. `make_interpreter()` creates the interpreter.
+    3. `common.set_resized_input()` resizes the image to the model's input size and copies it to the input tensor (the function returns the scale factor).
+    4. `interpreter.invoke()` runs inference.
+    5. `detect.get_objects()` returns the detections whose confidence score is at or above the threshold.
+    6. OpenCV draws the bounding boxes.
 
     ```python
     # 1. Load labels
@@ -179,13 +179,13 @@ ctest --test-dir build/pycoral-examples -V -R imprinting
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 1)
     ```
 
-    Use `--output` to save result images and `--display` to show on HDMI display.
+    With `--output`, the script saves the result image. With `--display`, it shows the result image on an HDMI display ([Prerequisites](#prerequisites)).
 
 === "semantic_segmentation"
 
     ### Semantic Segmentation
 
-    Uses DeepLab V3 to estimate per-pixel classes and visualize with PASCAL VOC colormap.
+    This example estimates the class of each pixel of an image with DeepLab V3 and visualizes the result with the PASCAL VOC colormap.
 
     Source code: [semantic_segmentation.py](https://github.com/owhinata/coral-dev/blob/99fd61ac/apps/pycoral-examples/src/semantic_segmentation.py)
 
@@ -193,13 +193,13 @@ ctest --test-dir build/pycoral-examples -V -R imprinting
 
     **Processing flow**:
 
-    1. `make_interpreter()` creates the interpreter
-    2. `common.input_size()` gets the model input size
-    3. With `--keep_aspect_ratio`, `set_resized_input()` maintains aspect ratio; otherwise uses `set_input()`
-    4. `interpreter.invoke()` runs inference
-    5. `segment.get_output()` retrieves segmentation results
-    6. PASCAL VOC colormap assigns colors to each class
-    7. Input image and mask are concatenated side-by-side
+    1. `make_interpreter()` creates the interpreter.
+    2. `common.input_size()` returns the model's input size.
+    3. With `--keep_aspect_ratio`, `set_resized_input()` resizes the image while keeping its aspect ratio. Without it, the script resizes the image to the input size and sets it with `set_input()`.
+    4. `interpreter.invoke()` runs inference.
+    5. `segment.get_output()` returns the segmentation result.
+    6. The PASCAL VOC colormap assigns a color to each class.
+    7. The script concatenates the input image and the mask side by side.
 
     ```python
     # 1. Create Edge TPU interpreter
@@ -240,13 +240,13 @@ ctest --test-dir build/pycoral-examples -V -R imprinting
     output_image = np.hstack([resized_bgr, mask_bgr])
     ```
 
-    Use `--output` to save result images and `--display` to show on HDMI display.
+    With `--output`, the script saves the result image. With `--display`, it shows the result image on an HDMI display ([Prerequisites](#prerequisites)).
 
 === "movenet_pose_estimation"
 
     ### Pose Estimation
 
-    Estimates 17 human body keypoints using MoveNet and draws the skeleton.
+    This example estimates 17 keypoints of a human body with MoveNet and draws the skeleton.
 
     Source code: [movenet_pose_estimation.py](https://github.com/owhinata/coral-dev/blob/99fd61ac/apps/pycoral-examples/src/movenet_pose_estimation.py)
 
@@ -254,12 +254,12 @@ ctest --test-dir build/pycoral-examples -V -R imprinting
 
     **Processing flow**:
 
-    1. `make_interpreter()` creates the interpreter
-    2. `common.input_size()` gets input size and resizes the image with PIL
-    3. `common.set_input()` sets the resized image
-    4. `interpreter.invoke()` runs inference
-    5. `common.output_tensor()` retrieves the output tensor (17 x 3: y, x, score)
-    6. Keypoints and skeleton connections are drawn with OpenCV
+    1. `make_interpreter()` creates the interpreter.
+    2. `common.input_size()` returns the input size, and PIL resizes the image to that size.
+    3. `common.set_input()` copies the resized image to the input tensor.
+    4. `interpreter.invoke()` runs inference.
+    5. `common.output_tensor()` returns the output tensor (17 × 3: y, x, score).
+    6. OpenCV draws the keypoints and the skeleton (the connections between keypoints).
 
     ```python
     # 1. Create Edge TPU interpreter
@@ -302,13 +302,13 @@ ctest --test-dir build/pycoral-examples -V -R imprinting
 
     17 keypoints: nose, left_eye, right_eye, left_ear, right_ear, left_shoulder, right_shoulder, left_elbow, right_elbow, left_wrist, right_wrist, left_hip, right_hip, left_knee, right_knee, left_ankle, right_ankle
 
-    Use `--output` to save result images and `--display` to show on HDMI display.
+    With `--output`, the script saves the result image. With `--display`, it shows the result image on an HDMI display ([Prerequisites](#prerequisites)).
 
 === "small_object_detection"
 
     ### Tile-based Small Object Detection
 
-    Splits a large image into tiles of multiple sizes for detection, then applies NMS to remove duplicates. Uses a no-NMS model (`_no_nms`) with custom post-processing for ~2x speedup.
+    This example splits a large image into tiles of several sizes and detects objects in each tile. It removes duplicate detections (several bounding boxes for the same object) with NMS (non-maximum suppression). It uses a model without NMS (`_no_nms`) and implements NMS in the script. According to the description of the original pycoral example, this makes detection about 2 times faster. This was not measured in this repository.
 
     Source code: [small_object_detection.py](https://github.com/owhinata/coral-dev/blob/99fd61ac/apps/pycoral-examples/src/small_object_detection.py)
 
@@ -316,12 +316,12 @@ ctest --test-dir build/pycoral-examples -V -R imprinting
 
     **Processing flow**:
 
-    1. `make_interpreter()` creates the interpreter, `read_label_file()` loads labels
-    2. Loop over multiple tile sizes specified by `--tile_sizes`
-    3. Crop each tile and feed to model via `set_resized_input()`
-    4. `detect.get_objects()` retrieves detection results
-    5. Remap detection BBox from tile coordinates to original image coordinates
-    6. Apply NMS (Non-Maximum Suppression) per label
+    1. `make_interpreter()` creates the interpreter, and `read_label_file()` loads the labels.
+    2. For each tile size given by `--tile_sizes`, the script splits the image into tiles and repeats the following steps.
+    3. It crops each tile and sets it as the model input with `set_resized_input()`.
+    4. `detect.get_objects()` returns the detections.
+    5. It converts the bounding box coordinates from tile coordinates to coordinates in the original image.
+    6. It applies NMS to the detections of each label.
 
     ```python
     # 1. Create interpreter and load labels
@@ -336,7 +336,7 @@ ctest --test-dir build/pycoral-examples -V -R imprinting
         for ts in args.tile_sizes.split(',')
     ]
 
-    # 2-5. Detect per tile, remap BBox to original image coordinates
+    # 2-5. Detect per tile, remap bounding boxes to original image coordinates
     objects_by_label = {}
     for tile_size in tile_sizes:
         for tile_location in tiles_location_gen(img_size, tile_size,
@@ -369,13 +369,13 @@ ctest --test-dir build/pycoral-examples -V -R imprinting
             all_objects.append(objects[idx])
     ```
 
-    Use `--output` to save result images and `--display` to show on HDMI display.
+    With `--output`, the script saves the result image. With `--display`, it shows the result image on an HDMI display ([Prerequisites](#prerequisites)).
 
 === "backprop_last_layer"
 
-    ### Transfer Learning (Last Layer Backprop)
+    ### Transfer Learning (Last-Layer Backpropagation) { #transfer-learning-last-layer-backprop }
 
-    Extracts features with an embedding extractor and trains the last layer using SoftmaxRegression. Uses the flower photos dataset.
+    This example extracts image features with an embedding extractor (a model that outputs feature vectors) and trains the last layer with `SoftmaxRegression`. It uses a dataset of flower images (flower_photos).
 
     Source code: [backprop_last_layer.py](https://github.com/owhinata/coral-dev/blob/99fd61ac/apps/pycoral-examples/src/backprop_last_layer.py)
 
@@ -383,13 +383,13 @@ ctest --test-dir build/pycoral-examples -V -R imprinting
 
     **Processing flow**:
 
-    1. `get_image_paths()` extracts image paths and labels from subdirectory structure
-    2. `shuffle_and_split()` splits data into train / val / test sets
-    3. `make_interpreter()` creates the embedding extractor interpreter
-    4. Extract feature vectors for all images using `classify.get_scores()`
-    5. Train the last layer with `SoftmaxRegression` using SGD (500 iterations)
-    6. `model.serialize_model()` combines trained weights with the original model and saves
-    7. Verify accuracy on test data with the saved model
+    1. `get_image_paths()` collects the image paths and labels from the subdirectory structure.
+    2. `shuffle_and_split()` splits the data into train / val / test sets.
+    3. `make_interpreter()` creates the interpreter for the embedding extractor.
+    4. `classify.get_scores()` returns the feature vector of each image.
+    5. `SoftmaxRegression` trains the last layer with SGD (500 iterations).
+    6. `model.serialize_model()` combines the trained weights with the original model, and the script saves the result.
+    7. The script verifies the accuracy of the saved model on the test data.
 
     ```python
     # 1-2. Load data and split
@@ -433,13 +433,13 @@ ctest --test-dir build/pycoral-examples -V -R imprinting
         np.argmax(test_embeddings, axis=1) == test_data['labels_test'])
     ```
 
-    **Training data**: Download to board via the `download-flower-photos` target (flower_photos: 5 classes x ~700 images)
+    **Training data**: the `download-flower-photos` target downloads it on the board (flower_photos: 5 classes × about 700 images).
 
 === "imprinting_learning"
 
     ### Transfer Learning (Weight Imprinting)
 
-    Adds new classes via weight imprinting. Fast learning without backpropagation.
+    This example trains additional classes with weight imprinting. It needs no backpropagation, so training is fast.
 
     Source code: [imprinting_learning.py](https://github.com/owhinata/coral-dev/blob/99fd61ac/apps/pycoral-examples/src/imprinting_learning.py)
 
@@ -447,12 +447,12 @@ ctest --test-dir build/pycoral-examples -V -R imprinting
 
     **Processing flow**:
 
-    1. `ImprintingEngine` generates an extractor from the model
-    2. `make_interpreter()` creates the extractor interpreter
-    3. `read_data()` splits the dataset into train / test sets
-    4. Extract feature vectors from training images using `classify.get_scores()` and update weights via `engine.train()`
-    5. `engine.serialize_model()` saves the trained model
-    6. Evaluate Top-1 through Top-5 accuracy using `classify.get_classes()` with the saved model
+    1. `ImprintingEngine` generates an extractor from the model.
+    2. `make_interpreter()` creates the interpreter for the extractor.
+    3. `read_data()` splits the dataset into train / test sets.
+    4. `classify.get_scores()` returns the feature vector of each training image, and `engine.train()` updates the weights.
+    5. The script saves the trained model that `engine.serialize_model()` returns.
+    6. The script evaluates the Top-1 to Top-5 accuracy of the saved model with `classify.get_classes()`.
 
     ```python
     # 1. Generate extractor from model via ImprintingEngine
@@ -497,11 +497,11 @@ ctest --test-dir build/pycoral-examples -V -R imprinting
                 interpreter, top_k=5, score_threshold=0.1)
     ```
 
-    **Training data**: Download to board via the `download-imprinting-data` target (open_image_v4_subset: 10 categories x 20 images)
+    **Training data**: the `download-imprinting-data` target downloads it on the board (open_image_v4_subset: 10 categories × 20 images).
 
 ---
 
-## CMake Targets / ctest List { #cmake-targets }
+## CMake Targets and ctest Tests { #cmake-targets }
 
 ### Configuration
 
@@ -513,9 +513,9 @@ cmake -B build/pycoral-examples -S apps/pycoral-examples
 
 | Target | Command | Description |
 |--------|---------|-------------|
-| `deploy` | `cmake --build build/pycoral-examples --target deploy` | Transfer scripts + data to board |
-| `download-flower-photos` | `cmake --build build/pycoral-examples --target download-flower-photos` | Download flower_photos dataset on board |
-| `download-imprinting-data` | `cmake --build build/pycoral-examples --target download-imprinting-data` | Download imprinting dataset on board |
+| `deploy` | `cmake --build build/pycoral-examples --target deploy` | Transfer the scripts and data to the board |
+| `download-flower-photos` | `cmake --build build/pycoral-examples --target download-flower-photos` | Download the flower_photos dataset on the board |
+| `download-imprinting-data` | `cmake --build build/pycoral-examples --target download-imprinting-data` | Download the imprinting dataset on the board |
 
 ### ctest List
 
@@ -526,26 +526,30 @@ cmake -B build/pycoral-examples -S apps/pycoral-examples
 | `semantic-segmentation` | `edgetpu`, `segmentation` | Semantic segmentation |
 | `movenet-pose` | `edgetpu`, `pose` | Pose estimation |
 | `small-object-detection` | `edgetpu`, `detect` | Tile-based small object detection |
-| `backprop-last-layer` | `edgetpu`, `transfer-learning` | Transfer learning (backprop) |
+| `backprop-last-layer` | `edgetpu`, `transfer-learning` | Transfer learning (backpropagation) |
 | `imprinting-learning` | `edgetpu`, `transfer-learning` | Transfer learning (imprinting) |
 
 ### Connection Settings
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `CORAL_IP` | (empty = auto-detect via mdt) | Coral Dev Board IP address |
+| `CORAL_IP` | empty (auto-detected with mdt) | IP address of the Coral Dev Board |
 
 ## Results
 
+These are the results of running each example with the setup at the time this page was written (the pycoral and tflite-runtime packages preinstalled on Mendel Linux). For results with the current setup (Debian 13, LiteRT), see [PyCoral on LiteRT and Python 3.13](../technical/litert_pycoral.md).
+
 === "Inference"
+
+    The "1st inference time" and "2nd inference time" rows are the time of `interpreter.invoke()` alone. They exclude setting the input (preprocessing) and reading the results (post-processing). The 1st inference includes loading the model onto the Edge TPU.
 
     ### classify_image
 
     | Item | Value |
     |------|-------|
     | Model | mobilenet_v2_1.0_224_inat_bird_quant_edgetpu |
-    | 1st inference (includes model load) | 14.70 ms |
-    | 2nd inference | 3.37 ms |
+    | 1st inference time (includes loading the model) | 14.70 ms |
+    | 2nd inference time | 3.37 ms |
 
     | Label | Score |
     |-------|-------|
@@ -558,10 +562,10 @@ cmake -B build/pycoral-examples -S apps/pycoral-examples
     | Item | Value |
     |------|-------|
     | Model | ssd_mobilenet_v2_coco_quant_postprocess_edgetpu |
-    | 1st inference (includes model load) | 36.96 ms |
-    | 2nd inference | 12.58 ms |
+    | 1st inference time (includes loading the model) | 36.96 ms |
+    | 2nd inference time | 12.58 ms |
 
-    | Label | Score | BBox |
+    | Label | Score | Bounding box |
     |-------|-------|------|
     | tie | 0.840 | (227, 419, 292, 541) |
     | person | 0.805 | (2, 4, 513, 595) |
@@ -571,16 +575,16 @@ cmake -B build/pycoral-examples -S apps/pycoral-examples
     | Item | Value |
     |------|-------|
     | Model | deeplabv3_mnv2_pascal_quant_edgetpu |
-    | 1st inference (includes model load) | 223.14 ms |
-    | 2nd inference | 220.26 ms |
+    | 1st inference time (includes loading the model) | 223.14 ms |
+    | 2nd inference time | 220.26 ms |
 
     ### movenet_pose_estimation
 
     | Item | Value |
     |------|-------|
     | Model | movenet_single_pose_lightning_ptq_edgetpu |
-    | 1st inference (includes model load) | 29.12 ms |
-    | 2nd inference | 26.90 ms |
+    | 1st inference time (includes loading the model) | 29.12 ms |
+    | 2nd inference time | 26.90 ms |
 
     | Keypoint | Coordinates (x, y) | Score |
     |----------|---------------------|-------|
@@ -599,9 +603,11 @@ cmake -B build/pycoral-examples -S apps/pycoral-examples
     | Item | Value |
     |------|-------|
     | Model | ssd_mobilenet_v2_coco_quant_no_nms_edgetpu |
-    | Tile sizes | 1352x900, 500x500, 250x250 |
-    | Detection time | 922.44 ms |
-    | Detected | 18 objects (kite: 7, person: 10, backpack: 1) |
+    | Tile sizes | 1352 × 900, 500 × 500, 250 × 250 |
+    | Detection time for all tiles (including preprocessing) | 922.44 ms |
+    | Detections (after NMS) | 18 objects (kite: 7, person: 10, backpack: 1) |
+
+    This detection time is the total, over all tiles, of cropping, resizing, inference (`interpreter.invoke()`), `detect.get_objects()` and coordinate conversion. It excludes the time for NMS.
 
 === "Transfer Learning"
 
@@ -610,24 +616,24 @@ cmake -B build/pycoral-examples -S apps/pycoral-examples
     | Item | Value |
     |------|-------|
     | Model | mobilenet_v1_1.0_224_quant_embedding_extractor_edgetpu |
-    | Dataset | flower_photos (5 classes x ~700 images) |
-    | Preprocessing time | 38.48 sec |
-    | Training time | 7.64 sec |
-    | Total time | 50.34 sec |
-    | Test accuracy | 89.65% |
+    | Dataset | flower_photos (5 classes × about 700 images) |
+    | Preprocessing time (splitting the data and extracting the feature vectors of the train and val sets) | 38.48 s |
+    | Training time (training the last layer with SGD) | 7.64 s |
+    | Total time (includes saving the model and verifying the accuracy on the test data) | 50.34 s |
+    | Test accuracy | 89.65 % |
 
     ### imprinting_learning
 
     | Item | Value |
     |------|-------|
     | Model | mobilenet_v1_1.0_224_l2norm_quant_edgetpu |
-    | Dataset | open_image_v4_subset (10 categories x 20 images) |
-    | Training time | 36576.60 ms |
+    | Dataset | open_image_v4_subset (10 categories × 20 images) |
+    | Training time (includes loading the model and the training images) | 36576.60 ms |
 
     | Top-k | Accuracy |
     |-------|----------|
-    | Top 1 | 98% |
-    | Top 2 | 100% |
-    | Top 3 | 100% |
-    | Top 4 | 100% |
-    | Top 5 | 100% |
+    | Top-1 | 98 % |
+    | Top-2 | 100 % |
+    | Top-3 | 100 % |
+    | Top-4 | 100 % |
+    | Top-5 | 100 % |
