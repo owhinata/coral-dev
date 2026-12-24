@@ -17,6 +17,16 @@
 # The LiteRT sources include each other as "tflite/...". libedgetpu / libcoral / pycoral still
 # use the historical "tensorflow/lite/..." paths, so a symlink shim provides that prefix.
 cmake_minimum_required(VERSION 3.25)
+# A build directory from before the build ran in the container (CMake on the PC) holds wrappers
+# of tools that are gone. It cannot be used again, also not with --fresh.
+if(EXISTS "${CMAKE_BINARY_DIR}/host-tools/flatc")
+  file(STRINGS "${CMAKE_BINARY_DIR}/host-tools/flatc" _old_wrapper
+       LIMIT_COUNT 1 REGEX "cmake/docker/run")
+  if(_old_wrapper)
+    message(FATAL_ERROR "${CMAKE_BINARY_DIR} was made by the earlier build system. "
+                        "Remove the directory and configure again.")
+  endif()
+endif()
 # Only the flags of the build type (Release: -O3 -DNDEBUG), not the toolchain's -Wall -O2 -g
 # for apps: LiteRT and its dependencies would warn a lot and carry debug info.
 set(CMAKE_C_FLAGS "" CACHE STRING "")
