@@ -1287,8 +1287,8 @@
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>libedgetpu1-std</code> or <code>libedgetpu1-max</code> installed on the board (see <a href="../../technical/litert_pycoral/">LiteRT + PyCoral</a>)</li>
-<li>CMake 3.25 or later and Ninja (<code>cmake/edgetpu-build.cmake</code> configures the <code>edgetpu/</code> project, which builds <code>benchmark_model</code>, with <code>-G Ninja</code>; that project requires CMake 3.25 or later)</li>
-<li>Internet access (only for the first model download)</li>
+<li>Docker, git, CMake 3.25 or later and Ninja installed on the PC. When the app is configured, <code>cmake/edgetpu-build.cmake</code> configures the <code>edgetpu/</code> project, which builds <code>benchmark_model</code>, with <code>-G Ninja</code>. That project requires CMake 3.25 or later, fetches its sources with git, and builds with the cross-compiler in the Docker image</li>
+<li>Internet access. The first configuration and build use it to download the models, to create the Docker image, and to fetch the sources that the <code>edgetpu/</code> build uses (LiteRT and others)</li>
 </ul>
 <h2 id="build-and-deploy">Build and deploy<a class="headerlink" href="#build-and-deploy" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cmake<span class="w"> </span>-B<span class="w"> </span>build/litert-benchmark<span class="w"> </span>-S<span class="w"> </span>apps/litert-benchmark<span class="w"> </span><span class="c1"># download the models</span>
