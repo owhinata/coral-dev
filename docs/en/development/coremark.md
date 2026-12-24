@@ -7,7 +7,7 @@
 - Docker (the cross-compiler runs inside a Docker image; see [Cross-Compiler](../setup/getting_started.md#cross-compiler))
 - Host OS: x86_64 Linux
 - CMake 3.16 or later
-- Internet access (only when FetchContent downloads the source for the first time)
+- Internet access (used the first time, when FetchContent downloads the source and when the Docker image is created)
 
 ## Design
 

@@ -16,7 +16,8 @@ The sample classifies an image with MobileNet V2 and prints the classes with the
 ## Prerequisites
 
 - Docker installed on the PC (the cross-compiler runs inside a Docker image; see [Cross-Compiler](../setup/getting_started.md#cross-compiler))
-- CMake 3.25 or later and Ninja installed on the PC (when the app is configured, `cmake/edgetpu-build.cmake` configures the `edgetpu/` project with `-G Ninja` and builds it; that project requires CMake 3.25 or later)
+- git, CMake 3.25 or later and Ninja installed on the PC (when the app is configured, `cmake/edgetpu-build.cmake` configures the `edgetpu/` project with `-G Ninja` and builds it; that project requires CMake 3.25 or later and fetches its sources with git)
+- Internet access. The first configuration uses it to download the models and the test data, to create the Docker image, and to fetch the sources that the `edgetpu/` build uses (LiteRT and others)
 - libedgetpu and the LiteRT C API installed on the board (install them with `edgetpu/install-board.sh`; see [LiteRT + PyCoral](../technical/litert_pycoral.md))
 
 The following four packages are installed on the board.

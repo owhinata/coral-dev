@@ -16,7 +16,8 @@
 ## 前提条件
 
 - PC に Docker がインストールされていること（クロスコンパイラーは、Docker イメージの中で実行されます。[クロスコンパイラー](../setup/getting_started.md#cross-compiler) を参照）
-- PC に CMake 3.25 以上と Ninja がインストールされていること（アプリの設定時に、`cmake/edgetpu-build.cmake` が `edgetpu/` のプロジェクトを `-G Ninja` で設定してビルドします。このプロジェクトが CMake 3.25 以上を要求します）
+- PC に git、CMake 3.25 以上、Ninja がインストールされていること（アプリの設定時に、`cmake/edgetpu-build.cmake` が `edgetpu/` のプロジェクトを `-G Ninja` で設定してビルドします。このプロジェクトは CMake 3.25 以上を要求し、ソースを git で取得します）
+- インターネット接続。初回の設定では、モデルとテストデータのダウンロードのほかに、Docker イメージの作成と、`edgetpu/` のビルドに使うソース（LiteRT など）の取得に使います
 - ボードに libedgetpu と LiteRT の C API がインストールされていること（`edgetpu/install-board.sh` でインストールします。[LiteRT + PyCoral](../technical/litert_pycoral.md) を参照）
 
 ボードにインストールするパッケージは、次の 4 つです。

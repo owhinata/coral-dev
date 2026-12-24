@@ -7,7 +7,7 @@
 - Docker を使えること（クロスコンパイラーは、Docker イメージの中で実行されます。[クロスコンパイラー](../setup/getting_started.md#cross-compiler) を参照）
 - ホスト OS: x86_64 Linux
 - CMake 3.16 以上
-- インターネット接続（FetchContent が初回にソースを取得するときのみ）
+- インターネット接続（初回に、FetchContent がソースを取得するときと、Docker イメージを作成するときに使います）
 
 ## 設計
 

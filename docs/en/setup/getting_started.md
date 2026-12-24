@@ -67,7 +67,7 @@ C/C++ apps are built with the cross-compiler inside the Docker image `coral-edge
 
 The cross-compiler is inside the Docker image, so you do not need to install a compiler on the host PC. The host PC needs Docker (`docker` must run without `sudo`), CMake, and Ninja, which the command examples in this guide use (`-G Ninja`).
 
-- When you run `cmake` with the toolchain file `cmake/toolchain-coral-aarch64.cmake`, it builds the image at that point if the image is missing or the Dockerfile has changed (the first build takes a few minutes).
+- When you run `cmake` with the toolchain file `cmake/toolchain-coral-aarch64.cmake`, it builds the image at that point if the image is missing or the Dockerfile has changed (the first build takes a few minutes, and building the image needs internet access).
 - The compiler that CMake calls is a wrapper (`cmake/docker/`) that runs the compiler in the image. The wrapper mounts the repository in the container at the same path as on the host PC. Therefore, keep the source and build directories inside the repository (for example, `build/`).
 - The wrapper keeps one container running for each pair of user and repository (`coral-builder-<uid>-<number>`) and runs the compiler in it with `docker exec` for each compile. This is faster than starting a container for each compile. In the measurement, a C++ build of 1000 files (16 in parallel) went from 73 s to 32 s (it took 19 s when built directly inside the container). The container stops automatically after 30 minutes without use. When the image has been rebuilt, the container is replaced with one from the new image the next time `cmake` configures a build.
 
