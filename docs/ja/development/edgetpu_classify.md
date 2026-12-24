@@ -1,24 +1,26 @@
 # Edge TPU で画像分類（C++）
 
-`apps/edgetpu-classify/` は、C++ から Edge TPU を使うサンプルです。LiteRT の C API（`libtensorflowlite_c.so.2`）で推論し、Edge TPU は libedgetpu（`edgetpu_c.h`）のデリゲートとして組み込みます。どちらのライブラリも、ボードのシステムにインストールした共有ライブラリを使います。
+`apps/edgetpu-classify/` は、C++ から Edge TPU を使うサンプルです。推論には LiteRT の C API（`libtensorflowlite_c.so.2`）を使い、Edge TPU は libedgetpu（`edgetpu_c.h`）のデリゲートとしてインタープリターに追加します。どちらのライブラリも、ボードのシステムにインストールした共有ライブラリを使います。
 
-MobileNet V2 で画像を分類し、上位のクラスを表示します。`--cpu` を付けると、同じ処理を CPU（XNNPACK）で実行します。
+このサンプルは、MobileNet V2 で画像を分類し、スコアが上位のクラスを表示します。`--cpu` を指定すると、同じ処理を CPU（XNNPACK）で実行します。
 
 ## 構成
 
 | ファイル | 内容 |
 |---|---|
-| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/CMakeLists.txt) | ビルド、モデルの取得、デプロイ、ctest |
-| [src/main.cc](https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/src/main.cc) | LiteRT の C API と Edge TPU / XNNPACK のデリゲートで分類 |
-| [src/image.h](https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/src/image.h) / [image.cc](https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/src/image.cc) | BMP の読み込みと縮小（画像ライブラリを使わないため） |
-| [cmake/coral-edgetpu.cmake](https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/cmake/coral-edgetpu.cmake) | libedgetpu と LiteRT をリンクするための共通モジュール |
+| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/CMakeLists.txt) | ビルド、モデルのダウンロード、デプロイ、ctest |
+| [src/main.cc](https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/src/main.cc) | LiteRT の C API と、Edge TPU または XNNPACK のデリゲートによる分類 |
+| [src/image.h](https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/src/image.h) / [image.cc](https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/src/image.cc) | BMP の読み込みとリサイズ（アプリが画像ライブラリに依存しないようにするため） |
+| [cmake/coral-edgetpu.cmake](https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/cmake/coral-edgetpu.cmake) | libedgetpu と LiteRT をリンクするための、共通の CMake モジュール |
 
 ## 前提条件
 
-- PC に Docker（クロスコンパイラはイメージの中で動きます。[クロスコンパイラ](../setup/getting_started.md#cross-compiler)参照）
-- ボードに libedgetpu と LiteRT の C API がインストールされていること（`edgetpu/install-board.sh`、[LiteRT + PyCoral](../technical/litert_pycoral.md)参照）
+- PC に Docker がインストールされていること（クロスコンパイラーは、Docker イメージの中で実行されます。[クロスコンパイラー](../setup/getting_started.md#cross-compiler) を参照）
+- PC に git、CMake 3.25 以上、Ninja がインストールされていること（アプリの設定時に、`cmake/edgetpu-build.cmake` が `edgetpu/` のプロジェクトを `-G Ninja` で設定してビルドします。このプロジェクトは CMake 3.25 以上を要求し、ソースを git で取得します）
+- インターネット接続。初回の設定では、モデルとテストデータのダウンロードのほかに、Docker イメージの作成と、`edgetpu/` のビルドに使うソース（LiteRT など）の取得に使います
+- ボードに libedgetpu と LiteRT の C API がインストールされていること（`edgetpu/install-board.sh` でインストールします。[LiteRT + PyCoral](../technical/litert_pycoral.md) を参照）
 
-ボードに入るパッケージは次の 4 つです。
+ボードにインストールするパッケージは、次の 4 つです。
 
 | パッケージ | 内容 |
 |---|---|
@@ -29,7 +31,7 @@ MobileNet V2 で画像を分類し、上位のクラスを表示します。`--c
 
 ## ビルド
 
-リポジトリのルートで実行します。
+次のコマンドを、リポジトリのルートで実行します。
 
 ```bash
 cmake -G Ninja -B build/edgetpu-classify -S apps/edgetpu-classify \
@@ -37,10 +39,10 @@ cmake -G Ninja -B build/edgetpu-classify -S apps/edgetpu-classify \
 cmake --build build/edgetpu-classify
 ```
 
-初回の `cmake` は、次の 2 つを自動で行います。
+初回の `cmake` は、次の 2 つの処理を自動で実行します。
 
-- `build/edgetpu/` で libedgetpu と LiteRT をビルドし、ボードに入れるのと同じ `.deb` を `build/edgetpu/sysroot/` に展開します（初回は十数分）。アプリはこの中のライブラリにリンクします。
-- モデル（`mobilenet_v2_1.0_224_quant_edgetpu.tflite`、CPU 用の `mobilenet_v2_1.0_224_quant.tflite`）、ラベル、サンプル画像を [google-coral/test_data](https://github.com/google-coral/test_data) から取得します。
+- `build/edgetpu/` で libedgetpu と LiteRT をビルドし、ボードにインストールするものと同じ `.deb` を `build/edgetpu/sysroot/` に展開します（初回のビルドには十数分かかります）。アプリは、この sysroot の中のライブラリをリンクします。
+- モデル（`mobilenet_v2_1.0_224_quant_edgetpu.tflite`、CPU 用の `mobilenet_v2_1.0_224_quant.tflite`）、ラベル、サンプル画像を [google-coral/test_data](https://github.com/google-coral/test_data) からダウンロードします。
 
 ## デプロイと実行
 
@@ -50,7 +52,7 @@ cmake --build build/edgetpu-classify --target run     # Edge TPU で分類
 cd build/edgetpu-classify && ctest -V                 # Edge TPU と CPU で分類
 ```
 
-`run` の出力例です。1 回目はモデルを Edge TPU に書き込むぶん遅くなります。
+次は、`run` の出力例です。`ms` の行は、推論（`TfLiteInterpreterInvoke()` の呼び出し）1 回ごとの時間です。1 回目の推論は、モデルを Edge TPU に書き込む処理を含みます。この例では、1 回目の推論に 2 回目以降より長い時間がかかりました。
 
 ```
 LiteRT 2.19.0
@@ -66,9 +68,9 @@ suit, suit of clothes: 0.01172
 racket, racquet: 0.00781
 ```
 
-`LiteRT 2.19.0` は C API の `TfLiteVersion()` の値です。LiteRT v2.4.2 のソースは、TensorFlow 由来のこの番号を返します。
+`LiteRT 2.19.0` は、C API の `TfLiteVersion()` が返す値です。LiteRT v2.4.2 のソースは、TensorFlow から引き継いだこのバージョン番号を返します。
 
-ボード上で直接実行する場合のオプションは次のとおりです。
+ボード上でアプリを直接実行するときのオプションは、次のとおりです。
 
 ```
 edgetpu_classify --model FILE --input FILE.bmp [--labels FILE] [--top_k N] [--count N] [--threads N] [--cpu]
@@ -76,7 +78,7 @@ edgetpu_classify --model FILE --input FILE.bmp [--labels FILE] [--top_k N] [--co
 
 ## 自分のアプリで使う
 
-`CMakeLists.txt` で共通モジュールを読み込み、`coral::edgetpu` をリンクします。LiteRT（`coral::litert`）も一緒にリンクされます。
+`CMakeLists.txt` で共通の CMake モジュールをインクルードし、`coral::edgetpu` をリンクします。LiteRT（`coral::litert`）も、同時にリンクされます。
 
 ```cmake
 cmake_minimum_required(VERSION 3.16)
@@ -90,10 +92,10 @@ target_link_libraries(my_app PRIVATE coral::edgetpu)
 
 | ターゲット | 内容 |
 |---|---|
-| `coral::edgetpu` | `libedgetpu.so.1`、`edgetpu_c.h` / `edgetpu.h`。`coral::litert` を含む |
+| `coral::edgetpu` | `libedgetpu.so.1`、`edgetpu_c.h` / `edgetpu.h`。`coral::litert` も同時にリンクする |
 | `coral::litert` | `libtensorflowlite_c.so.2`、`tflite/c/c_api.h`、`tflite/delegates/xnnpack/xnnpack_delegate.h` |
 
-コードの流れは次のとおりです（エラー処理は省略）。
+コードの流れは、次のとおりです（エラー処理は省略しています）。
 
 ```cpp
 #include "edgetpu_c.h"
@@ -125,35 +127,35 @@ TfLiteModelDelete(model);
 
 ### LiteRT を共有ライブラリにする理由
 
-libedgetpu が公開しているのは、Edge TPU のデバイス管理とデリゲートの関数（15 個）だけです。モデルの読み込みや CPU の演算を行うインタープリターは含まれていません。ボードの LiteRT は Python の wheel（`ai-edge-litert`）の中にしかないため、C/C++ 用に LiteRT の C API を共有ライブラリとしてビルドし、`.deb` でシステムにインストールしています。
+libedgetpu が公開している関数は、Edge TPU のデバイス管理とデリゲートの関数（15 個）だけです。モデルの読み込みと CPU での演算を行うインタープリターは、libedgetpu に含まれていません。ボード上の LiteRT は、Python の wheel（`ai-edge-litert`）に含まれるものだけでした。そのため、C/C++ 用に LiteRT の C API を共有ライブラリとしてビルドし、`.deb` でシステムにインストールしています。
 
-- **C API を使う**: C++ の API は ABI が安定していないため、バージョンの異なるライブラリと組み合わせると壊れます。C API は 2.x の間で互換性が保たれます。SONAME は `libtensorflowlite_c.so.2` です（上流のビルドには版番号がないため付けています。[edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L282-L297)）。
-- **バージョンを揃える**: libedgetpu をビルドしたのと同じ LiteRT v2.4.2 のソースからビルドします。
-- **ヘッダー**: C API のヘッダーは互いを `tflite/...` で参照し、`edgetpu_c.h` は `tensorflow/lite/c/common.h` を参照します。`libtensorflowlite-c-dev` は `/usr/include/tflite/` に必要な 16 個のヘッダーを入れ、`/usr/include/tensorflow/lite` を `tflite` へのシンボリックリンクにしています。
+- **C API を使う**: C++ の API は ABI が安定していないため、バージョンの異なるライブラリとは組み合わせて使えません。C API は、2.x の間で互換性が保たれます。SONAME は `libtensorflowlite_c.so.2` です。上流のビルドは SONAME にバージョン番号を含めないため、このリポジトリのビルドで追加しています（[edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L282-L297)）。
+- **バージョンをそろえる**: C API のライブラリは、libedgetpu のビルドに使ったものと同じ LiteRT v2.4.2 のソースからビルドします。
+- **ヘッダー**: C API のヘッダーは、互いを `tflite/...` のパスでインクルードします。`edgetpu_c.h` は、`tensorflow/lite/c/common.h` をインクルードします。`libtensorflowlite-c-dev` は、必要な 16 個のヘッダーを `/usr/include/tflite/` にインストールし、`/usr/include/tensorflow/lite` を `tflite` へのシンボリックリンクにします。
 
 ### sysroot
 
-[coral-edgetpu.cmake](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/cmake/coral-edgetpu.cmake) は、`build/edgetpu/sysroot/` のライブラリとヘッダーを `coral::edgetpu` / `coral::litert` として定義します。sysroot は [edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L299-L312) がボード用の `.deb` を展開したもので、アプリはボードにインストールされるものと同じライブラリにリンクします。
+[coral-edgetpu.cmake](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/cmake/coral-edgetpu.cmake) は、`build/edgetpu/sysroot/` のライブラリとヘッダーを、インポートターゲット `coral::edgetpu` / `coral::litert` として定義します。sysroot は、[edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L299-L312) がボード用の `.deb` を展開したものです。そのため、アプリは、ボードにインストールされるものと同じライブラリをリンクします。
 
-アプリの `cmake` の設定時に、`build/edgetpu` を設定（初回だけ）してビルドします。最新なら何もしません。`edgetpu/versions.env` やパッチを変更した場合も、ここでソースの取り直しとビルドが行われます。
+アプリの `cmake` の設定時に、このモジュールが `build/edgetpu` を設定し（初回だけ）、ビルドします。`build/edgetpu` が最新の状態なら、このビルドは何も行いません。`edgetpu/versions.env` またはパッチを変更した場合も、このときにソースの再取得とビルドが行われます。
 
 ### CPU では XNNPACK の QU8 を有効にする
 
-Coral のモデルは uint8 で量子化されています。XNNPACK のデリゲートは、既定では uint8 の演算を受け持たず、LiteRT 自身の遅い実装で計算されます。`--cpu` では、`TFLITE_XNNPACK_DELEGATE_FLAG_QU8` を付けた XNNPACK のデリゲートを明示的に作っています。
+Coral のモデルは、uint8 に量子化されています。XNNPACK のデリゲートは、既定では uint8 の演算を処理しません。その場合、uint8 の演算は、LiteRT の組み込みの実装で実行されます。測定では、この実装での推論時間は、QU8 を有効にした XNNPACK より長くなりました（[測定結果](#results)）。`--cpu` を指定すると、アプリは `TFLITE_XNNPACK_DELEGATE_FLAG_QU8` を指定した XNNPACK のデリゲートを明示的に作成します。
 
-## 測定結果
+## 測定結果 { #results }
 
-Coral Dev Board（Debian 13、カーネル 7.3、LiteRT 2.4.2、libedgetpu max 版）、`grace_hopper.bmp` での 1 回の推論時間です。CPU は 4 スレッドです。
+測定条件は、Coral Dev Board（Debian 13、カーネル 7.3、LiteRT 2.4.2、libedgetpu max 版）、モデル MobileNet V2、入力画像 `grace_hopper.bmp` です。推論時間は、`TfLiteInterpreterInvoke()` の呼び出し 1 回の時間で、画像の読み込みとリサイズを含みません。CPU の行は、4 スレッドで測定しました。
 
-| 実行先 | 推論時間 | 1 位のクラス |
+| 実行先 | 推論時間 | 1 位のクラスとスコア |
 |---|---|---|
 | Edge TPU | 2.79 ms | military uniform 0.914 |
 | CPU（XNNPACK、QU8 あり） | 23.0 ms | military uniform 0.914 |
 | CPU（QU8 なし） | 38.0 ms | military uniform 0.883 |
 
-`benchmark_model` での値（Edge TPU 2.90 ms、CPU 23.05 ms、[LiteRT ベンチマーク](litert_benchmark.md)）と同程度です。
+Edge TPU と CPU（XNNPACK、QU8 あり）の推論時間は、`benchmark_model` での測定値（Edge TPU 2.90 ms、CPU 23.05 ms、[LiteRT ベンチマーク](litert_benchmark.md)）と同程度でした。
 
-## 制限
+## 制限事項
 
-- 入力画像は非圧縮の 24 / 32 ビット BMP だけです。縦横比は保たずに、モデルの入力サイズに縮小します。
-- 入出力が uint8 の分類モデルだけを扱います。
+- 入力画像は、非圧縮の 24 ビットまたは 32 ビットの BMP だけです。アプリは、縦横比を保たずに、画像をモデルの入力サイズにリサイズします。
+- 入力と出力が uint8 の分類モデルだけに対応しています。

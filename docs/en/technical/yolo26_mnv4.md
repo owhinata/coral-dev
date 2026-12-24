@@ -1,34 +1,36 @@
 # YOLO26 with a MobileNetV4 backbone (experiment)
 
-A record of an experiment that replaced the YOLO26n backbone with MobileNetV4 Conv-S, trained it on COCO and ran it on the Edge TPU. It fell short of [YOLO26n at 480 input](../development/yolo26.md) in both speed and accuracy, so it was stopped here. The experiment's code is not in the repository; the settings needed to reproduce it are on this page.
+This page records an experiment that replaced the YOLO26n backbone with MobileNetV4 Conv-S, trained the model on COCO and ran it on the Edge TPU. Within what was measured, the model fell short of [YOLO26n at 480 × 480 input](../development/yolo26.md) in both detection time and accuracy, so the experiment was stopped. The code of the experiment is not included in the repository. The settings needed to reproduce it are on this page.
 
 ## Conclusion
 
-| Model | Input | One image (board) | mAP50-95 (Edge TPU, 500 images) | mAP50-95 (int8 on the PC, 4952 images) |
+| Model | Input size | Detection time (board, per image) | mAP50-95 (%) on the Edge TPU, 500 images | mAP50-95 (%) of the int8 model on the PC, 4952 images |
 |---|---|---|---|---|
-| **YOLO26n (this repository's default)** | 480 | **24.8 ms** | **38.46** | **34.05** |
-| YOLO26 + MobileNetV4 Conv-S | 640 | 32.4 ms | 36.17 | 32.77 |
+| **YOLO26n (this repository's default)** | 480 × 480 | **24.8 ms** | **38.46** | **34.05** |
+| YOLO26 + MobileNetV4 Conv-S | 640 × 640 | 32.4 ms | 36.17 | 32.77 |
 
-- Both are int8 with weights quantized per output channel, compiled with Edge TPU Compiler 16.0, and the whole model is mapped to one Edge TPU subgraph.
-- The MobileNetV4 model takes 32.4 ms per image, which leaves almost no margin in a camera frame (33.3 ms).
-- Its float accuracy after training (36.5 at 640 input) is lower than that of the original YOLO26n (40.9 at the same 640), and it loses more in quantization (the gap between float and int8) than YOLO26n. Neither QAT nor another input size was expected to catch up with YOLO26n.
+The detection time is the sum of the Edge TPU inference time and the post-processing time.
+
+- Both models are int8 with weights quantized per output channel, and were compiled with Edge TPU Compiler 16.0. For both, the whole model is mapped to one Edge TPU subgraph.
+- The detection time of the MobileNetV4 model was 32.4 ms per image. This fits within one frame of a 30 fps camera (33.3 ms), but leaves almost no time for other processing.
+- After training, its mAP50-95 before quantization (floating point) was 36.5 at 640 × 640 input. This is lower than the value of the original YOLO26n at the same input size (40.9, published by Ultralytics). Its accuracy loss from quantization (the gap between before quantization and int8) was also larger than that of YOLO26n. We therefore judged that neither QAT nor a different input size would bring it up to the accuracy of YOLO26n. This judgment is an estimate; the effect of QAT and of a different input size is unverified.
 
 ## Motivation
 
-When the experiment started (compiler 14.1), the attention of YOLO26n could not be mapped to the Edge TPU and was computed on the CPU (about 20 ms per image). A conv-only backbone without the attention would put the whole model on the Edge TPU, and the time saved could go into 640 input.
+When the experiment started (compiler 14.1), the attention of YOLO26n could not be mapped to the Edge TPU and was computed on the CPU (about 20 ms per image). Replacing the backbone with a convolution-only one and removing the attention maps the whole model to the Edge TPU. The aim was to use the time saved this way to raise the input size to 640 × 640.
 
-Later, compiler 16.0 mapped the YOLO26n attention to the Edge TPU as well. Weights per output channel also started to work correctly, and YOLO26n became both faster and more accurate.
+Later, compiler 16.0 mapped the attention of YOLO26n to the Edge TPU as well. The Edge TPU also computed weights quantized per output channel correctly. As a result, within what was measured, YOLO26n had both the shorter detection time and the higher accuracy.
 
 ## Model
 
-The neck and head of YOLO26n are kept, and only the backbone is replaced.
+The neck and head of YOLO26n were kept, and only the backbone was replaced.
 
-- **Backbone**: the stem and the first four stages of `mobilenetv4_conv_small.e2400_r224_in1k` from [timm](https://huggingface.co/timm/mobilenetv4_conv_small.e2400_r224_in1k) (ImageNet weights). It gives features at strides 8, 16 and 32 (64, 96 and 128 channels).
-- **Attention**: removed. At 640 input the attention covers 400 positions, which in the design of the time (computed on the CPU) was expected to take more than 25 ms per image.
-- **Activation**: ReLU in the neck and head too. Measured on untrained models, it was faster on the Edge TPU than SiLU (6.82 → 5.05 ms at 320 input).
-- **Parameters**: 2.33 M (YOLO26n: 2.4 M).
+- **Backbone**: the stem and the first four stages of `mobilenetv4_conv_small.e2400_r224_in1k` (pretrained on ImageNet) from [timm](https://huggingface.co/timm/mobilenetv4_conv_small.e2400_r224_in1k). It outputs feature maps at strides 8, 16 and 32 (64, 96 and 128 channels).
+- **Attention**: removed. At 640 × 640 input, the attention covers 400 positions. In the design of that time (computed on the CPU), it was expected to take more than 25 ms per image.
+- **Activation function**: the neck and head also use ReLU. In the measurement on untrained models, ReLU gave a shorter Edge TPU inference time than SiLU (at 320 × 320 input, 6.82 ms with SiLU and 5.05 ms with ReLU).
+- **Number of parameters**: 2.33 M (YOLO26n has 2.4 M).
 
-The Ultralytics model definition (YAML):
+The Ultralytics model definition (YAML) is as follows.
 
 ```yaml
 # YOLO26n neck and head on a MobileNetV4 Conv-S backbone, ReLU, no attention.
@@ -60,7 +62,7 @@ head:
   - [[10, 13, 16], 1, Detect, [nc]]
 ```
 
-The following module was put into Ultralytics under the name `TorchVision`, which Ultralytics treats as a backbone with several outputs.
+The following module replaced `TorchVision` in Ultralytics. Ultralytics treats a module named `TorchVision` as a backbone that outputs several feature maps.
 
 ```python
 import timm
@@ -92,13 +94,13 @@ tasks.TorchVision = MNv4
 
 ## Training
 
-- **Data**: COCO train2017 (with annotations), laid out in the Ultralytics format.
-- **Settings**: `YOLO('yolo26n-mnv4.yaml').train(data=..., imgsz=640, epochs=100, batch=64, pretrained=False)`. The backbone starts from timm's ImageNet weights, the neck and head from scratch.
-- **Machine**: Ryzen AI Max+ 395 (Radeon 8060S, ROCm). One epoch took about 33 minutes, 100 epochs 54.9 hours.
+- **Data**: COCO train2017 (with annotations), rearranged to match the Ultralytics format.
+- **Settings**: `YOLO('yolo26n-mnv4.yaml').train(data=..., imgsz=640, epochs=100, batch=64, pretrained=False)`. The backbone was trained from timm's ImageNet weights, and the neck and head from scratch.
+- **Machine**: Ryzen AI Max+ 395 (Radeon 8060S, ROCm). Training took about 33 minutes per epoch and 54.9 hours for 100 epochs.
 
-Validation during training (Ultralytics, COCO val 4952 images, 640 input, float). `end2end` is off in the checkpoints, so these values are for the one-to-many head with NMS.
+The following table shows the validation values during training (Ultralytics, COCO val 4952 images, 640 × 640 input, floating-point model before quantization). `end2end` is off in the checkpoints, so these values are for the one-to-many head with NMS.
 
-| Epoch | mAP50 | mAP50-95 |
+| Epoch | mAP50 (%) | mAP50-95 (%) |
 |---|---|---|
 | 3 | 24.7 | 14.4 |
 | 14 | 43.8 | 29.5 |
@@ -109,44 +111,46 @@ Validation during training (Ultralytics, COCO val 4952 images, 640 input, float)
 
 ## Conversion
 
-The flow is the same as in the [YOLO26n app](../development/yolo26.md): through ONNX, then to TensorFlow with our own translator (`onnx_tf.py`), then to an int8 TFLite model with uint8 input and output.
+The conversion procedure is the same as in the [YOLO26n app](../development/yolo26.md). The model was exported to ONNX, converted to a TensorFlow model with this repository's converter (`onnx_tf.py`), and then converted to an int8 TFLite model. The input and output are uint8.
 
-- **Turn `end2end` on before `fuse()`**: `end2end` is off in the training checkpoints. `fuse()` then makes Ultralytics drop the one-to-one head (the one that needs no NMS), and the model is converted with the one-to-many head.
-- **Weights per tensor do not work**: after folding BatchNorm into the convolutions, the size of the weights varies widely between the channels of MobileNetV4's depthwise convolutions. With one scale per weight tensor most channels were rounded to zero and the mAP dropped to almost 0. Moving channel scales between neighbouring layers (cross-layer equalization, which does not change the float results) recovered only part of it.
+- **Turn `end2end` on before calling `fuse()`**: `end2end` is off in the training checkpoints. If `fuse()` is called while it is off, Ultralytics removes the one-to-one head (the head that needs no NMS). As a result, the model is converted with the one-to-many head.
+- **Per-tensor weight quantization cannot be used**: after BatchNorm is folded into the convolutions, the magnitude of the weights differs widely between the channels of MobileNetV4's depthwise convolutions. When the weights were quantized per tensor, the weights of most channels were rounded to zero and the mAP dropped to almost 0. Moving channel scales between adjacent layers (cross-layer equalization, which does not change the float results) recovered only part of the accuracy.
 
-Comparison with the weights after 3 epochs (PC, first 500 images, mAP50-95):
+The following table compares the values with the weights after 3 epochs (PC, first 500 images).
 
-| Quantization | mAP50-95 |
+| Quantization | mAP50-95 (%) |
 |---|---|
-| float (one-to-one head) | 16.75 |
+| Before quantization (floating point, one-to-one head) | 16.75 |
 | int8, weights per tensor | 0.10 |
-| int8, weights per tensor + moved scales | 5.77 |
+| int8, weights per tensor + cross-layer equalization | 5.77 |
 | int8, weights per output channel | 11.59 |
 
-With compiler 14.1, weights per output channel did not work correctly for YOLO26n. For this model, however, with the weights after 3 epochs the Edge TPU and the PC differed by 0.01 points. The final weights were compiled with 16.0.
+For YOLO26n compiled with compiler 14.1, the results computed with weights quantized per output channel differed widely between the Edge TPU and the CPU ([note in the YOLO26n guide](../development/yolo26.md#per-channel)). For this model, however, measured with the weights after 3 epochs, the mAP50-95 on the Edge TPU and on the PC differed by 0.01 points. The model with the final weights was compiled with 16.0.
 
 ## Results
 
 ### Speed (untrained models)
 
-Measured when the experiment started, to choose the design: untrained weights, compiler 14.1, weights per tensor. The times are Edge TPU inference times from `benchmark_model`, without post-processing.
+These values were measured when the experiment started, to decide the model design. Measurement conditions: untrained weights, compiler 14.1, weights quantized per tensor. The times are Edge TPU inference times measured with `benchmark_model`, and do not include post-processing.
 
-| Design | Input | Edge TPU (ms) |
+| Design | Input size | Edge TPU inference time (ms) |
 |---|---|---|
-| MobileNetV4 + YOLO26 neck and head (SiLU) | 320 | 6.82 |
-| Same (ReLU) | 320 | 5.05 |
-| Same (ReLU) | 416 | 8.05 |
-| Same (ReLU) | 640 | 15.92 |
+| MobileNetV4 + YOLO26 neck and head (SiLU) | 320 × 320 | 6.82 |
+| Same (ReLU) | 320 × 320 | 5.05 |
+| Same (ReLU) | 416 × 416 | 8.05 |
+| Same (ReLU) | 640 × 640 | 15.92 |
 
 ### Accuracy and speed (trained)
 
-| Point | float (PC, 500 images) | int8 (PC, 500 images) | int8 (Edge TPU, 500 images) | int8 (PC, 4952 images) |
+The values in the table are mAP50-95 (%).
+
+| Point | Before quantization (floating point; PC, 500 images) | int8 (PC, 500 images) | int8 (Edge TPU, 500 images) | int8 (PC, 4952 images) |
 |---|---|---|---|---|
-| Epoch 25 | 33.70 | 28.63 | — | — |
-| Epoch 100 (final) | — | — | 36.17 | 32.77 |
+| Epoch 25 | 33.70 | 28.63 | not measured | not measured |
+| Epoch 100 (final) | not measured | not measured | 36.17 | 32.77 |
 
-For the model with the final weights, on the board:
+The following values were measured on the board for the model with the final weights.
 
-- **Edge TPU**: all 170 operations were mapped to one Edge TPU subgraph, and the 2.87 MiB of weights fit into the SRAM.
-- **One image**: 32.4 ms (inference 29.5 ms, post-processing 2.8 ms), over the first 200 evaluation images at threshold 0.25.
-- **Slower than the untrained model**: 29.5 ms of inference is almost twice the 15.92 ms measured for the untrained model with `benchmark_model`. The final model differs in the compiler (16.0), the weight quantization (per output channel) and the way it was measured (run from Python); which of these matters has not been examined.
+- **Edge TPU**: all 170 operations were mapped to one Edge TPU subgraph, and the 2.87 MiB of weights all fit in the Edge TPU's SRAM.
+- **Detection time**: 32.4 ms per image (Edge TPU inference 29.5 ms, post-processing 2.8 ms). This is the value for the first 200 evaluation images, processed with a confidence threshold of 0.25.
+- **Difference from the untrained model**: the Edge TPU inference time of 29.5 ms is almost twice the 15.92 ms measured for the untrained model with `benchmark_model`. The measurement of the final model differs from that of the untrained model in the compiler (16.0), the weight quantization (per output channel) and the measurement method (run from Python). Which of these differences affected the inference time is unverified.

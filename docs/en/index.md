@@ -1,28 +1,28 @@
 # Coral Dev Board Guide
 
-A guide for embedded AI development with Google Coral Dev Board.
+This is a guide to embedded AI development with the Google Coral Dev Board.
 
 ## About This Project
 
 This repository provides a development environment for the Coral Dev Board.
 
-- **Cross-compilation**: Build environment with CMake + aarch64-linux-gnu toolchain
-- **Deploy & Run**: One-command deployment via SSH/mdt
-- **AI Inference**: High-speed inference with TensorFlow Lite + Edge TPU
+- **Cross-compilation**: Builds applications with CMake and the aarch64-linux-gnu toolchain.
+- **Deploy and Run**: Deploys to the board and runs the application with one command over SSH and mdt.
+- **AI Inference**: Runs inference with LiteRT (formerly TensorFlow Lite) and the Edge TPU.
 
 ## What is Coral Dev Board?
 
-[Coral Dev Board](https://coral.ai/products/dev-board/) is a single-board computer provided by Google.
+[Coral Dev Board](https://coral.ai/products/dev-board/) is a single-board computer from Google.
 
 - **SoC**: NXP i.MX 8M (Quad-core Cortex-A53 + Cortex-M4F)
 - **AI Accelerator**: Google Edge TPU (4 TOPS)
-- **Memory**: 1GB LPDDR4
-- **OS**: Mendel Linux (Debian-based)
+- **Memory**: 1 GB LPDDR4
+- **OS**: Mendel Linux (Debian-based; the factory-installed OS). In this repository, the board has been migrated to Debian 13 and mainline Linux 7.3 ([Migrating the Coral Dev Board to Debian 13](technical/debian13_migration.md), [Porting Mainline Linux 7.3](technical/linux_mainline_port.md)).
 
 ## Quick Start
 
-1. Follow the [Getting Started guide](setup/getting_started.md) to set up your board
-2. Cross-compile and deploy an application
+1. Set up the board by following the [Getting Started guide](setup/getting_started.md).
+2. Cross-compile an application and deploy it to the board.
 
 ```bash
 # Build
@@ -30,7 +30,7 @@ cmake -G Ninja -B build/<app> -S apps/<app> \
     -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
 cmake --build build/<app>
 
-# Deploy & run (run deploys too; only changed files are sent)
+# Deploy and run (run deploys first; only changed files are transferred)
 cmake --build build/<app> --target deploy
 cmake --build build/<app> --target run
 ```

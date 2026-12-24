@@ -1,28 +1,28 @@
 # Coral Dev Board Guide
 
-Google Coral Dev Board を使った組込みAI開発のためのガイドです。
+Google Coral Dev Board を使った組み込み AI 開発のガイドです。
 
 ## このプロジェクトについて
 
-本リポジトリは Coral Dev Board 向けの開発環境を提供します。
+このリポジトリは、Coral Dev Board 向けの開発環境を提供します。
 
-- **クロスコンパイル**: CMake + aarch64-linux-gnu ツールチェーンによるビルド環境
-- **デプロイ・実行**: SSH/mdt によるワンコマンドデプロイ
-- **AI推論**: TensorFlow Lite + Edge TPU による高速推論
+- **クロスコンパイル**: CMake と aarch64-linux-gnu のツールチェーンで、アプリをビルドします。
+- **デプロイと実行**: SSH と mdt を使い、1 つのコマンドでボードへのデプロイと実行を行います。
+- **AI 推論**: LiteRT（旧称 TensorFlow Lite）と Edge TPU で推論を実行します。
 
 ## Coral Dev Board とは
 
-[Coral Dev Board](https://coral.ai/products/dev-board/) は Google が提供するシングルボードコンピュータです。
+[Coral Dev Board](https://coral.ai/products/dev-board/) は、Google が提供するシングルボードコンピューターです。
 
 - **SoC**: NXP i.MX 8M (Quad-core Cortex-A53 + Cortex-M4F)
-- **AI アクセラレータ**: Google Edge TPU (4 TOPS)
-- **メモリ**: 1GB LPDDR4
-- **OS**: Mendel Linux (Debian ベース)
+- **AI アクセラレーター**: Google Edge TPU (4 TOPS)
+- **メモリー**: 1 GB LPDDR4
+- **OS**: Mendel Linux（Debian ベース、出荷時の OS）。このリポジトリでは、ボードを Debian 13 と Mainline Linux 7.3 に移行して使っています（[Coral Dev Board を Debian 13 に移行する](technical/debian13_migration.md)、[Mainline Linux 7.3 への移植](technical/linux_mainline_port.md)）。
 
 ## クイックスタート
 
-1. [セットアップガイド](setup/getting_started.md) に従ってボードを準備
-2. アプリをクロスコンパイルしてデプロイ
+1. [セットアップガイド](setup/getting_started.md) に従って、ボードをセットアップします。
+2. アプリをクロスコンパイルし、ボードにデプロイします。
 
 ```bash
 # ビルド
@@ -30,7 +30,7 @@ cmake -G Ninja -B build/<app> -S apps/<app> \
     -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
 cmake --build build/<app>
 
-# デプロイ & 実行（run は deploy も行う。転送は変わったファイルだけ）
+# デプロイと実行（run は先に deploy を実行する。転送するのは、内容が変わったファイルだけ）
 cmake --build build/<app> --target deploy
 cmake --build build/<app> --target run
 ```
