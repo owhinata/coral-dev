@@ -1434,11 +1434,12 @@
 <p class="admonition-title">確認した範囲（2026-12-24）</p>
 <p><code>rootfs/build.sh</code> で作成した rootfs でのボードの起動は、未確認です。起動時の SSH のホスト鍵の生成も、ボードでは未確認です。確認した範囲は、次のとおりです。</p>
 <ul>
-<li>PC（AMD Ryzen 7 8840U、16 スレッド、メモリー 16 GB）で、std 版と max 版を 1 回ずつ作成しました。所要時間は、7 分 19 秒と 7 分 24 秒でした。フラッシュパッケージのダウンロード、Docker イメージの作成、<code>build/edgetpu</code> のビルドは、済んだ状態で測定しました。</li>
+<li>PC（AMD Ryzen 7 8840U、16 スレッド、メモリー 16 GB）で、std 版と max 版を 1 回ずつ作成しました（<code>curl</code> と <code>wget</code> を追加する前）。所要時間は、7 分 19 秒と 7 分 24 秒でした。フラッシュパッケージのダウンロード、Docker イメージの作成、<code>build/edgetpu</code> のビルドは、済んだ状態で測定しました。</li>
 <li>作成したアーカイブは、どちらも、<code>write-sd.sh</code> が書き込みの前に確認する 4 個のファイル（venv、PyCoral、mdt のサービス、カーネルモジュール）を含んでいました。<code>write-sd.sh</code> での書き込みは、行っていません。</li>
-<li>max 版の rootfs のパッケージは 587 個で、動作中のボード（以前の方法で作成した rootfs。libedgetpu は max 版）と、名前がすべて一致しました。13 個のパッケージは、Debian の更新により、ボードより新しいバージョンでした（Debian 13.8）。</li>
+<li><code>curl</code> と <code>wget</code> を <code>rootfs/packages</code> に追加する前の測定では、max 版の rootfs のパッケージは 587 個で、動作中のボード（以前の方法で作成した rootfs。libedgetpu は max 版）と、名前がすべて一致しました。13 個のパッケージは、Debian の更新により、ボードより新しいバージョンでした（Debian 13.8）。</li>
 <li>mdt のサービスと設定の 11 ファイル、Wi-Fi のファームウェアの 4 ファイル、<code>modules.dep</code> は、SHA-256 がボードのものと一致しました。<code>/etc/passwd</code> と <code>/etc/group</code> も、ボードと同じ内容でした。</li>
-<li>max 版の rootfs を PC の QEMU で実行しました。<code>ssh-keygen -A</code> がホスト鍵を 3 種類生成し、<code>sshd -t</code> が成功しました。<code>~/.litert</code> の Python で、<code>ai_edge_litert</code>、PyCoral、OpenCV を import できました。</li>
+<li><code>curl</code> と <code>wget</code> を追加した後に、std 版を作成し直しました（7 分 45 秒）。パッケージは 589 個で、<code>curl</code> と <code>wget</code> が含まれていました。このときは、<code>SSH_KEY</code> で指定した公開鍵が登録されることも確認しました。</li>
+<li>max 版の rootfs（<code>curl</code> と <code>wget</code> を追加する前のもの）を PC の QEMU で実行しました。<code>ssh-keygen -A</code> がホスト鍵を 3 種類生成し、<code>sshd -t</code> が成功しました。<code>~/.litert</code> の Python で、<code>ai_edge_litert</code>、PyCoral、OpenCV を import できました。</li>
 </ul>
 </div>
 <h3 id="rootfs-on-board">以前の方法: Mendel のボード上で作成する<a class="headerlink" href="#rootfs-on-board" title="Permanent link">&para;</a></h3>
@@ -1503,7 +1504,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nv">CORAL_DEPLOY_DIR</span><span class="o">=</span>/home/mendel/debian13-build<span class="w"> </span>scripts/deploy.sh<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span>kernel/debian13/restore-home.sh:restore-home.sh
 </code></pre></div>
-<p>ボードにログインし、次のコマンドを実行します。スクリプトは、SD にある既存のファイルを上書きせず、eMMC の <code>/home</code> にだけあるファイルを SD にコピーします。SD に PyCoral の venv（<code>~/.litert</code>）がすでにある場合は、eMMC の venv を統合せず、SD の venv をそのまま残します。SSH 鍵（<code>authorized_keys</code>）が eMMC と SD で異なる場合は、スクリプトがエラーで終了します。内容を確認してから、手動で統合してください。比較では、改行コードと空行の違いを無視します。どちらかのファイルを読み取れない場合と、鍵が 1 個もない場合も、スクリプトはエラーで終了します。</p>
+<p>ボードにログインし、次のコマンドを実行します。スクリプトは、SD にある既存のファイルを上書きせず、eMMC の <code>/home</code> にだけあるファイルを SD にコピーします。SD に PyCoral の venv（<code>~/.litert</code>）がすでにある場合は、eMMC の venv を統合せず、SD の venv をそのまま残します。SSH 鍵（<code>authorized_keys</code>）が eMMC と SD で異なる場合は、スクリプトがエラーで終了します。内容を確認してから、手動で統合してください。比較では、改行コードと空行の違いを無視します。どちらかのファイルを読み取れない場合と、有効な公開鍵が 1 個もない場合も、スクリプトはエラーで終了します（<code>ssh-keygen</code> で検査します）。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>sudo<span class="w"> </span>bash<span class="w"> </span>/home/mendel/debian13-build/restore-home.sh<span class="w"> </span>--mount-home
 <a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>sudo<span class="w"> </span>reboot
 </code></pre></div>
