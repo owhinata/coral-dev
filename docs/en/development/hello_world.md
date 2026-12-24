@@ -44,7 +44,7 @@ coral_add_board_test(hello-board "./hello_world" "Hello")
 `install()` names the files to transfer to the board. Including [`cmake/coral-board.cmake`](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/cmake/coral-board.cmake) and calling `coral_add_board_targets()` adds the targets `deploy`, `deploy-force` and `run`, and the test `deploy`.
 
 - **`install(... DESTINATION .)`**: The files that `deploy` transfers. The destination is `/home/mendel/work/<project name>/` on the board
-- **`RUN`**: The command that the `run` target runs in the destination directory. Change it by configuring with `-DRUN_COMMAND='command'`
+- **`RUN`**: The command that the `run` target runs in the destination directory. Configuring with `-DRUN_COMMAND='command'` runs another command instead. The value stays in the cache of the build directory; configuring again with `-URUN_COMMAND` returns to the app's command
 - **`coral_add_board_test(name "command" "pattern")`**: A test that runs the command in the destination directory. It passes when the exit status is 0 and the output matches the pattern (a `grep -E` regular expression). It gets the label `board`
 - **`add_test()`**: A test that runs on the host PC. The arm64 program runs in QEMU (user-mode emulation) in the container
 

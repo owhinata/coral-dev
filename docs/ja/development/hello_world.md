@@ -44,7 +44,7 @@ coral_add_board_test(hello-board "./hello_world" "Hello")
 `install()` で、ボードへ転送するファイルを指定します。[`cmake/coral-board.cmake`](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/cmake/coral-board.cmake) をインクルードして `coral_add_board_targets()` を呼び出すと、`deploy`、`deploy-force`、`run` の各ターゲットと、テスト `deploy` が追加されます。
 
 - **`install(... DESTINATION .)`**: `deploy` が転送するファイル。転送先は、ボードの `/home/mendel/work/<プロジェクト名>/` です
-- **`RUN`**: `run` ターゲットが、転送先のディレクトリで実行するコマンド。設定時に `-DRUN_COMMAND='コマンド'` を指定すると、変更できます
+- **`RUN`**: `run` ターゲットが、転送先のディレクトリで実行するコマンド。設定時に `-DRUN_COMMAND='コマンド'` を指定すると、別のコマンドを実行します。指定した値はビルドディレクトリのキャッシュに残り、`-URUN_COMMAND` を指定して設定し直すと、アプリのコマンドに戻ります
 - **`coral_add_board_test(名前 "コマンド" "パターン")`**: 転送先のディレクトリでコマンドを実行するテスト。終了ステータスが 0 で、出力がパターン（`grep -E` の正規表現）に一致すると、成功です。ラベル `board` が付きます
 - **`add_test()`**: ホスト PC で実行するテスト。arm64 のプログラムは、コンテナの QEMU（ユーザーモードエミュレーション）で実行されます
 

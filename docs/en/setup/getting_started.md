@@ -84,7 +84,7 @@ coral ctest --test-dir build/hello_world                # tests; add -LE board f
 - [MobileNetV4](../development/mobilenetv4.md) and [YOLO26](../development/yolo26.md) convert their models with Python on the host PC. Therefore, these two apps are configured and built with `cmake` on the host PC, without `coral`. Their `deploy`, `run` and tests connect to the board in the same way as the other apps.
 
 !!! note "Build directories created with the previous method"
-    Configure the app build directories that were created with `cmake` on the host PC and the toolchain file `cmake/toolchain-coral-aarch64.cmake` again with `--fresh` (for example: `coral cmake --fresh -G Ninja -S apps/hello_world -B build/hello_world`). The build directory of the Edge TPU runtime (`build/edgetpu`) cannot be configured again with `--fresh`. Its configuration exits with an error, so remove the directory (`rm -rf build/edgetpu`) and build it again.
+    Configure the app build directories that were created with `cmake` on the host PC and the toolchain file `cmake/toolchain-coral-aarch64.cmake` again with `--fresh` (for example: `coral cmake --fresh -G Ninja -S apps/hello_world -B build/hello_world`). The build directory of the Edge TPU runtime (`build/edgetpu`) cannot be configured again with `--fresh`. Its configuration exits with an error, so remove the directory (`rm -rf build/edgetpu`) and build it again. Configure the build directories of MobileNetV4 and YOLO26 again with `-URUN_COMMAND` (for example: `cmake -URUN_COMMAND -S apps/yolo26 -B build/yolo26`). The old cache holds the command of the `run` target, and with it the command that `run` runs does not change when you change an option such as the input size.
 
 ## Next Steps
 

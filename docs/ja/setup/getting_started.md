@@ -84,7 +84,7 @@ coral ctest --test-dir build/hello_world                # テスト。-LE board 
 - [MobileNetV4](../development/mobilenetv4.md) と [YOLO26](../development/yolo26.md) は、モデルの変換をホスト PC の Python で行います。そのため、この 2 つのアプリは、`coral` を使わずに、ホスト PC の `cmake` で設定してビルドします。`deploy`、`run`、テストがボードに接続する方法は、ほかのアプリと同じです。
 
 !!! note "以前の方法で作成したビルドディレクトリ"
-    ホスト PC の `cmake` とツールチェーンファイル `cmake/toolchain-coral-aarch64.cmake` で作成したアプリのビルドディレクトリは、`--fresh` を指定して設定し直してください（例: `coral cmake --fresh -G Ninja -S apps/hello_world -B build/hello_world`）。Edge TPU ランタイムのビルドディレクトリ（`build/edgetpu`）は、`--fresh` では設定し直せません。設定がエラーで終了するので、ディレクトリを削除して（`rm -rf build/edgetpu`）、ビルドし直してください。
+    ホスト PC の `cmake` とツールチェーンファイル `cmake/toolchain-coral-aarch64.cmake` で作成したアプリのビルドディレクトリは、`--fresh` を指定して設定し直してください（例: `coral cmake --fresh -G Ninja -S apps/hello_world -B build/hello_world`）。Edge TPU ランタイムのビルドディレクトリ（`build/edgetpu`）は、`--fresh` では設定し直せません。設定がエラーで終了するので、ディレクトリを削除して（`rm -rf build/edgetpu`）、ビルドし直してください。MobileNetV4 と YOLO26 のビルドディレクトリは、`-URUN_COMMAND` を指定して設定し直してください（例: `cmake -URUN_COMMAND -S apps/yolo26 -B build/yolo26`）。以前のキャッシュには `run` ターゲットのコマンドが保存されていて、そのままでは、入力サイズなどのオプションを変更しても、`run` が実行するコマンドが変わりません。
 
 ## 次のステップ
 

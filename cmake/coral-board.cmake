@@ -18,14 +18,20 @@ endif()
 enable_testing()
 
 # coral_add_board_targets(
-#   [RUN "COMMAND"]           # in the app's directory; can be changed with -DRUN_COMMAND=...
+#   [RUN "COMMAND"]           # in the app's directory; -DRUN_COMMAND=... runs another one
 #   [DEPENDS TARGET...]       # what deploy builds first (default: the target named like the project)
 #   [AFTER_DEPLOY "COMMAND"]) # on the board, in the app's directory, after the files are copied
 # The files are those of the install() commands without COMPONENT.
 function(coral_add_board_targets)
   # PARSE_ARGV keeps the semicolons of a shell command.
   cmake_parse_arguments(PARSE_ARGV 0 ARG "" "RUN;AFTER_DEPLOY" "DEPENDS")
-  set(RUN_COMMAND "${ARG_RUN}" CACHE STRING "What the target run runs on the board")
+  # The app's command is not cached: it may contain options of the app (the model of a size),
+  # and a cached one would stay when they change. RUN_COMMAND is only for the user.
+  set(RUN_COMMAND "" CACHE STRING "What the target run runs on the board instead of the app's command")
+  set(run "${ARG_RUN}")
+  if(RUN_COMMAND)
+    set(run "${RUN_COMMAND}")
+  endif()
   if(NOT ARG_DEPENDS AND TARGET ${PROJECT_NAME})
     set(ARG_DEPENDS ${PROJECT_NAME})
   endif()
@@ -44,8 +50,8 @@ function(coral_add_board_targets)
       DEPENDS ${ARG_DEPENDS} USES_TERMINAL VERBATIM
       COMMENT "Copying to ${CORAL_BOARD_DIR} on the board")
   endforeach()
-  if(RUN_COMMAND)
-    coral_add_board_run(run "${RUN_COMMAND}")
+  if(run)
+    coral_add_board_run(run "${run}")
   endif()
 
   # The tests on the board need the current files there.
