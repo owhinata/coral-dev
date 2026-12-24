@@ -88,7 +88,7 @@ libedgetpu を max 版にする場合は、`rootfs/build.sh max --accept-max-war
 
 - この rootfs には、Wi-Fi の接続設定が含まれません。起動後に、シリアルコンソールでログインし、`nmcli` で接続します（[セットアップガイド](../setup/getting_started.md)の「ネットワーク設定」）。
 - SSH のホスト鍵は、rootfs に含まれません。ボードが `ssh.service` を起動するときに、生成されます。
-- パスワードを尋ねずに実行するには、環境変数 `MENDEL_PASSWORD_HASH` に、パスワードのハッシュ（`openssl passwd -6` の出力など）を設定します。mdt の鍵の代わりに別の公開鍵を登録するには、`SSH_KEY` に公開鍵のファイルを指定します。
+- パスワードを尋ねずに実行するには、環境変数 `MENDEL_PASSWORD_HASH` に、パスワードのハッシュ（`openssl passwd -6` の出力など）を設定します。mdt の鍵の代わりに別の公開鍵を登録するには、`SSH_KEY` に、公開鍵を 1 個だけ含むファイルを指定します。
 
 !!! warning "確認した範囲（2026-12-24）"
     `rootfs/build.sh` で作成した rootfs でのボードの起動は、未確認です。起動時の SSH のホスト鍵の生成も、ボードでは未確認です。確認した範囲は、次のとおりです。

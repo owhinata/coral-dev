@@ -2,6 +2,9 @@
 # Started by build.sh in its container. Arguments: owner of the result, libedgetpu variant.
 set -euo pipefail
 
+ssh-keygen -l -f /out/authorized_keys > /dev/null ||
+    { echo 'not a public key: the key that build.sh was given' >&2; exit 1; }
+
 mkdir /binfmt && mount -t binfmt_misc none /binfmt
 # The start of an ELF file for arm64 and the bits to compare
 magic='\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\xb7\x00'

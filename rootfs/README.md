@@ -12,7 +12,8 @@ rootfs/build.sh            # asks for the password of the user mendel
 
 `rootfs/build.sh max --accept-max-warning` installs the max variant of libedgetpu (see
 `edgetpu/install-board.sh` for the heat warning). `MENDEL_PASSWORD_HASH` gives the password as a
-hash instead of the question, and `SSH_KEY` another public key than the one of mdt.
+hash instead of the question, and `SSH_KEY` names a file with the one public key to register
+instead of the one of mdt.
 
 | File | Contents |
 |---|---|

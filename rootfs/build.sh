@@ -11,8 +11,8 @@
 #
 # Environment variables:
 #   MENDEL_PASSWORD_HASH  The password as a hash, e.g. from "openssl passwd -6"; nothing is asked
-#   SSH_KEY               The public key that may log in as mendel (default: the one of the
-#                         key of mdt, ~/.config/mdt/keys/mdt.key)
+#   SSH_KEY               A file with the one public key that may log in as mendel (default:
+#                         the public key of mdt's key, ~/.config/mdt/keys/mdt.key)
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -38,10 +38,17 @@ if [ -z "${SSH_KEY:-}" ] && [ ! -e "$MDT_KEY" ]; then
     echo "missing: $MDT_KEY (mdt makes it: mdt genkey), and no SSH_KEY" >&2
     exit 1
 fi
-# A private key must not get into the image.
-if [ -n "${SSH_KEY:-}" ] && ! grep -qE '^(ssh|ecdsa|sk)-' "$SSH_KEY"; then
-    echo "not a public key: $SSH_KEY" >&2
-    exit 1
+# The file is read here, where a relative path still means what the caller meant. Only its
+# one public key gets into the image, not what else a file could hold (a private key, more
+# keys); in-container.sh lets ssh-keygen judge the key.
+ssh_key=
+if [ -n "${SSH_KEY:-}" ]; then
+    ssh_key="$(tr -d '\r' < "$SSH_KEY" | grep -vE '^[[:space:]]*(#|$)')" || true
+    if [ "$(grep -c . <<< "$ssh_key")" != 1 ] ||
+       ! grep -qE '^(ssh|ecdsa|sk)-[a-z0-9@.-]+ [A-Za-z0-9+/]+=*( .*)?$' <<< "$ssh_key"; then
+        echo "SSH_KEY must be a file with one public key: $SSH_KEY" >&2
+        exit 1
+    fi
 fi
 cd "$TOP"
 
@@ -94,8 +101,8 @@ cp "$DIST"/libedgetpu1-"$variant"_*_arm64.deb "$DIST"/libedgetpu-dev_*_arm64.deb
 )
 tar -cf "$OUT/add.tar" --owner=0 --group=0 --numeric-owner -C "$OUT/add" .
 
-if [ -n "${SSH_KEY:-}" ]; then
-    cp "$SSH_KEY" "$OUT/authorized_keys"
+if [ -n "$ssh_key" ]; then
+    printf '%s\n' "$ssh_key" > "$OUT/authorized_keys"
 else
     # The form in which mdt writes its key; mdt-keymaster looks for it. ssh-opts.sh finds the
     # key and lets the programs of OpenSSH run in the container.
@@ -103,7 +110,6 @@ else
     key="$(apps/coral.sh bash -c '. scripts/ssh-opts.sh && ssh-keygen -y -f "$MDT_KEY"')"
     echo "$(cut -d' ' -f1-2 <<< "$key") mdt" > "$OUT/authorized_keys"
 fi
-grep -qE '^(ssh|ecdsa|sk)-[^ ]+ [^ ]+' "$OUT/authorized_keys"
 printf 'mendel:%s\n' "$MENDEL_PASSWORD_HASH" > "$OUT/password"
 
 docker build -q -t "$IMG" "$DIR"

@@ -88,7 +88,7 @@ The results are written to `build/rootfs/`.
 
 - This rootfs contains no Wi-Fi connection settings. After boot, log in on the serial console and connect with `nmcli` ("Network Configuration" in the [Getting Started guide](../setup/getting_started.md)).
 - The rootfs contains no SSH host keys. They are generated when the board starts `ssh.service`.
-- To run without the password question, set the environment variable `MENDEL_PASSWORD_HASH` to the hash of the password (for example, the output of `openssl passwd -6`). To register another public key instead of mdt's key, set `SSH_KEY` to the public key file.
+- To run without the password question, set the environment variable `MENDEL_PASSWORD_HASH` to the hash of the password (for example, the output of `openssl passwd -6`). To register another public key instead of mdt's key, set `SSH_KEY` to a file that contains exactly one public key.
 
 !!! warning "Verified scope (2026-12-24)"
     Booting the board from a rootfs created by `rootfs/build.sh` has not been verified. The generation of the SSH host keys at boot has not been verified on the board either. The following was verified.
