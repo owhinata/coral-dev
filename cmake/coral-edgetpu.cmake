@@ -10,14 +10,14 @@
 # (libedgetpu1-std, libtensorflowlite-c2). The app links against the same packages, unpacked
 # into build/edgetpu/sysroot by the edgetpu project (edgetpu/CMakeLists.txt). That project is
 # configured and built here at configure time (edgetpu-build.cmake): the first time takes ten
-# minutes or more, later it only checks that the sysroot is up to date. Needs cmake/toolchain-coral-aarch64.cmake.
+# minutes or more, later it only checks that the sysroot is up to date. Needs the command coral
+# (apps/coral.sh).
 
 if(TARGET coral::edgetpu)
     return()
 endif()
 if(NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
-    message(FATAL_ERROR "coral-edgetpu.cmake: configure with "
-                        "-DCMAKE_TOOLCHAIN_FILE=<repo>/cmake/toolchain-coral-aarch64.cmake")
+    message(FATAL_ERROR "coral-edgetpu.cmake: configure with the command coral (apps/coral.sh)")
 endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/edgetpu-build.cmake")

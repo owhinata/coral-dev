@@ -61,15 +61,30 @@ nmcli dev wifi connect <SSID> password <PASSWORD>
 ip addr show wlan0
 ```
 
-## 5. クロスコンパイラー { #cross-compiler }
+## 5. アプリのビルド環境 { #cross-compiler }
 
-C/C++ のアプリは、Docker イメージ `coral-edgetpu-builder`（[edgetpu/docker/Dockerfile](https://github.com/owhinata/coral-dev/blob/main/edgetpu/docker/Dockerfile)）の中のクロスコンパイラーでビルドします。イメージは Debian 13 で、ボードと同じ GCC 14 と glibc / libstdc++ を使います。
+アプリは、Docker イメージ `coral-rootfs-builder`（[rootfs/Dockerfile](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/rootfs/Dockerfile)）から起動したコンテナの中でビルドします。イメージは Debian 13 で、ボードと同じ GCC 14 と glibc / libstdc++ を使います。コンパイラー、CMake、Ninja、git、mdt はイメージに含まれているので、ビルドのためにホスト PC にインストールするのは、Docker（`sudo` なしで `docker` を実行できること）だけです。
 
-クロスコンパイラーは Docker イメージの中にあるので、ホスト PC にコンパイラーをインストールする必要はありません。ホスト PC には、Docker（`sudo` なしで `docker` を実行できること）、CMake と、このガイドのコマンド例（`-G Ninja`）で使う Ninja が必要です。
+```bash
+source apps/coral.sh                                    # シェルごとに 1 回。bash と zsh で使える
+coral cmake -G Ninja -S apps/hello_world -B build/hello_world
+coral cmake --build build/hello_world                   # ビルド
+coral cmake --build build/hello_world --target deploy   # 内容が変わったファイルをボードへ転送
+coral cmake --build build/hello_world --target run      # deploy の後に、ボードで実行（Ctrl-C で停止）
+coral ctest --test-dir build/hello_world                # テスト。-LE board を指定すると、ボードを使わないテストだけ
+```
 
-- ツールチェーンファイル `cmake/toolchain-coral-aarch64.cmake` を指定して `cmake` を実行すると、イメージがない場合と、Dockerfile が変更された場合に、その時点でイメージをビルドします（初回は数分かかります。イメージのビルドには、インターネット接続が必要です）。
-- CMake が呼び出すコンパイラーは、イメージの中のコンパイラーを実行するラッパー（`cmake/docker/`）です。ラッパーは、リポジトリをホスト PC と同じパスでコンテナにマウントします。そのため、ソースとビルドディレクトリは、リポジトリの中に置いてください（`build/` など）。
-- ラッパーは、ユーザーとリポジトリの組ごとにコンテナ（`coral-builder-<uid>-<番号>`）を 1 つ起動したままにし、コンパイルのたびに `docker exec` でコンパイラーを実行します。この方法は、コンパイルのたびにコンテナを起動する方法より高速です。測定では、1000 ファイルの C++ のビルド（16 並列）が 73 秒から 32 秒になりました（コンテナ内で直接ビルドした場合は 19 秒でした）。コンテナは、30 分間使われないと自動で終了します。イメージを再作成したときは、次に `cmake` の設定を実行した時点で、コンテナが新しいイメージのものに置き換わります。
+`coral` は、引数に指定したコマンドをコンテナの中で実行します（[apps/coral.sh](https://github.com/owhinata/coral-dev/blob/9a7f5221d72537a1aa16709b74c58fd907efde7a/apps/coral.sh)）。
+
+- リポジトリの中であれば、どのディレクトリでも実行できます。コンテナは、リポジトリをホスト PC と同じパスでマウントします。そのため、ソースとビルドディレクトリは、リポジトリの中に置いてください（`build/` など）。
+- CMake のツールチェーンファイル（`cmake/aarch64-toolchain.cmake`）は、環境変数 `CMAKE_TOOLCHAIN_FILE` で自動的に指定されます。
+- コンテナは、ホスト PC のネットワークを共有し、mdt の SSH 鍵のディレクトリ（`~/.config/mdt`）を読み取り専用でマウントします。`deploy`、`run`、ボードを使うテストは、この鍵でボードに SSH 接続します。接続先は mdt で検出します。環境変数 `CORAL_IP` を設定すると、そのアドレスに接続します。
+- 初回の実行では、イメージをビルドするので、数分かかります（インターネット接続が必要です）。`rootfs/Dockerfile` を変更すると、次の実行時にイメージがビルドし直されます。
+- `~/.bashrc` に `source` の行をフルパスで書くと、新しいシェルでもそのまま使えます。スクリプトからは、`apps/coral.sh cmake ...` の形で実行できます。
+- [MobileNetV4](../development/mobilenetv4.md) と [YOLO26](../development/yolo26.md) は、モデルの変換をホスト PC の Python で行います。そのため、この 2 つのアプリは、`coral` を使わずに、ホスト PC の `cmake` で設定してビルドします。`deploy`、`run`、テストがボードに接続する方法は、ほかのアプリと同じです。
+
+!!! note "以前の方法で作成したビルドディレクトリ"
+    ホスト PC の `cmake` とツールチェーンファイル `cmake/toolchain-coral-aarch64.cmake` で作成したアプリのビルドディレクトリは、`--fresh` を指定して設定し直してください（例: `coral cmake --fresh -G Ninja -S apps/hello_world -B build/hello_world`）。Edge TPU ランタイムのビルドディレクトリ（`build/edgetpu`）は、`--fresh` では設定し直せません。設定がエラーで終了するので、ディレクトリを削除して（`rm -rf build/edgetpu`）、ビルドし直してください。MobileNetV4 と YOLO26 のビルドディレクトリは、`-URUN_COMMAND` を指定して設定し直してください（例: `cmake -URUN_COMMAND -S apps/yolo26 -B build/yolo26`）。以前のキャッシュには `run` ターゲットのコマンドが保存されていて、そのままでは、入力サイズなどのオプションを変更しても、`run` が実行するコマンドが変わりません。
 
 ## 次のステップ
 

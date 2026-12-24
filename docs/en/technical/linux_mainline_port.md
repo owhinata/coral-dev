@@ -163,7 +163,7 @@ The mainline DTS does not describe the camera, and `/dev/video*` listed only the
 - **Pixel clock**: by default, `imx8mq.dtsi` runs the clock on the pixel output side of the MIPI CSI-2 receiver (`ui`, `CSI1_PHY_REF`) at 333 MHz. With this setting, no frames arrived from the camera on about one boot in three. The board DTS lowers the clock to 100 MHz, the same rate as the Google kernel (`patches/0021`). For details, see "No frames on some boots" below.
 - **CMA**: the default 32 MiB could not hold the buffers for 2592 × 1944 (about 10 MiB per frame), and the allocation failed with `dma alloc of size 10080256 failed`. `reserved-memory` in the DTS increases it to 128 MiB.
 
-The mainline drivers use the media controller API, so set the same format on the sensor, the MIPI CSI-2 receiver and the CSI bridge before capturing. This requires `v4l-utils`, and the user must be in the `video` group (`prepare-rootfs.sh` sets up both).
+The mainline drivers use the media controller API, so set the same format on the sensor, the MIPI CSI-2 receiver and the CSI bridge before capturing. This requires `v4l-utils`, and the user must be in the `video` group (`rootfs/build.sh` sets up both).
 
 ```bash
 M=/dev/media0
@@ -238,7 +238,7 @@ Why pixels are lost at 333 MHz (how the state of the divider affects it) has not
 
 **Monitor switched off**: a monitor that is switched off signals a connection (HPD) but does not respond to EDID reads. Without a fix, the text console is created at a fallback resolution (720 × 480). The fbdev console cannot enlarge its screen size after it is created, so it stays at 720 × 480 after the monitor is switched on. In addition, the 720 × 480 output (27 MHz pixel clock) flickers on this board. The driver therefore does not report the monitor as connected until the EDID can be read, and retries the read every two seconds (`0018`). As a side effect of this change, there is no output to display devices that do not return an EDID.
 
-**User space**: Mesa is required. `prepare-rootfs.sh` installs `libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube` and adds `mendel` to the `render` group. On an existing board, run the following commands.
+**User space**: Mesa is required. `rootfs/build.sh` installs `libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube` and adds `mendel` to the `render` group. On an existing board, run the following commands.
 
 ```bash
 sudo apt-get install -y --no-install-recommends libegl1 libgles2 libgl1-mesa-dri libgbm1 kmscube
@@ -260,15 +260,15 @@ The following was verified.
 - 1280 × 720 was displayed correctly, and 720 × 480 flickered (also when the EDID had been read).
 - The display came up at 1920 × 1080 in each of these cases: unplugging and replugging the cable, connecting a monitor after booting without one, and switching the monitor on after booting with it off.
 
-**Weston**: the Weston Wayland compositor (14.0.2 from Debian 13) runs. Its renderer is the GPU (`Vivante GC7000`), and `weston-simple-egl` ran at 60 fps at 1920 × 1080. `prepare-rootfs.sh` installs `weston` and `seatd`, and sets Weston to start automatically when the board boots.
+**Weston**: the Weston Wayland compositor (14.0.2 from Debian 13) runs. Its renderer is the GPU (`Vivante GC7000`), and `weston-simple-egl` ran at 60 fps at 1920 × 1080. `rootfs/build.sh` installs `weston` and `seatd`, and sets Weston to start automatically when the board boots.
 
 | File | Purpose |
 |---|---|
 | `/etc/systemd/system/weston.service` | Starts `weston --backend=drm` as the user `mendel`. Weston gets the display and input devices through seatd (`LIBSEAT_BACKEND=seatd`). The DRM card number is not fixed, so it is looked up from `/dev/dri/by-path/platform-32e00000.display-controller-card` |
 | `/etc/xdg/weston/weston.ini` | `require-outputs=none`: keeps Weston running without a monitor, and enables the output when a monitor is connected. `idle-time=0`: never blanks the screen. By default, Weston turns the output off after 300 s without input. A monitor that has lost its signal then repeats hot-plug events every few seconds, and nothing is displayed until a key or the mouse is used |
-| `/etc/profile.d/weston.sh` | Sets `XDG_RUNTIME_DIR=/run/weston` and `WAYLAND_DISPLAY` in login shells |
+| `/etc/profile.d/weston.sh` | In login shells, when the socket of Weston exists and the user owns `/run/weston`, sets an unset or empty `XDG_RUNTIME_DIR` to `/run/weston` and an unset or empty `WAYLAND_DISPLAY` to `/run/weston/wayland-1` (an absolute path) |
 
-In this setup, `XDG_RUNTIME_DIR` is not created on SSH login, so the service creates `/run/weston`. The following is an example of starting Wayland applications over SSH.
+Weston starts as a system service, not in a login session. For this reason, the service creates `/run/weston` (`RuntimeDirectory=weston`), and the socket is `/run/weston/wayland-1`. In a check on the board on 2026-12-24, `XDG_RUNTIME_DIR` of an SSH session was `/run/user/1000`, and `WAYLAND_DISPLAY` of a login shell was `/run/weston/wayland-1`. In a non-login shell, `WAYLAND_DISPLAY` was not set. `/etc/profile.d/weston.sh` on the board had the same contents as `rootfs/files/etc/profile.d/weston.sh`. The following is an example of starting Wayland applications over SSH.
 
 ```bash
 weston-terminal &          # in a login shell (logged in with ssh), it runs as is
@@ -278,7 +278,7 @@ XDG_RUNTIME_DIR=/run/weston WAYLAND_DISPLAY=wayland-1 weston-simple-egl
 
 Operation with a USB mouse and keyboard, and switching the monitor on after booting with it off, have also been verified.
 
-On an existing board, run `apt-get install weston seatd`, create the three files above with the same contents as in `prepare-rootfs.sh`, and run `systemctl enable --now seatd weston`. To disable the automatic start, run `sudo systemctl disable --now weston` (the display returns to the text console). While Weston is running, it holds the display, so `kmscube` cannot be run directly.
+On an existing board, run `apt-get install weston seatd`, create the three files above with the same contents as in `rootfs/files/etc/`, and run `systemctl enable --now seatd weston`. To disable the automatic start, run `sudo systemctl disable --now weston` (the display returns to the text console). While Weston is running, it holds the display, so `kmscube` cannot be run directly.
 
 **720 × 480 flicker (unresolved)**: of the modes tested, only 720 × 480 (27 MHz) flickered. The following items were investigated and ruled out as the cause.
 

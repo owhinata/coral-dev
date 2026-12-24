@@ -22,29 +22,30 @@ The latest version of `ai-edge-litert` on PyPI is 2.4.1. LiteRT v2.4.1 and v2.4.
 
 ## Prerequisites
 
-- Docker, git, CMake 3.25 or later and Ninja are installed on the PC. Fetching the sources and building need network access.
+- Docker is usable on the PC. The compilers, git, CMake and Ninja are in the container. Fetching the sources and building need network access.
 - The board boots Debian 13 with the mainline kernel 7.3.0-imx-coral+, and a regular user can use `/dev/apex_0`.
 - The board can reach the internet (pip is used).
 - The board's sudo password (used to install the `.deb` packages).
 
 ## Build { #build }
 
-[edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt) is built with the same toolchain as the apps ([Cross-compiler](../setup/getting_started.md#cross-compiler)). Run the following commands from the repository root. The build artifacts are written to `build/edgetpu/dist/`.
+[edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/c4ca47cfc46c3f35dfa4c1209274c806321c1fc0/edgetpu/CMakeLists.txt) is built in the same container as the apps ([App Build Environment](../setup/getting_started.md#cross-compiler)). Run the following commands from the repository root. The build artifacts are written to `build/edgetpu/dist/`.
 
 ```bash
-cmake -G Ninja -B build/edgetpu -S edgetpu -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
-cmake --build build/edgetpu
+source apps/coral.sh    # once per shell
+coral cmake -G Ninja -S edgetpu -B build/edgetpu
+coral cmake --build build/edgetpu
 ```
 
-The `cmake` configure step and `cmake --build` do the following.
+The `coral cmake` configure step and `coral cmake --build` do the following.
 
 | Stage | Action |
 |---|---|
-| Configure | Creates the Docker image for the build, `coral-edgetpu-builder` (Debian trixie with the arm64 cross-compiler), if it does not exist. Fetches the sources at the commits pinned in `versions.env` into `edgetpu/src/` and applies the patches (it fetches them again only when a pinned commit or a patch changes). Builds the flatc used during the build. |
+| Configure | Fetches the sources at the commits pinned in `versions.env` into `edgetpu/src/` and applies the patches (it fetches them again only when a pinned commit or a patch changes). Builds the flatc used during the build. |
 | Build | Builds LiteRT (with XNNPACK) once. With that LiteRT, builds `libedgetpu.so.1` (std / max), `_pywrap_coral`, and the shared library of LiteRT's C API, `libtensorflowlite_c.so.2`. |
 | Build (`packages`) | Creates the `.deb` packages and the PyCoral wheels. Unpacks the `.deb` packages to be installed on the board into `build/edgetpu/sysroot/`, for linking C/C++ apps. |
 
-The compilers, flatc, and the creation of the `.deb` packages and wheels all run in the builder container (`cmake/docker/`). LiteRT's `benchmark_model` is not built by default. The build of `apps/litert-benchmark` builds it with `--target benchmark` ([LiteRT Benchmark](../development/litert_benchmark.md)).
+CMake, the compilers, flatc, and the creation of the `.deb` packages and wheels all run in the container of the `coral` command (the Docker image `coral-rootfs-builder`, Debian trixie with the arm64 cross-compiler). flatc runs on the PC during the build, so it is built with the x86-64 compiler of the container. LiteRT's `benchmark_model` is not built by default. The build of `apps/litert-benchmark` builds it with `--target benchmark` ([LiteRT Benchmark](../development/litert_benchmark.md)).
 
 The build outputs the following files.
 
@@ -108,7 +109,7 @@ The following table shows the inference times measured on the built-in Edge TPU 
 | MobileNet V2 (bird classification) | 2.90 ms | 4.47 ms | 2.95 ms |
 | SSD MobileNet V2 (object detection) | 11.75 ms | 17.37 ms | 13.98 ms |
 
-`kernel/debian13/prepare-rootfs.sh`, which creates the Debian rootfs, also takes the variant as its fourth argument (see [Debian 13 migration](debian13_migration.md)).
+`rootfs/build.sh`, which creates the Debian rootfs, also takes the variant as an argument (`rootfs/build.sh max --accept-max-warning`; see [Debian 13 migration](debian13_migration.md#rootfs)).
 
 ## Usage
 
@@ -173,13 +174,13 @@ In the Python 3.7 environment, before it was replaced, the same `classify_image.
 
 ### Include path mapping
 
-The LiteRT sources include `tflite/...`. libedgetpu, libcoral and pycoral, however, include `tensorflow/lite/...`, the path from when the code was part of TensorFlow. The build creates a [symbolic link](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L103-L105) `tensorflow/lite -> LiteRT/tflite` in the build directory, so they build without changes to the C++ sources.
+The LiteRT sources include `tflite/...`. libedgetpu, libcoral and pycoral, however, include `tensorflow/lite/...`, the path from when the code was part of TensorFlow. The build creates a [symbolic link](https://github.com/owhinata/coral-dev/blob/c4ca47cfc46c3f35dfa4c1209274c806321c1fc0/edgetpu/CMakeLists.txt#L113-L115) `tensorflow/lite -> LiteRT/tflite` in the build directory, so they build without changes to the C++ sources.
 
 ### Why PyCoral and LiteRT versions must match
 
-The PyCoral native extension [`_pywrap_coral`](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L236-L273) receives the pointer to the `tflite::Interpreter` that `ai-edge-litert` created (`interpreter._native_handle()`). It then operates on that object with the LiteRT code that is statically linked into `_pywrap_coral`. The `ai-edge-litert` wheel does not export the TFLite C++ symbols, so dynamic linking is not possible. The memory layout of the classes must be the same on both sides, so the extension is built from the LiteRT sources of the same version as the wheel. When you update `ai-edge-litert`, also change the LiteRT version in `versions.env` and rebuild.
+The PyCoral native extension [`_pywrap_coral`](https://github.com/owhinata/coral-dev/blob/c4ca47cfc46c3f35dfa4c1209274c806321c1fc0/edgetpu/CMakeLists.txt#L246-L282) receives the pointer to the `tflite::Interpreter` that `ai-edge-litert` created (`interpreter._native_handle()`). It then operates on that object with the LiteRT code that is statically linked into `_pywrap_coral`. The `ai-edge-litert` wheel does not export the TFLite C++ symbols, so dynamic linking is not possible. The memory layout of the classes must be the same on both sides, so the extension is built from the LiteRT sources of the same version as the wheel. When you update `ai-edge-litert`, also change the LiteRT version in `versions.env` and rebuild.
 
-A Python extension module is linked with unresolved symbols allowed. The build therefore [checks for unresolved symbols after the build](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L275-L280).
+A Python extension module is linked with unresolved symbols allowed. The build therefore [checks for unresolved symbols after the build](https://github.com/owhinata/coral-dev/blob/c4ca47cfc46c3f35dfa4c1209274c806321c1fc0/edgetpu/CMakeLists.txt#L284-L289).
 
 ### Bundled libedgetpu
 
@@ -195,7 +196,7 @@ Only the following three patches are applied.
 | [libedgetpu.patch](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/libedgetpu.patch) | Changes the Debian package version and a dependency (`libgcc1` → `libgcc-s1`) |
 | [libcoral.patch](https://github.com/owhinata/coral-dev/blob/bb040638fcae17a26025d274faa2c7fd4761fc67/edgetpu/patches/libcoral.patch) | Adds a null check so that `PipelinedModelRunner` does not crash on an interpreter without the Edge TPU delegate |
 
-The feranick forks fetch the TensorFlow repository with Bazel and build against it. This repository instead uses a [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/CMakeLists.txt) based on LiteRT's CMake build. The list of libedgetpu source files is the same as in `makefile_build/Makefile` of the feranick fork.
+The feranick forks fetch the TensorFlow repository with Bazel and build against it. This repository instead uses a [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/c4ca47cfc46c3f35dfa4c1209274c806321c1fc0/edgetpu/CMakeLists.txt) based on LiteRT's CMake build. The list of libedgetpu source files is the same as in `makefile_build/Makefile` of the feranick fork.
 
 ## Limitations
 

@@ -11,7 +11,7 @@ YOLO26n has two attention blocks. Edge TPU Compiler 16.0 also maps the attention
 
 | File | Content |
 |---|---|
-| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/CMakeLists.txt) | Environment setup, data download, conversion, compilation, deployment, ctest |
+| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/yolo26/CMakeLists.txt) | Environment setup, data download, conversion, compilation, deployment, ctest |
 | [requirements.txt](https://github.com/owhinata/coral-dev/blob/cffa9a766ecdbe9781abe4306293d7e8da0c8737/apps/yolo26/requirements.txt) | Conversion environment on the PC (PyTorch, Ultralytics, TensorFlow) |
 | [src/model.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/model.py) | The restructured model (convolution-only segments + attention) and fake quantization |
 | [src/onnx_tf.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/onnx_tf.py) | ONNX → TensorFlow conversion (for convolution-only graphs) |
@@ -36,6 +36,8 @@ YOLO26n has two attention blocks. Edge TPU Compiler 16.0 also maps the attention
 - CMake 3.19 or later, Python 3.12, git, curl, unzip
 - Internet access. The first build downloads PyTorch / TensorFlow (several GB), part of COCO 2017 (1.5 GB), its annotations (250 MB) and the YOLO26n weights
 - `~/.litert` (`ai-edge-litert` + PyCoral) installed on the board (see [LiteRT + PyCoral](../technical/litert_pycoral.md))
+
+This app converts the models with Python on the PC. Therefore, it is configured and built with `cmake` on the PC, without the `coral` command ([App Build Environment](../setup/getting_started.md#cross-compiler)). `deploy`, `run` and ctest connect from the PC to the board with mdt's SSH key. The commands on this page that start with `coral` (deploying [edgetpuvision](edgetpuvision.md)) run in the container (run `source apps/coral.sh` once per shell first).
 
 The conversion does not need a GPU and takes a few minutes on the PC's CPU (only the optional [QAT](#qat) needs a GPU).
 
@@ -63,6 +65,8 @@ cmake --build build/yolo26 --target deploy    # transfer the models and scripts 
 cmake --build build/yolo26 --target run       # run detection on a sample image on the Edge TPU
 cd build/yolo26 && ctest -V                   # run detection on the Edge TPU and on the CPU
 ```
+
+ctest first transfers the files with the test `deploy` (which runs the `deploy` target) and then runs each test. Besides the output, each test also checks that the exit status of the command is 0.
 
 The following is example output of `run`. The first run is slower because it includes the time to write the weights to the Edge TPU. The first value on each line is the detection time (inference + post-processing), and the values in parentheses are its breakdown (`inference` is inference, `decode` is post-processing).
 
@@ -280,7 +284,7 @@ cmake --build build/yolo26-320 --target deploy      # adds yolo26n_320 to ~/work
 With [edgetpuvision](edgetpuvision.md), this app runs object detection with YOLO26n on the camera video and shows the results on HDMI or in a browser. It uses this app's model in place of edgetpuvision's SSD MobileNet V2.
 
 ```bash
-cmake --build build/edgetpuvision --target deploy                # deploy edgetpuvision to the board first
+coral cmake --build build/edgetpuvision --target deploy          # deploy edgetpuvision to the board first
 cmake --build build/yolo26 --target run-edgetpuvision            # full screen on HDMI (Ctrl-C to stop)
 cmake --build build/yolo26 --target run-edgetpuvision-server     # stream to a browser: http://<board IP>:4664/ (Ctrl-C to stop)
 cd build/yolo26 && ctest -R edgetpuvision                        # runs for 10 s without a display and checks that inference took place
@@ -288,7 +292,7 @@ cd build/yolo26 && ctest -R edgetpuvision                        # runs for 10 s
 
 - edgetpuvision's launcher script runs [src/edgetpuvision_detect.py](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_detect.py) (see [Running apps kept outside edgetpuvision](edgetpuvision.md#external-app)). For every frame, edgetpuvision passes an image downscaled to the model's input size to [`render_gen`](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/src/edgetpuvision_detect.py#L26). `render_gen` runs detection with `yolo26.py` and draws the results with the same overlay as for SSD. edgetpuvision itself is not modified.
 - The targets whose names start with `run-edgetpuvision` run this app's `deploy` first. edgetpuvision is a separate project and is not deployed automatically.
-- The model is `yolo26n_480_qat` if the QAT model was built (`-DQAT_WEIGHTS=...`), and `yolo26n_480` otherwise ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/CMakeLists.txt#L174-L191)).
+- The model is `yolo26n_480_qat` if the QAT model was built (`-DQAT_WEIGHTS=...`), and `yolo26n_480` otherwise ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/yolo26/CMakeLists.txt#L201-L208)).
 - `--threshold` (the confidence threshold) defaults to 0.25. The labels for the model are built into the script, so `--labels` is not needed. To pass other arguments, call the launcher script directly ([example](edgetpuvision.md#external-app)).
 
 | How it was run | Measured values (1280 × 960) |
@@ -303,7 +307,7 @@ The detection time is about 25 ms per frame, which fits within the camera's fram
 Like [Ultralytics' ObjectCounter](https://docs.ultralytics.com/guides/object-counting/), this app counts the objects that cross a line in the camera video. It tracks the detected objects and keeps assigning the same track ID to the same object.
 
 ```bash
-cmake --build build/edgetpuvision --target deploy             # deploy edgetpuvision to the board first
+coral cmake --build build/edgetpuvision --target deploy       # deploy edgetpuvision to the board first
 cmake --build build/yolo26 --target run-counter               # full screen on HDMI (Ctrl-C to stop)
 cmake --build build/yolo26 --target run-counter-server        # stream to a browser: http://<board IP>:4664/ (Ctrl-C to stop)
 cd build/yolo26 && ctest -R counter                           # checks that objects are counted in the test video
@@ -325,7 +329,7 @@ scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/edgetpu
 
 - **Tracking** ([tracker.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/tracker.py#L88)): a tracker that uses the same method as ByteTrack, implemented with NumPy only. For each object, a Kalman filter (constant-velocity model) predicts the next position, and the tracker matches detections to the predictions by the overlap of the bounding boxes (IoU). It first matches the detections with a score of 0.25 or more, and then the low-score detections between 0.1 and 0.25. This makes tracking less likely to be interrupted for an object that is partly occluded and scores lower. A new track gets its track ID when it is matched to a detection again in the next frame. A track that has not been matched to a detection for more than 30 frames is deleted.
 - **Counting** ([counter.py](https://github.com/owhinata/coral-dev/blob/e491955db955ba5e6a442558db33b5ae5f87c81d/apps/yolo26/src/counter.py#L21)): when the movement of an object's center from the previous frame to the current frame crosses the line, the object is counted, only once. Crossing a line that is wider than tall downward, or a line that is taller than wide to the right, is IN; the opposite direction is OUT. This is the same rule as Ultralytics' ObjectCounter (with a line).
-- **Test**: the 2-second video that Ultralytics uses to test its Solutions (people walking, 640 × 360) is downloaded at CMake configure time and transferred to the board ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/8141f0d32cbfea0399f725fe45f0d9419b4a5a3e/apps/yolo26/CMakeLists.txt#L47-L54)). The people in this video walk up and down the image, so the test sets the line to the horizontal line through the center (`--line 0,0.5,1,0.5`). It runs the app without a display with the video given to `--source`, and checks that people were counted. In the run, the result was IN 2 and OUT 2.
+- **Test**: the 2-second video that Ultralytics uses to test its Solutions (people walking, 640 × 360) is downloaded at CMake configure time and transferred to the board ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/yolo26/CMakeLists.txt#L50-L57)). The people in this video walk up and down the image, so the test sets the line to the horizontal line through the center (`--line 0,0.5,1,0.5`). It runs the app without a display with the video given to `--source`, and checks that people were counted. In the run, the result was IN 2 and OUT 2.
 
 | How it was run | Measured values (1280 × 960, camera) |
 |---|---|
@@ -338,7 +342,7 @@ Tracking and counting increased the CPU usage by about 10 points.
 Like [Ultralytics' ObjectBlurrer](https://docs.ultralytics.com/guides/object-blurring/), this app hides the people in the camera video with a mosaic and streams the result.
 
 ```bash
-cmake --build build/edgetpuvision --target deploy             # deploy edgetpuvision itself first
+coral cmake --build build/edgetpuvision --target deploy       # deploy edgetpuvision itself first
 cmake --build build/yolo26 --target run-blur-server           # stream to a browser: http://<board IP>:4664/ (Ctrl-C to stop)
 cd build/yolo26 && ctest -R blur                              # checks that the people in the test video are hidden
 ```
@@ -374,7 +378,7 @@ scripts/run.sh 'bash ~/work/edgetpuvision/edgetpuvision.sh ~/work/yolo26/object_
     --model ~/work/yolo26/yolo26n_480 --source ~/work/yolo26/counter_demo.mp4 --output ~/work/yolo26/blur_result.mp4 --print'
 ```
 
-- **Test** ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/0c672a512fd84bbd4a69c2e31031fe4140acf889/apps/yolo26/CMakeLists.txt#L266)): hides the people in the same video as the object counting test and writes the result to `~/work/yolo26/blur_result.mp4` on the board. It checks that all 62 frames were processed and that people were hidden in at least one frame.
+- **Test** ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/yolo26/CMakeLists.txt#L284)): hides the people in the same video as the object counting test and writes the result to `~/work/yolo26/blur_result.mp4` on the board. It checks that all 62 frames were processed and that people were hidden in at least one frame.
 
 | How it was run (1280 × 960, camera) | Measured values |
 |---|---|
@@ -390,7 +394,7 @@ This app detects the heads of the people in the video and streams the video with
 
 ```bash
 cmake -B build/yolo26 -S apps/yolo26                          # finds the model in build/yolo26/head/
-cmake --build build/edgetpuvision --target deploy             # deploy edgetpuvision itself first
+coral cmake --build build/edgetpuvision --target deploy       # deploy edgetpuvision itself first
 cmake --build build/yolo26 --target run-faces-server          # stream to a browser: http://<board IP>:4664/ (Ctrl-C to stop)
 cd build/yolo26 && ctest -R faces                             # checks that faces are drawn over the heads in the test video
 ```
@@ -420,7 +424,7 @@ The measured values with `run-faces-server` (1280 × 960, camera, 0 to 2 heads i
 Like [Ultralytics' AIGym](https://docs.ultralytics.com/guides/workouts-monitoring/), this app estimates the positions of a person's joints with pose estimation and counts repetitions of exercises such as push-ups.
 
 ```bash
-cmake --build build/edgetpuvision --target deploy             # deploy edgetpuvision itself first
+coral cmake --build build/edgetpuvision --target deploy       # deploy edgetpuvision itself first
 cmake --build build/yolo26 --target run-gym                   # full screen on HDMI (Ctrl-C to stop)
 cmake --build build/yolo26 --target run-gym-server            # stream to a browser: http://<board IP>:4664/ (Ctrl-C to stop)
 cd build/yolo26 && ctest -R 'gym|pose'                        # counts repetitions in the test video, estimates the joints in the sample image
@@ -463,7 +467,7 @@ The overlay shows the skeletons (joints with a visibility probability of 0.5 or 
 | `--up_angle` / `--down_angle` | Angles used to detect "up" and to count one repetition (default 145 / 90) |
 | `--print` | Print a line for every repetition |
 
-- **Test** ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/79b45a4dac9301f2fe4d60c21570dc5f71d2346b/apps/yolo26/CMakeLists.txt#L310)): the 2-second video that Ultralytics uses to test AIGym (one push-up, filmed from the side, 640 × 360) is downloaded at CMake configure time and deployed. The test checks that the app counts one repetition in this video. Ultralytics' AIGym (PC, PyTorch) also counted one.
+- **Test** ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/yolo26/CMakeLists.txt#L278)): the 2-second video that Ultralytics uses to test AIGym (one push-up, filmed from the side, 640 × 360) is downloaded at CMake configure time and deployed. The test checks that the app counts one repetition in this video. Ultralytics' AIGym (PC, PyTorch) also counted one.
 - For the joint numbers, choose the arm nearer the camera. With the far-side left arm (`5,7,9`) in this video, the angle was unstable and even Ultralytics' AIGym could not count the repetition.
 
 | How it was run (1280 × 960, camera) | Measured values |

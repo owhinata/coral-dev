@@ -26,12 +26,8 @@ esac
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
-MDT_KEY="$HOME/.config/mdt/keys/mdt.key"
-if [ ! -f "$MDT_KEY" ]; then
-    echo "Error: mdt key not found at $MDT_KEY" >&2
-    echo "  Run: mdt shell (to generate key on first connection)" >&2
-    exit 1
-fi
+# shellcheck source=ssh-opts.sh
+. "$SCRIPT_DIR/ssh-opts.sh"   # MDT_KEY, SSH_OPTS
 
 locals=()
 remotes=()
@@ -46,8 +42,6 @@ for mapping in "$@"; do
 done
 
 IP=$("$SCRIPT_DIR/resolve-ip.sh")
-
-SSH_OPTS=(-i "$MDT_KEY" -o StrictHostKeyChecking=no -o ConnectTimeout=5)
 
 # One connection: create the directories, then print the SHA-256 of the files already there.
 # The names come in on stdin, NUL-separated, so they need no quoting.

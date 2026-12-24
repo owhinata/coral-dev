@@ -4,9 +4,8 @@
 
 ## 前提条件
 
-- Docker を使えること（クロスコンパイラーは、Docker イメージの中で実行されます。[クロスコンパイラー](../setup/getting_started.md#cross-compiler) を参照）
+- Docker を使えること。CMake、Ninja、git（CoreMark のソースの取得に使用）、クロスコンパイラーは、コンテナに含まれています（[アプリのビルド環境](../setup/getting_started.md#cross-compiler) を参照）
 - ホスト OS: x86_64 Linux
-- ホスト PC に、CMake 3.16 以上、git（CoreMark のソースの取得に使用）、Ninja（このページのコマンド例で使用）がインストールされていること
 - インターネット接続（初回に、FetchContent がソースを取得するときと、Docker イメージを作成するときに使います）
 
 ## 設計
@@ -77,18 +76,11 @@ target_compile_options(coremark PRIVATE -Wno-error)
 # FLAGS_STR: required by posix/core_portme.h for benchmark report output
 target_compile_definitions(coremark PRIVATE "FLAGS_STR=\"-O2\"")
 
-# Deploy / Run
-include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/coral-deploy.cmake)
+# What the target deploy copies to the board
+install(TARGETS coremark DESTINATION .)
 
-coral_add_deploy_target(
-    DEPLOY_DIR /home/mendel/work/coremark
-    DEPENDS coremark
-    FILES "$<TARGET_FILE:coremark>:coremark"
-)
-
-coral_add_run_target(
-    COMMAND /home/mendel/work/coremark/coremark
-)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/coral-board.cmake)
+coral_add_board_targets(RUN "./coremark")
 ```
 
 FetchContent が、CMake の設定時に CoreMark のソースを自動で取得します。そのため、ソースを手動で配置する必要はありません。`coremark_src_SOURCE_DIR` に展開されたソースのうち、コアファイル 5 つと `posix/core_portme.c` をビルドします。
@@ -98,9 +90,9 @@ FetchContent が、CMake の設定時に CoreMark のソースを自動で取得
 次のコマンドを、リポジトリのルートディレクトリで実行します。
 
 ```bash
-cmake -G Ninja -B build/coremark -S apps/coremark \
-    -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
-cmake --build build/coremark
+source apps/coral.sh    # シェルごとに 1 回
+coral cmake -G Ninja -S apps/coremark -B build/coremark
+coral cmake --build build/coremark
 ```
 
 ### 生成された ELF の確認
@@ -120,8 +112,8 @@ coremark: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamica
 ボードへの転送と実行は、CMake の `deploy` ターゲットと `run` ターゲットで行えます。
 
 ```bash
-cmake --build build/coremark --target deploy
-cmake --build build/coremark --target run
+coral cmake --build build/coremark --target deploy
+coral cmake --build build/coremark --target run
 ```
 
 ボードでの実行結果の例です。
@@ -172,26 +164,25 @@ scripts/run.sh '/home/mendel/work/coremark/coremark 0 0 0x66 50000'
 ### 設定
 
 ```bash
-cmake -G Ninja -B build/coremark -S apps/coremark \
-    -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
+coral cmake -G Ninja -S apps/coremark -B build/coremark
 ```
 
 ### ターゲット一覧
 
 | ターゲット | コマンド | 説明 |
 |-----------|---------|------|
-| （既定のターゲット） | `cmake --build build/coremark` | C のバイナリをビルド |
-| `deploy` | `cmake --build build/coremark --target deploy` | ビルドして、ボードへ転送（ボード上と内容が違うファイルだけ） |
-| `deploy-force` | `cmake --build build/coremark --target deploy-force` | ビルドして、すべてのファイルを転送 |
-| `run` | `cmake --build build/coremark --target run` | `deploy` を実行した後に、ボード上でバイナリを実行 |
+| （既定のターゲット） | `coral cmake --build build/coremark` | C のバイナリをビルド |
+| `deploy` | `coral cmake --build build/coremark --target deploy` | ビルドして、ボードへ転送（ボード上と内容が違うファイルだけ） |
+| `deploy-force` | `coral cmake --build build/coremark --target deploy-force` | ビルドして、すべてのファイルを転送 |
+| `run` | `coral cmake --build build/coremark --target run` | `deploy` を実行した後に、ボード上でバイナリを実行 |
 
 ### 接続設定
 
-接続先は、CMake のキャッシュ変数で変更できます。
+接続先は、CMake のキャッシュ変数で変更できます。空のときは、環境変数 `CORAL_IP` の値を使います。
 
 | 変数 | 既定値 | 説明 |
 |------|-----------|------|
-| `CORAL_IP` | 空（mdt で自動検出） | Coral Dev Board の IP アドレス |
+| `CORAL_IP` | 空（環境変数、なければ mdt で自動検出） | Coral Dev Board の IP アドレス |
 
 ## 将来の拡張
 

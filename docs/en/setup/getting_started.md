@@ -61,15 +61,30 @@ nmcli dev wifi connect <SSID> password <PASSWORD>
 ip addr show wlan0
 ```
 
-## 5. Cross-Compiler { #cross-compiler }
+## 5. App Build Environment { #cross-compiler }
 
-C/C++ apps are built with the cross-compiler inside the Docker image `coral-edgetpu-builder` ([edgetpu/docker/Dockerfile](https://github.com/owhinata/coral-dev/blob/main/edgetpu/docker/Dockerfile)). The image is Debian 13 and uses the same GCC 14 and glibc / libstdc++ as the board.
+Apps are built in a container started from the Docker image `coral-rootfs-builder` ([rootfs/Dockerfile](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/rootfs/Dockerfile)). The image is Debian 13 and uses the same GCC 14 and glibc / libstdc++ as the board. The compiler, CMake, Ninja, git and mdt are in the image, so the only thing to install on the host PC for building is Docker (`docker` must run without `sudo`).
 
-The cross-compiler is inside the Docker image, so you do not need to install a compiler on the host PC. The host PC needs Docker (`docker` must run without `sudo`), CMake, and Ninja, which the command examples in this guide use (`-G Ninja`).
+```bash
+source apps/coral.sh                                    # once per shell; works in bash and zsh
+coral cmake -G Ninja -S apps/hello_world -B build/hello_world
+coral cmake --build build/hello_world                   # build
+coral cmake --build build/hello_world --target deploy   # transfer the files whose contents changed to the board
+coral cmake --build build/hello_world --target run      # deploy, then run on the board (Ctrl-C to stop)
+coral ctest --test-dir build/hello_world                # tests; add -LE board for only the tests that do not use the board
+```
 
-- When you run `cmake` with the toolchain file `cmake/toolchain-coral-aarch64.cmake`, it builds the image at that point if the image is missing or the Dockerfile has changed (the first build takes a few minutes, and building the image needs internet access).
-- The compiler that CMake calls is a wrapper (`cmake/docker/`) that runs the compiler in the image. The wrapper mounts the repository in the container at the same path as on the host PC. Therefore, keep the source and build directories inside the repository (for example, `build/`).
-- The wrapper keeps one container running for each pair of user and repository (`coral-builder-<uid>-<number>`) and runs the compiler in it with `docker exec` for each compile. This is faster than starting a container for each compile. In the measurement, a C++ build of 1000 files (16 in parallel) went from 73 s to 32 s (it took 19 s when built directly inside the container). The container stops automatically after 30 minutes without use. When the image has been rebuilt, the container is replaced with one from the new image the next time `cmake` configures a build.
+`coral` runs the command given as its arguments inside the container ([apps/coral.sh](https://github.com/owhinata/coral-dev/blob/9a7f5221d72537a1aa16709b74c58fd907efde7a/apps/coral.sh)).
+
+- It works in any directory inside the repository. The container mounts the repository at the same path as on the host PC. Therefore, keep the source and build directories inside the repository (for example, `build/`).
+- The CMake toolchain file (`cmake/aarch64-toolchain.cmake`) is set automatically through the environment variable `CMAKE_TOOLCHAIN_FILE`.
+- The container shares the network of the host PC and mounts the directory of mdt's SSH key (`~/.config/mdt`) read-only. `deploy`, `run` and the tests that use the board connect to the board over SSH with this key. The board is found with mdt. When the environment variable `CORAL_IP` is set, they connect to that address.
+- The first run builds the image, which takes a few minutes (it needs internet access). When `rootfs/Dockerfile` changes, the image is rebuilt on the next run.
+- With the `source` line (full path) in `~/.bashrc`, the command is available in new shells. From a script, run it as `apps/coral.sh cmake ...`.
+- [MobileNetV4](../development/mobilenetv4.md) and [YOLO26](../development/yolo26.md) convert their models with Python on the host PC. Therefore, these two apps are configured and built with `cmake` on the host PC, without `coral`. Their `deploy`, `run` and tests connect to the board in the same way as the other apps.
+
+!!! note "Build directories created with the previous method"
+    Configure the app build directories that were created with `cmake` on the host PC and the toolchain file `cmake/toolchain-coral-aarch64.cmake` again with `--fresh` (for example: `coral cmake --fresh -G Ninja -S apps/hello_world -B build/hello_world`). The build directory of the Edge TPU runtime (`build/edgetpu`) cannot be configured again with `--fresh`. Its configuration exits with an error, so remove the directory (`rm -rf build/edgetpu`) and build it again. Configure the build directories of MobileNetV4 and YOLO26 again with `-URUN_COMMAND` (for example: `cmake -URUN_COMMAND -S apps/yolo26 -B build/yolo26`). The old cache holds the command of the `run` target, and with it the command that `run` runs does not change when you change an option such as the input size.
 
 ## Next Steps
 

@@ -14,7 +14,7 @@
 
 ## 前提条件 { #prerequisites }
 
-- CMake 3.16 以上
+- PC で Docker を使えること。CMake と Ninja は、コンテナに含まれています（[アプリのビルド環境](../setup/getting_started.md#cross-compiler) を参照）
 - インターネット接続。PC は、初回のモデルとテストデータのダウンロードに使います。転移学習の example では、ボードが訓練データをダウンロードするので、ボードからもインターネットに接続できる必要があります
 - ボードに PyCoral の実行環境があること。このページを作成した時点では、Mendel Linux にプリインストールされた pycoral と tflite-runtime で example を実行しました。現在の構成（Debian 13）では、venv `~/.litert`（`ai-edge-litert`、PyCoral、OpenCV）を使います（[LiteRT + Python 3.13 で PyCoral を使う](../technical/litert_pycoral.md)）。ctest は、`BOARD_PYTHON`（既定値は `/home/mendel/.litert/bin/python`）で example を実行します。
 - 作成した時点の構成では、画像を出力する example で `--display` を使う場合に、ボードに `python3-opencv` をインストールする必要がありました。現在の venv `~/.litert` の OpenCV は `opencv-python-headless` です。この構成での `--display` の動作は未確認です。
@@ -24,7 +24,8 @@
 ### モデル・テストデータのダウンロード
 
 ```bash
-cmake -B build/pycoral-examples -S apps/pycoral-examples
+source apps/coral.sh    # シェルごとに 1 回
+coral cmake -G Ninja -S apps/pycoral-examples -B build/pycoral-examples
 ```
 
 このコマンド（CMake の設定）は、モデルとテストデータを `build/pycoral-examples/data/` にダウンロードします。
@@ -32,7 +33,7 @@ cmake -B build/pycoral-examples -S apps/pycoral-examples
 ### ボードへのデプロイ
 
 ```bash
-cmake --build build/pycoral-examples --target deploy
+coral cmake --build build/pycoral-examples --target deploy
 ```
 
 このターゲットは、スクリプトとデータをボードの `/home/mendel/work/pycoral-examples/` に転送します。
@@ -41,27 +42,27 @@ cmake --build build/pycoral-examples --target deploy
 
 ```bash
 # すべての example を実行（転移学習を除く）
-ctest --test-dir build/pycoral-examples -V -E "(backprop|imprinting)"
+coral ctest --test-dir build/pycoral-examples -V -E "(backprop|imprinting)"
 
 # 分類のみ
-ctest --test-dir build/pycoral-examples -V -R classify
+coral ctest --test-dir build/pycoral-examples -V -R classify
 
 # 検出の example のみ
-ctest --test-dir build/pycoral-examples -V -L detect
+coral ctest --test-dir build/pycoral-examples -V -L detect
 ```
 
 ### 転移学習の実行
 
-転移学習の example は、訓練データをボード上にダウンロードしてから実行します。
+転移学習の example は、訓練データをボード上にダウンロードしてから実行します。ダウンロードのターゲットは、ボード上で `curl` と `wget` を実行します。`rootfs/build.sh` は、この 2 つを rootfs にインストールします（`rootfs/packages`）。2026-12-24 の時点で、以前の方法（`prepare-rootfs.sh`）で作成した rootfs のボードには、どちらもインストールされていませんでした。その場合は、先にボード上で `sudo apt-get install curl wget` を実行します。
 
 ```bash
 # backprop_last_layer 用
-cmake --build build/pycoral-examples --target download-flower-photos
-ctest --test-dir build/pycoral-examples -V -R backprop
+coral cmake --build build/pycoral-examples --target download-flower-photos
+coral ctest --test-dir build/pycoral-examples -V -R backprop
 
 # imprinting_learning 用
-cmake --build build/pycoral-examples --target download-imprinting-data
-ctest --test-dir build/pycoral-examples -V -R imprinting
+coral cmake --build build/pycoral-examples --target download-imprinting-data
+coral ctest --test-dir build/pycoral-examples -V -R imprinting
 ```
 
 ---
@@ -506,16 +507,16 @@ ctest --test-dir build/pycoral-examples -V -R imprinting
 ### 設定
 
 ```bash
-cmake -B build/pycoral-examples -S apps/pycoral-examples
+coral cmake -G Ninja -S apps/pycoral-examples -B build/pycoral-examples
 ```
 
 ### ターゲット一覧
 
 | ターゲット | コマンド | 説明 |
 |-----------|---------|------|
-| `deploy` | `cmake --build build/pycoral-examples --target deploy` | スクリプトとデータをボードへ転送 |
-| `download-flower-photos` | `cmake --build build/pycoral-examples --target download-flower-photos` | flower_photos データセットをボード上にダウンロード |
-| `download-imprinting-data` | `cmake --build build/pycoral-examples --target download-imprinting-data` | imprinting 用のデータセットをボード上にダウンロード |
+| `deploy` | `coral cmake --build build/pycoral-examples --target deploy` | スクリプトとデータをボードへ転送 |
+| `download-flower-photos` | `coral cmake --build build/pycoral-examples --target download-flower-photos` | flower_photos データセットをボード上にダウンロード |
+| `download-imprinting-data` | `coral cmake --build build/pycoral-examples --target download-imprinting-data` | imprinting 用のデータセットをボード上にダウンロード |
 
 ### ctest 一覧
 
@@ -528,12 +529,15 @@ cmake -B build/pycoral-examples -S apps/pycoral-examples
 | `small-object-detection` | `edgetpu`, `detect` | タイルベースの小物体検出 |
 | `backprop-last-layer` | `edgetpu`, `transfer-learning` | 転移学習（バックプロパゲーション） |
 | `imprinting-learning` | `edgetpu`, `transfer-learning` | 転移学習（imprinting） |
+| `deploy` | `board` | スクリプトとデータをボードへ転送（ほかのテストの前に、自動で実行される） |
+
+すべてのテストに、ラベル `board` も付きます。各テストは、example の終了ステータスが 0 のときに成功です。
 
 ### 接続設定
 
 | 変数 | 既定値 | 説明 |
 |------|-----------|------|
-| `CORAL_IP` | 空（mdt で自動検出） | Coral Dev Board の IP アドレス |
+| `CORAL_IP` | 空（環境変数、なければ mdt で自動検出） | Coral Dev Board の IP アドレス |
 
 ## 実行結果
 

@@ -23,38 +23,19 @@ foreach(file ${DATA_FILES})
     endif()
 endforeach()
 
-# --- Deploy / run ---
-include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/coral-deploy.cmake)
-
-set(DEPLOY_DIR /home/mendel/work/camera-detect-stream)
-# PyCoral lives in the venv, not in the system python3.
-set(BOARD_PYTHON /home/mendel/.litert/bin/python)
-
-set(DEPLOY_FILES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/camera_detect_stream.py:camera_detect_stream.py"
-)
+# What the target deploy copies to the board
+install(FILES src/camera_detect_stream.py DESTINATION .)
 foreach(file ${DATA_FILES})
-    list(APPEND DEPLOY_FILES "${DATA_DIR}/${file}:${file}")
+    install(FILES "${DATA_DIR}/${file}" DESTINATION .)
 endforeach()
 
-coral_add_deploy_target(
-    DEPLOY_DIR ${DEPLOY_DIR}
-    FILES ${DEPLOY_FILES}
-)
+# --- Deploy / run ---
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/coral-board.cmake)
 
 # Serves http://<board>:8080/ until Ctrl-C.
-coral_add_run_target(
-    COMMAND "${BOARD_PYTHON} ${DEPLOY_DIR}/camera_detect_stream.py"
-)
+coral_add_board_targets(RUN "${BOARD_PYTHON} camera_detect_stream.py")
 
 # --- Test (ctest): run for 10 s and check that frames were processed ---
-enable_testing()
-
-add_test(NAME camera-detect-stream
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "${BOARD_PYTHON} ${DEPLOY_DIR}/camera_detect_stream.py --duration 10"
-)
-set_tests_properties(camera-detect-stream PROPERTIES
-    LABELS "edgetpu;camera"
-    PASS_REGULAR_EXPRESSION "\"processed_fps\": [1-9]"
-)
+coral_add_board_test(camera-detect-stream
+    "${BOARD_PYTHON} camera_detect_stream.py --duration 10" "\"processed_fps\": [1-9]"
+    LABELS edgetpu camera)

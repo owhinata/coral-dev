@@ -2,7 +2,7 @@
 
 This is a minimal application that runs on the Coral Dev Board.
 Use the steps on this page to verify the workflow of cross-compiling, deploying and running an application.
-As a prerequisite, the steps in the [Getting Started guide](../setup/getting_started.md) must be complete, and the host PC must have Docker, CMake 3.16 or later and Ninja installed.
+As a prerequisite, the steps in the [Getting Started guide](../setup/getting_started.md) must be complete, and Docker must be usable on the host PC. The compiler, CMake and Ninja are in the container ([App Build Environment](../setup/getting_started.md#cross-compiler)).
 
 ## Source Code
 
@@ -21,7 +21,7 @@ int main(void) {
 
 ### CMakeLists.txt
 
-[`apps/hello_world/CMakeLists.txt`](https://github.com/owhinata/coral-dev/blob/50423880db86633992f88bc05697fc655503a119/apps/hello_world/CMakeLists.txt)
+[`apps/hello_world/CMakeLists.txt`](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/hello_world/CMakeLists.txt)
 
 ```cmake
 cmake_minimum_required(VERSION 3.16)
@@ -29,35 +29,33 @@ project(hello_world C)
 
 add_executable(hello_world src/main.c)
 
-# Deploy / Run
-include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/coral-deploy.cmake)
+# What the target deploy copies to the board
+install(TARGETS hello_world DESTINATION .)
 
-coral_add_deploy_target(
-    DEPLOY_DIR /home/mendel/work/hello_world
-    DEPENDS hello_world
-    FILES "$<TARGET_FILE:hello_world>:hello_world"
-)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/coral-board.cmake)
+coral_add_board_targets(RUN "./hello_world")
 
-coral_add_run_target(
-    COMMAND /home/mendel/work/hello_world/hello_world
-)
+# On the computer, in QEMU
+add_test(NAME hello COMMAND hello_world)
+set_tests_properties(hello PROPERTIES PASS_REGULAR_EXPRESSION "Hello")
+coral_add_board_test(hello-board "./hello_world" "Hello")
 ```
 
-Including `coral-deploy.cmake` and calling the CMake helper functions `coral_add_deploy_target()` and `coral_add_run_target()` adds the `deploy` and `run` targets. The arguments have the following meanings.
+`install()` names the files to transfer to the board. Including [`cmake/coral-board.cmake`](https://github.com/owhinata/coral-dev/blob/caf909fba20a4143578515695097b47d565634a1/cmake/coral-board.cmake) and calling `coral_add_board_targets()` adds the targets `deploy`, `deploy-force` and `run`, and the test `deploy`.
 
-- **`DEPLOY_DIR`**: Destination directory on the board
-- **`DEPENDS`**: Targets to build before deploying
-- **`FILES`**: Files to transfer (in the form `local_path:remote_filename`)
-- **`COMMAND`**: Command to run on the board
+- **`install(... DESTINATION .)`**: The files that `deploy` transfers. The destination is `/home/mendel/work/<project name>/` on the board
+- **`RUN`**: The command that the `run` target runs in the destination directory. Configuring with `-DRUN_COMMAND='command'` runs another command instead. The value stays in the cache of the build directory; configuring again with `-URUN_COMMAND` returns to the app's command
+- **`coral_add_board_test(name "command" "pattern")`**: A test that runs the command in the destination directory. It passes when the exit status is 0 and the output matches the pattern (a `grep -E` regular expression). It gets the label `board`
+- **`add_test()`**: A test that runs on the host PC. The arm64 program runs in QEMU (user-mode emulation) in the container
 
 ## Build
 
 Run the following commands from the repository root.
 
 ```bash
-cmake -G Ninja -B build/hello_world -S apps/hello_world \
-    -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
-cmake --build build/hello_world
+source apps/coral.sh    # once per shell
+coral cmake -G Ninja -S apps/hello_world -B build/hello_world
+coral cmake --build build/hello_world
 ```
 
 ## Deploy
@@ -65,17 +63,17 @@ cmake --build build/hello_world
 Transfer the built binary to the Coral Dev Board.
 
 ```bash
-cmake --build build/hello_world --target deploy
+coral cmake --build build/hello_world --target deploy
 ```
 
-`deploy` transfers only the files whose contents (SHA-256) differ from the files on the board. When nothing has changed, it transfers nothing. To transfer all files again, use `--target deploy-force` (or `--force` when running [scripts/deploy.sh](https://github.com/owhinata/coral-dev/blob/62a8a2a89d6ca6187b0bd5611b0c1d7a2a26cfc8/scripts/deploy.sh) directly).
+`deploy` transfers only the files whose contents (SHA-256) differ from the files on the board. When nothing has changed, it transfers nothing. To transfer all files again, use `--target deploy-force` (or `--force` when running [scripts/deploy.sh](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/scripts/deploy.sh) directly).
 
 ## Run
 
 The `run` target runs the built program on the board. `run` runs `deploy` first, so the program runs after the build and the transfer.
 
 ```bash
-cmake --build build/hello_world --target run
+coral cmake --build build/hello_world --target run
 ```
 
 Pressing Ctrl-C also terminates the program on the board.
@@ -85,3 +83,12 @@ When the program runs successfully, it prints the following.
 ```
 Hello from Coral Dev Board!
 ```
+
+## Test
+
+```bash
+coral ctest --test-dir build/hello_world             # all tests
+coral ctest --test-dir build/hello_world -LE board   # only the tests that do not use the board
+```
+
+There are three tests. `hello` runs the program in QEMU on the host PC. `hello-board` runs the program on the board. `deploy` runs before the tests that use the board and transfers the files.

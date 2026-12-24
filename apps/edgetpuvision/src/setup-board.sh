@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # setup-board.sh — install what edgetpuvision needs on the board (run as root).
 #
-# Rootfs images made with kernel/debian13/prepare-rootfs.sh already have these
-# packages; this is for boards that were set up before.
+# Root file systems made with rootfs/build.sh (or, before it, with
+# kernel/debian13/prepare-rootfs.sh) already have these packages; this is for
+# boards that were set up before.
 #
 #   sudo bash ~/work/edgetpuvision/setup-board.sh
 set -euo pipefail

@@ -1,0 +1,20 @@
+[Unit]
+Description=Weston Wayland compositor on the HDMI output
+After=seatd.service systemd-user-sessions.service
+Wants=seatd.service
+# The display driver is a module; keep retrying until its card shows up.
+StartLimitIntervalSec=0
+
+[Service]
+User=mendel
+Environment=LIBSEAT_BACKEND=seatd XDG_RUNTIME_DIR=/run/weston
+RuntimeDirectory=weston
+RuntimeDirectoryMode=0700
+# The DRM card number of the display controller is not fixed (the GPU is a
+# separate card), so look it up by its platform path.
+ExecStart=/bin/sh -c 'exec weston --backend=drm --drm-device="$(basename "$(readlink -f /dev/dri/by-path/platform-32e00000.display-controller-card)")"'
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical.target

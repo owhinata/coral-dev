@@ -25,12 +25,12 @@ Google Coral Dev Board を使った組み込み AI 開発のガイドです。
 2. アプリをクロスコンパイルし、ボードにデプロイします。
 
 ```bash
-# ビルド
-cmake -G Ninja -B build/<app> -S apps/<app> \
-    -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
-cmake --build build/<app>
+# ビルド（コンテナの中で実行する。source は、シェルごとに 1 回）
+source apps/coral.sh
+coral cmake -G Ninja -S apps/<app> -B build/<app>
+coral cmake --build build/<app>
 
 # デプロイと実行（run は先に deploy を実行する。転送するのは、内容が変わったファイルだけ）
-cmake --build build/<app> --target deploy
-cmake --build build/<app> --target run
+coral cmake --build build/<app> --target deploy
+coral cmake --build build/<app> --target run
 ```

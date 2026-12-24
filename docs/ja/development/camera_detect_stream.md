@@ -33,17 +33,18 @@ Coral 公式の [examples-camera](https://github.com/google-coral/examples-camer
 
 ## 前提条件
 
-- CMake 3.16 以上
-- インターネット接続（初回の、モデルとラベルファイルのダウンロード時のみ）
+- PC で Docker を使えること。CMake と Ninja は、コンテナに含まれています（[アプリのビルド環境](../setup/getting_started.md#cross-compiler) を参照）
+- インターネット接続（初回に、モデルとラベルファイルをダウンロードするときと、Docker イメージを作成するときに使います）
 - ボードが、カメラに対応したカーネルとデバイスツリーで起動していること（`/dev/video0` が `csi capture`）
-- ボードに `~/.litert`（PyCoral、OpenCV）と `v4l-utils` があり、ユーザーが `video` グループに属していること（`prepare-rootfs.sh` で作成した rootfs では設定済み）
+- ボードに `~/.litert`（PyCoral、OpenCV）と `v4l-utils` があり、ユーザーが `video` グループに属していること（`rootfs/build.sh` または以前の `prepare-rootfs.sh` で作成した rootfs では設定済み）
 
 ## ビルド・デプロイ・実行
 
 ```bash
-cmake -B build/camera-detect-stream -S apps/camera-detect-stream   # モデルとラベルをダウンロード
-cmake --build build/camera-detect-stream --target deploy           # ボードへ転送
-cmake --build build/camera-detect-stream --target run              # 実行（Ctrl-C で停止）
+source apps/coral.sh                                                              # シェルごとに 1 回
+coral cmake -G Ninja -S apps/camera-detect-stream -B build/camera-detect-stream   # モデルとラベルをダウンロード
+coral cmake --build build/camera-detect-stream --target deploy                    # ボードへ転送
+coral cmake --build build/camera-detect-stream --target run                       # 実行（Ctrl-C で停止）
 ```
 
 起動すると、次のように表示されます。PC のブラウザーで `http://<ボードの IP>:8080/` を開いてください。
@@ -75,10 +76,10 @@ Serving on http://0.0.0.0:8080/ (sensor 1280x960, stream 640x480)
 | `--port` | `8080` | 待ち受けポート |
 | `--duration` | `0` | 指定した秒数の経過後に終了（0 は無制限） |
 
-ctest は、アプリを 10 秒間実行し、フレームが処理されたことを確認します。
+ctest は、ファイルをボードへ転送した後に、アプリを 10 秒間実行し、フレームが処理されたことと、アプリの終了ステータスが 0 であることを確認します。
 
 ```bash
-cd build/camera-detect-stream && ctest
+coral ctest --test-dir build/camera-detect-stream
 ```
 
 ## 測定結果 { #results }

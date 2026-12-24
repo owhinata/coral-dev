@@ -1,0 +1,9 @@
+# Cross compiler for the board's Debian 13, in the container of apps/coral.sh
+set(CMAKE_SYSTEM_NAME Linux)
+set(CMAKE_SYSTEM_PROCESSOR aarch64)
+set(CMAKE_C_COMPILER aarch64-linux-gnu-gcc)
+set(CMAKE_CXX_COMPILER aarch64-linux-gnu-g++)
+set(CMAKE_C_FLAGS_INIT "-Wall -O2 -g")
+set(CMAKE_CXX_FLAGS_INIT "-Wall -O2 -g")
+# ctest runs the programs of add_test() in it, on the computer.
+set(CMAKE_CROSSCOMPILING_EMULATOR qemu-aarch64-static)

@@ -34,32 +34,24 @@ foreach(file ${DATA_FILES})
     endif()
 endforeach()
 
-# --- Deploy / Run ---
-include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/coral-deploy.cmake)
-
-set(DEPLOY_DIR /home/mendel/work/edgetpu-classify)
-set(DEPLOY_FILES "$<TARGET_FILE:edgetpu_classify>:edgetpu_classify")
+# What the target deploy copies to the board
+install(TARGETS edgetpu_classify DESTINATION .)
 foreach(file ${DATA_FILES})
-    list(APPEND DEPLOY_FILES "${DATA_DIR}/${file}:${file}")
+    install(FILES "${DATA_DIR}/${file}" DESTINATION .)
 endforeach()
-coral_add_deploy_target(
-    DEPLOY_DIR ${DEPLOY_DIR}
-    DEPENDS edgetpu_classify
-    FILES ${DEPLOY_FILES}
-)
 
-set(CLASSIFY "${DEPLOY_DIR}/edgetpu_classify --labels ${DEPLOY_DIR}/imagenet_labels.txt --input ${DEPLOY_DIR}/grace_hopper.bmp")
-coral_add_run_target(
-    COMMAND "${CLASSIFY} --model ${DEPLOY_DIR}/mobilenet_v2_1.0_224_quant_edgetpu.tflite"
-)
+# --- Deploy / Run ---
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/coral-board.cmake)
+
+set(CLASSIFY "./edgetpu_classify --labels imagenet_labels.txt --input grace_hopper.bmp")
+coral_add_board_targets(
+    RUN "${CLASSIFY} --model mobilenet_v2_1.0_224_quant_edgetpu.tflite"
+    DEPENDS edgetpu_classify)
 
 # --- Tests (ctest, on the board) ---
-enable_testing()
-add_test(NAME classify-edgetpu
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh "${CLASSIFY} --model ${DEPLOY_DIR}/mobilenet_v2_1.0_224_quant_edgetpu.tflite")
-set_tests_properties(classify-edgetpu PROPERTIES LABELS "edgetpu"
-    PASS_REGULAR_EXPRESSION "military uniform")
-add_test(NAME classify-cpu
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh "${CLASSIFY} --model ${DEPLOY_DIR}/mobilenet_v2_1.0_224_quant.tflite --cpu")
-set_tests_properties(classify-cpu PROPERTIES LABELS "cpu"
-    PASS_REGULAR_EXPRESSION "military uniform")
+coral_add_board_test(classify-edgetpu
+    "${CLASSIFY} --model mobilenet_v2_1.0_224_quant_edgetpu.tflite" "military uniform"
+    LABELS edgetpu)
+coral_add_board_test(classify-cpu
+    "${CLASSIFY} --model mobilenet_v2_1.0_224_quant.tflite --cpu" "military uniform"
+    LABELS cpu)

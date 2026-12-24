@@ -8,15 +8,14 @@
 
 | ファイル | 内容 |
 |---|---|
-| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/CMakeLists.txt) | ビルド、モデルのダウンロード、デプロイ、ctest |
+| [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/edgetpu-classify/CMakeLists.txt) | ビルド、モデルのダウンロード、デプロイ、ctest |
 | [src/main.cc](https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/src/main.cc) | LiteRT の C API と、Edge TPU または XNNPACK のデリゲートによる分類 |
 | [src/image.h](https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/src/image.h) / [image.cc](https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/apps/edgetpu-classify/src/image.cc) | BMP の読み込みとリサイズ（アプリが画像ライブラリに依存しないようにするため） |
-| [cmake/coral-edgetpu.cmake](https://github.com/owhinata/coral-dev/blob/7c3b8146aaa08e7cec239820d6ba2fbccb1312a4/cmake/coral-edgetpu.cmake) | libedgetpu と LiteRT をリンクするための、共通の CMake モジュール |
+| [cmake/coral-edgetpu.cmake](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/cmake/coral-edgetpu.cmake) | libedgetpu と LiteRT をリンクするための、共通の CMake モジュール |
 
 ## 前提条件
 
-- PC に Docker がインストールされていること（クロスコンパイラーは、Docker イメージの中で実行されます。[クロスコンパイラー](../setup/getting_started.md#cross-compiler) を参照）
-- PC に git、CMake 3.25 以上、Ninja がインストールされていること（アプリの設定時に、`cmake/edgetpu-build.cmake` が `edgetpu/` のプロジェクトを `-G Ninja` で設定してビルドします。このプロジェクトは CMake 3.25 以上を要求し、ソースを git で取得します）
+- PC で Docker を使えること。クロスコンパイラー、CMake、Ninja、git は、コンテナに含まれています（[アプリのビルド環境](../setup/getting_started.md#cross-compiler) を参照）。アプリの設定時に、`cmake/edgetpu-build.cmake` が、同じコンテナの中で `edgetpu/` のプロジェクトを設定してビルドします。このプロジェクトは、ソースを git で取得します
 - インターネット接続。初回の設定では、モデルとテストデータのダウンロードのほかに、Docker イメージの作成と、`edgetpu/` のビルドに使うソース（LiteRT など）の取得に使います
 - ボードに libedgetpu と LiteRT の C API がインストールされていること（`edgetpu/install-board.sh` でインストールします。[LiteRT + PyCoral](../technical/litert_pycoral.md) を参照）
 
@@ -34,22 +33,22 @@
 次のコマンドを、リポジトリのルートで実行します。
 
 ```bash
-cmake -G Ninja -B build/edgetpu-classify -S apps/edgetpu-classify \
-    -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/toolchain-coral-aarch64.cmake
-cmake --build build/edgetpu-classify
+source apps/coral.sh    # シェルごとに 1 回
+coral cmake -G Ninja -S apps/edgetpu-classify -B build/edgetpu-classify
+coral cmake --build build/edgetpu-classify
 ```
 
-初回の `cmake` は、次の 2 つの処理を自動で実行します。
+初回の `coral cmake` は、次の 2 つの処理を自動で実行します。
 
-- `build/edgetpu/` で libedgetpu と LiteRT をビルドし、ボードにインストールするものと同じ `.deb` を `build/edgetpu/sysroot/` に展開します（初回のビルドには十数分かかります）。アプリは、この sysroot の中のライブラリをリンクします。
+- `build/edgetpu/` で libedgetpu と LiteRT をビルドし、ボードにインストールするものと同じ `.deb` を `build/edgetpu/sysroot/` に展開します（2026-12-24 の測定では、ソースを取得済みの状態で、16 スレッドの PC でのこのビルドに 3 分 52 秒かかりました。ソースの取得と Docker イメージの作成を含む時間は未測定です）。アプリは、この sysroot の中のライブラリをリンクします。
 - モデル（`mobilenet_v2_1.0_224_quant_edgetpu.tflite`、CPU 用の `mobilenet_v2_1.0_224_quant.tflite`）、ラベル、サンプル画像を [google-coral/test_data](https://github.com/google-coral/test_data) からダウンロードします。
 
 ## デプロイと実行
 
 ```bash
-cmake --build build/edgetpu-classify --target deploy  # 実行ファイル、モデル、画像をボードへ転送
-cmake --build build/edgetpu-classify --target run     # Edge TPU で分類
-cd build/edgetpu-classify && ctest -V                 # Edge TPU と CPU で分類
+coral cmake --build build/edgetpu-classify --target deploy  # 実行ファイル、モデル、画像をボードへ転送
+coral cmake --build build/edgetpu-classify --target run     # Edge TPU で分類
+coral ctest --test-dir build/edgetpu-classify -V             # Edge TPU と CPU で分類
 ```
 
 次は、`run` の出力例です。`ms` の行は、推論（`TfLiteInterpreterInvoke()` の呼び出し）1 回ごとの時間です。1 回目の推論は、モデルを Edge TPU に書き込む処理を含みます。この例では、1 回目の推論に 2 回目以降より長い時間がかかりました。
@@ -129,15 +128,15 @@ TfLiteModelDelete(model);
 
 libedgetpu が公開している関数は、Edge TPU のデバイス管理とデリゲートの関数（15 個）だけです。モデルの読み込みと CPU での演算を行うインタープリターは、libedgetpu に含まれていません。ボード上の LiteRT は、Python の wheel（`ai-edge-litert`）に含まれるものだけでした。そのため、C/C++ 用に LiteRT の C API を共有ライブラリとしてビルドし、`.deb` でシステムにインストールしています。
 
-- **C API を使う**: C++ の API は ABI が安定していないため、バージョンの異なるライブラリとは組み合わせて使えません。C API は、2.x の間で互換性が保たれます。SONAME は `libtensorflowlite_c.so.2` です。上流のビルドは SONAME にバージョン番号を含めないため、このリポジトリのビルドで追加しています（[edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L282-L297)）。
+- **C API を使う**: C++ の API は ABI が安定していないため、バージョンの異なるライブラリとは組み合わせて使えません。C API は、2.x の間で互換性が保たれます。SONAME は `libtensorflowlite_c.so.2` です。上流のビルドは SONAME にバージョン番号を含めないため、このリポジトリのビルドで追加しています（[edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/c4ca47cfc46c3f35dfa4c1209274c806321c1fc0/edgetpu/CMakeLists.txt#L291-L306)）。
 - **バージョンをそろえる**: C API のライブラリは、libedgetpu のビルドに使ったものと同じ LiteRT v2.4.2 のソースからビルドします。
 - **ヘッダー**: C API のヘッダーは、互いを `tflite/...` のパスでインクルードします。`edgetpu_c.h` は、`tensorflow/lite/c/common.h` をインクルードします。`libtensorflowlite-c-dev` は、必要な 16 個のヘッダーを `/usr/include/tflite/` にインストールし、`/usr/include/tensorflow/lite` を `tflite` へのシンボリックリンクにします。
 
 ### sysroot
 
-[coral-edgetpu.cmake](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/cmake/coral-edgetpu.cmake) は、`build/edgetpu/sysroot/` のライブラリとヘッダーを、インポートターゲット `coral::edgetpu` / `coral::litert` として定義します。sysroot は、[edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/ef1359a31a645e19ffde20b27215b8dd8edd16ba/edgetpu/CMakeLists.txt#L299-L312) がボード用の `.deb` を展開したものです。そのため、アプリは、ボードにインストールされるものと同じライブラリをリンクします。
+[coral-edgetpu.cmake](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/cmake/coral-edgetpu.cmake) は、`build/edgetpu/sysroot/` のライブラリとヘッダーを、インポートターゲット `coral::edgetpu` / `coral::litert` として定義します。sysroot は、[edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/c4ca47cfc46c3f35dfa4c1209274c806321c1fc0/edgetpu/CMakeLists.txt#L308-L321) がボード用の `.deb` を展開したものです。そのため、アプリは、ボードにインストールされるものと同じライブラリをリンクします。
 
-アプリの `cmake` の設定時に、このモジュールが `build/edgetpu` を設定し（初回だけ）、ビルドします。`build/edgetpu` が最新の状態なら、このビルドは何も行いません。`edgetpu/versions.env` またはパッチを変更した場合も、このときにソースの再取得とビルドが行われます。
+アプリの `coral cmake` の設定時に、このモジュールが、同じコンテナの中で `build/edgetpu` を設定し（初回だけ）、ビルドします。`build/edgetpu` が最新の状態なら、このビルドは何も行いません。`edgetpu/versions.env` またはパッチを変更した場合も、このときにソースの再取得とビルドが行われます。
 
 ### CPU では XNNPACK の QU8 を有効にする
 

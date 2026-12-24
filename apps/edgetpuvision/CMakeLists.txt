@@ -70,60 +70,28 @@ foreach(file ${DATA_FILES})
     endif()
 endforeach()
 
-# --- Deploy / run ---
-include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/coral-deploy.cmake)
-
-set(DEPLOY_DIR /home/mendel/work/edgetpuvision)
-
-set(DEPLOY_FILES
-    "${ETV_TARBALL}:edgetpuvision.tar.gz"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/edgetpuvision.sh:edgetpuvision.sh"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/run_app.py:run_app.py"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/setup-board.sh:setup-board.sh"
-)
+# What the target deploy copies to the board
+install(FILES ${ETV_TARBALL} src/edgetpuvision.sh src/run_app.py src/setup-board.sh
+        DESTINATION .)
 foreach(file ${DATA_FILES})
-    list(APPEND DEPLOY_FILES "${DATA_DIR}/${file}:${file}")
+    install(FILES "${DATA_DIR}/${file}" DESTINATION .)
 endforeach()
 
-coral_add_deploy_target(
-    DEPLOY_DIR ${DEPLOY_DIR}
-    DEPENDS edgetpuvision
-    FILES ${DEPLOY_FILES}
-)
-# Unpack on the board, replacing the previous copy, when the tarball has changed. It stays
-# there, so deploying again does not send it again.
-foreach(target deploy deploy-force)
-    add_custom_command(TARGET ${target} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
-                ${_CORAL_SCRIPTS_DIR}/run.sh
-                "cd ${DEPLOY_DIR} && if ! sha256sum -c --status .edgetpuvision.sha256 2>/dev/null || [ ! -d edgetpuvision ]; then rm -rf edgetpuvision plugins && tar -xzf edgetpuvision.tar.gz && sha256sum edgetpuvision.tar.gz > .edgetpuvision.sha256; fi"
-        VERBATIM
-    )
-endforeach()
+# --- Deploy / run ---
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/coral-board.cmake)
 
 # Object detection on the HDMI display (Weston) until Ctrl-C.
-coral_add_run_target(
-    COMMAND "bash ${DEPLOY_DIR}/edgetpuvision.sh detect"
-)
+# After the files are copied, the tarball is unpacked on the board, replacing the previous copy,
+# when it has changed. It stays there, so deploying again does not send it again.
+coral_add_board_targets(
+    RUN "bash edgetpuvision.sh detect"
+    AFTER_DEPLOY "if ! sha256sum -c --status .edgetpuvision.sha256 2>/dev/null || [ ! -d edgetpuvision ]; then rm -rf edgetpuvision plugins && tar -xzf edgetpuvision.tar.gz && sha256sum edgetpuvision.tar.gz > .edgetpuvision.sha256; fi")
 
 # Object detection streamed to a browser: http://<board>:4664/ until Ctrl-C.
-add_custom_target(run-server
-    COMMAND ${CMAKE_COMMAND} -E env "CORAL_IP=${CORAL_IP}"
-            ${_CORAL_SCRIPTS_DIR}/run.sh
-            "bash ${DEPLOY_DIR}/edgetpuvision.sh detect_server"
-    USES_TERMINAL
-    COMMENT "Running edgetpu_detect_server on Coral Dev Board"
-)
-add_dependencies(run-server deploy)
+coral_add_board_run(run-server "bash edgetpuvision.sh detect_server")
 
 # --- Test (ctest): run headless for 10 s and check that frames were inferred ---
-enable_testing()
-
-add_test(NAME edgetpuvision-detect
-    COMMAND ${_CORAL_SCRIPTS_DIR}/run.sh
-            "ETV_DURATION=10 bash ${DEPLOY_DIR}/edgetpuvision.sh detect --displaymode none --print"
-)
-set_tests_properties(edgetpuvision-detect PROPERTIES
-    LABELS "edgetpu;camera;gpu"
-    PASS_REGULAR_EXPRESSION "Inference \\(rate=[1-9]"
-)
+coral_add_board_test(edgetpuvision-detect
+    "ETV_DURATION=10 bash edgetpuvision.sh detect --displaymode none --print"
+    "Inference \\(rate=[1-9]"
+    LABELS edgetpu camera gpu)
