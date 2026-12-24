@@ -10,7 +10,7 @@ The display stack of the Coral Dev Board used for the tests (Mendel Linux) is co
 - **XWayland** is enabled, so X11 applications also run without changes.
 - `/dev/fb0` exists. However, the i.MX 8M display uses DRM/KMS, so writing to `/dev/fb0` directly requires stopping Weston.
 
-On the current setup (mainline kernel, Debian 13), Weston also starts at boot. However, the environment variables are `XDG_RUNTIME_DIR=/run/weston` and `WAYLAND_DISPLAY=wayland-1`, and the `weston.ini` of the rootfs (`rootfs/files/etc/xdg/weston/weston.ini`) has no setting that enables XWayland ([Porting to mainline Linux 7.3](linux_mainline_port.md)). Whether the commands on this page and the description of `/dev/fb0` apply to the current setup has not been tested.
+On the current setup (mainline kernel, Debian 13), Weston also starts at boot. However, the socket of Weston is `/run/weston/wayland-1`. In a login shell, `/etc/profile.d/weston.sh` sets `WAYLAND_DISPLAY` to the absolute path `/run/weston/wayland-1` when the variable is unset or empty. In a non-login shell, set `XDG_RUNTIME_DIR=/run/weston` and `WAYLAND_DISPLAY=wayland-1`. In addition, the `weston.ini` of the rootfs (`rootfs/files/etc/xdg/weston/weston.ini`) has no setting that enables XWayland ([Porting to mainline Linux 7.3](linux_mainline_port.md)). Whether the commands on this page and the description of `/dev/fb0` apply to the current setup has not been tested.
 
 ## Method 1: GStreamer (Recommended)
 

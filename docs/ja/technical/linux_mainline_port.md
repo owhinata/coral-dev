@@ -266,9 +266,9 @@ kmscube -D /dev/dri/card1 -v 1280x720  # 解像度を指定
 |---|---|
 | `/etc/systemd/system/weston.service` | ユーザー `mendel` で `weston --backend=drm` を起動する。ディスプレイと入力デバイスは、seatd 経由で取得する（`LIBSEAT_BACKEND=seatd`）。DRM のカード番号は固定ではないため、`/dev/dri/by-path/platform-32e00000.display-controller-card` から求める |
 | `/etc/xdg/weston/weston.ini` | `require-outputs=none`: モニターがなくても Weston を実行したままにし、モニターが接続されたら出力を有効にする。`idle-time=0`: 画面を消さない。既定では、操作のない状態が 300 秒続くと、Weston が出力をオフにする。信号がなくなったモニターは数秒おきにホットプラグを繰り返し、キーかマウスを操作するまで何も表示されなくなる |
-| `/etc/profile.d/weston.sh` | ログインシェルで `XDG_RUNTIME_DIR=/run/weston` と `WAYLAND_DISPLAY` を設定する |
+| `/etc/profile.d/weston.sh` | ログインシェルで、Weston のソケットがあり、`/run/weston` の所有者がそのユーザーの場合に、未設定または空の `XDG_RUNTIME_DIR` に `/run/weston` を、`WAYLAND_DISPLAY` に `/run/weston/wayland-1`（絶対パス）を設定する |
 
-この環境では、SSH でログインしたときに `XDG_RUNTIME_DIR` が作成されません。そのため、サービスが `/run/weston` を作成します。SSH から Wayland のアプリを起動する例です。
+Weston は、ログインのセッションではなく、システムのサービスとして起動します。そのため、サービスが `/run/weston` を作成し（`RuntimeDirectory=weston`）、ソケットは `/run/weston/wayland-1` になります。2026-12-24 にボードで確認したところ、SSH のセッションの `XDG_RUNTIME_DIR` は `/run/user/1000` で、ログインシェルの `WAYLAND_DISPLAY` は `/run/weston/wayland-1` でした。非ログインシェルでは、`WAYLAND_DISPLAY` は設定されていませんでした。ボードの `/etc/profile.d/weston.sh` は、`rootfs/files/etc/profile.d/weston.sh` と同じ内容でした。SSH から Wayland のアプリを起動する例です。
 
 ```bash
 weston-terminal &          # ログインシェル（ssh でログインした状態）では、そのまま実行できる

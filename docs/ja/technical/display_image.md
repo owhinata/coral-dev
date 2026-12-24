@@ -10,7 +10,7 @@ Coral Dev Board の HDMI 出力に画像を表示する方法を説明します�
 - **XWayland** が有効で、X11 のアプリもそのまま実行できます。
 - `/dev/fb0` は存在します。ただし、i.MX 8M の表示は DRM/KMS を使うため、`/dev/fb0` に直接書き込むには Weston を停止する必要があります。
 
-現在の構成（Mainline カーネル、Debian 13）でも、Weston は起動時に実行されます。ただし、環境変数は `XDG_RUNTIME_DIR=/run/weston` と `WAYLAND_DISPLAY=wayland-1` で、rootfs の `weston.ini`（`rootfs/files/etc/xdg/weston/weston.ini`）に、XWayland を有効にする設定はありません（[Mainline Linux 7.3 への移植](linux_mainline_port.md)）。このページのコマンドと `/dev/fb0` の記述が現在の構成に当てはまるかは、未確認です。
+現在の構成（Mainline カーネル、Debian 13）でも、Weston は起動時に実行されます。ただし、Weston のソケットは `/run/weston/wayland-1` です。ログインシェルでは、`/etc/profile.d/weston.sh` が、未設定または空の `WAYLAND_DISPLAY` に絶対パス `/run/weston/wayland-1` を設定します。非ログインシェルでは、`XDG_RUNTIME_DIR=/run/weston` と `WAYLAND_DISPLAY=wayland-1` を指定します。また、rootfs の `weston.ini`（`rootfs/files/etc/xdg/weston/weston.ini`）に、XWayland を有効にする設定はありません（[Mainline Linux 7.3 への移植](linux_mainline_port.md)）。このページのコマンドと `/dev/fb0` の記述が現在の構成に当てはまるかは、未確認です。
 
 ## 方法 1: GStreamer（推奨）
 

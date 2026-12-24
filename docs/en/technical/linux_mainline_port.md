@@ -266,9 +266,9 @@ The following was verified.
 |---|---|
 | `/etc/systemd/system/weston.service` | Starts `weston --backend=drm` as the user `mendel`. Weston gets the display and input devices through seatd (`LIBSEAT_BACKEND=seatd`). The DRM card number is not fixed, so it is looked up from `/dev/dri/by-path/platform-32e00000.display-controller-card` |
 | `/etc/xdg/weston/weston.ini` | `require-outputs=none`: keeps Weston running without a monitor, and enables the output when a monitor is connected. `idle-time=0`: never blanks the screen. By default, Weston turns the output off after 300 s without input. A monitor that has lost its signal then repeats hot-plug events every few seconds, and nothing is displayed until a key or the mouse is used |
-| `/etc/profile.d/weston.sh` | Sets `XDG_RUNTIME_DIR=/run/weston` and `WAYLAND_DISPLAY` in login shells |
+| `/etc/profile.d/weston.sh` | In login shells, when the socket of Weston exists and the user owns `/run/weston`, sets an unset or empty `XDG_RUNTIME_DIR` to `/run/weston` and an unset or empty `WAYLAND_DISPLAY` to `/run/weston/wayland-1` (an absolute path) |
 
-In this setup, `XDG_RUNTIME_DIR` is not created on SSH login, so the service creates `/run/weston`. The following is an example of starting Wayland applications over SSH.
+Weston starts as a system service, not in a login session. For this reason, the service creates `/run/weston` (`RuntimeDirectory=weston`), and the socket is `/run/weston/wayland-1`. In a check on the board on 2026-12-24, `XDG_RUNTIME_DIR` of an SSH session was `/run/user/1000`, and `WAYLAND_DISPLAY` of a login shell was `/run/weston/wayland-1`. In a non-login shell, `WAYLAND_DISPLAY` was not set. `/etc/profile.d/weston.sh` on the board had the same contents as `rootfs/files/etc/profile.d/weston.sh`. The following is an example of starting Wayland applications over SSH.
 
 ```bash
 weston-terminal &          # in a login shell (logged in with ssh), it runs as is
