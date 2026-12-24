@@ -29,7 +29,7 @@ The latest version of `ai-edge-litert` on PyPI is 2.4.1. LiteRT v2.4.1 and v2.4.
 
 ## Build { #build }
 
-[edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/edgetpu/CMakeLists.txt) is built in the same container as the apps ([App Build Environment](../setup/getting_started.md#cross-compiler)). Run the following commands from the repository root. The build artifacts are written to `build/edgetpu/dist/`.
+[edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/c4ca47cfc46c3f35dfa4c1209274c806321c1fc0/edgetpu/CMakeLists.txt) is built in the same container as the apps ([App Build Environment](../setup/getting_started.md#cross-compiler)). Run the following commands from the repository root. The build artifacts are written to `build/edgetpu/dist/`.
 
 ```bash
 source apps/coral.sh    # once per shell
@@ -174,13 +174,13 @@ In the Python 3.7 environment, before it was replaced, the same `classify_image.
 
 ### Include path mapping
 
-The LiteRT sources include `tflite/...`. libedgetpu, libcoral and pycoral, however, include `tensorflow/lite/...`, the path from when the code was part of TensorFlow. The build creates a [symbolic link](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/edgetpu/CMakeLists.txt#L103-L105) `tensorflow/lite -> LiteRT/tflite` in the build directory, so they build without changes to the C++ sources.
+The LiteRT sources include `tflite/...`. libedgetpu, libcoral and pycoral, however, include `tensorflow/lite/...`, the path from when the code was part of TensorFlow. The build creates a [symbolic link](https://github.com/owhinata/coral-dev/blob/c4ca47cfc46c3f35dfa4c1209274c806321c1fc0/edgetpu/CMakeLists.txt#L113-L115) `tensorflow/lite -> LiteRT/tflite` in the build directory, so they build without changes to the C++ sources.
 
 ### Why PyCoral and LiteRT versions must match
 
-The PyCoral native extension [`_pywrap_coral`](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/edgetpu/CMakeLists.txt#L236-L272) receives the pointer to the `tflite::Interpreter` that `ai-edge-litert` created (`interpreter._native_handle()`). It then operates on that object with the LiteRT code that is statically linked into `_pywrap_coral`. The `ai-edge-litert` wheel does not export the TFLite C++ symbols, so dynamic linking is not possible. The memory layout of the classes must be the same on both sides, so the extension is built from the LiteRT sources of the same version as the wheel. When you update `ai-edge-litert`, also change the LiteRT version in `versions.env` and rebuild.
+The PyCoral native extension [`_pywrap_coral`](https://github.com/owhinata/coral-dev/blob/c4ca47cfc46c3f35dfa4c1209274c806321c1fc0/edgetpu/CMakeLists.txt#L246-L282) receives the pointer to the `tflite::Interpreter` that `ai-edge-litert` created (`interpreter._native_handle()`). It then operates on that object with the LiteRT code that is statically linked into `_pywrap_coral`. The `ai-edge-litert` wheel does not export the TFLite C++ symbols, so dynamic linking is not possible. The memory layout of the classes must be the same on both sides, so the extension is built from the LiteRT sources of the same version as the wheel. When you update `ai-edge-litert`, also change the LiteRT version in `versions.env` and rebuild.
 
-A Python extension module is linked with unresolved symbols allowed. The build therefore [checks for unresolved symbols after the build](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/edgetpu/CMakeLists.txt#L274-L279).
+A Python extension module is linked with unresolved symbols allowed. The build therefore [checks for unresolved symbols after the build](https://github.com/owhinata/coral-dev/blob/c4ca47cfc46c3f35dfa4c1209274c806321c1fc0/edgetpu/CMakeLists.txt#L284-L289).
 
 ### Bundled libedgetpu
 
@@ -196,7 +196,7 @@ Only the following three patches are applied.
 | [libedgetpu.patch](https://github.com/owhinata/coral-dev/blob/741c1a54e391822320447b8c4d8688ad0f78ad72/edgetpu/patches/libedgetpu.patch) | Changes the Debian package version and a dependency (`libgcc1` → `libgcc-s1`) |
 | [libcoral.patch](https://github.com/owhinata/coral-dev/blob/bb040638fcae17a26025d274faa2c7fd4761fc67/edgetpu/patches/libcoral.patch) | Adds a null check so that `PipelinedModelRunner` does not crash on an interpreter without the Edge TPU delegate |
 
-The feranick forks fetch the TensorFlow repository with Bazel and build against it. This repository instead uses a [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/edgetpu/CMakeLists.txt) based on LiteRT's CMake build. The list of libedgetpu source files is the same as in `makefile_build/Makefile` of the feranick fork.
+The feranick forks fetch the TensorFlow repository with Bazel and build against it. This repository instead uses a [CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/c4ca47cfc46c3f35dfa4c1209274c806321c1fc0/edgetpu/CMakeLists.txt) based on LiteRT's CMake build. The list of libedgetpu source files is the same as in `makefile_build/Makefile` of the feranick fork.
 
 ## Limitations
 

@@ -30,7 +30,7 @@ i.MX 8M Quad にはハードウェアの H.264 エンコーダーがないため
 | [patches/0001-port-to-debian-13.patch](https://github.com/owhinata/coral-dev/blob/d6354ce67feb39260927f28718fc88ecf896fa3a/apps/edgetpuvision/patches/0001-port-to-debian-13.patch) | 移植のための変更 |
 | [src/edgetpuvision.sh](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/edgetpuvision/src/edgetpuvision.sh) | ボード上で実行する起動スクリプト。カメラ（`media-ctl`）と環境変数を設定する |
 | [src/run_app.py](https://github.com/owhinata/coral-dev/blob/399bfef8cb8936cc7d7f2db3483ba89fb54c9f8d/apps/edgetpuvision/src/run_app.py) | PyCoral の venv の Python で、システムの GStreamer（`gi`）なども使えるようにしてアプリを起動する。edgetpuvision の外のアプリも起動できる |
-| [src/setup-board.sh](https://github.com/owhinata/coral-dev/blob/965e668b8239e87f909290bc20ee18ac4304c5e6/apps/edgetpuvision/src/setup-board.sh) | 必要なパッケージをボードにインストールする |
+| [src/setup-board.sh](https://github.com/owhinata/coral-dev/blob/51b0e2bd60ea97fd5b5236f92651820162358fe0/apps/edgetpuvision/src/setup-board.sh) | 必要なパッケージをボードにインストールする |
 
 ## 前提条件
 

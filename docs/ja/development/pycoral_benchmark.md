@@ -4,10 +4,10 @@
 
 ## 前提条件
 
-- CMake 3.16 以上
-- インターネット接続（初回のモデルのダウンロード時のみ）
+- PC で Docker を使えること。CMake と Ninja は、コンテナに含まれています（[アプリのビルド環境](../setup/getting_started.md#cross-compiler) を参照）
+- インターネット接続（初回に、モデルをダウンロードするときと、Docker イメージを作成するときに使います）
 - ボードで実行する場合: ボードの venv `~/.litert` に、`ai-edge-litert` と PyCoral がインストールされていること（[LiteRT + PyCoral](../technical/litert_pycoral.md) を参照）
-- 開発 PC で実行する場合: Python 3 の venv に、`ai-edge-litert`（`tflite-runtime` の後継）と `numpy` がインストールされていること
+- 開発 PC でスクリプトを直接実行する場合: Python 3 の venv に、`ai-edge-litert` と `numpy` がインストールされていること。テスト `inference-cpu-local` は、コンテナの venv（`/opt/litert`）を使うので、PC の venv は不要です
 
 ## 設計
 

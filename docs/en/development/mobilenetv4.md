@@ -26,8 +26,13 @@ You can use the models in [models/](https://github.com/owhinata/coral-dev/blob/f
 ```bash
 cmake -B build/mobilenetv4 -S apps/mobilenetv4
 cmake --build build/mobilenetv4 --target deploy-prebuilt   # transfer the models and scripts to the board
-cmake --build build/mobilenetv4 --target run               # classify the sample image on the Edge TPU
+# classify the sample image on the Edge TPU
+scripts/run.sh 'cd ~/work/mobilenetv4 && ~/.litert/bin/python classify.py --labels imagenet_labels_1000.txt --input parrot.jpg --model mobilenetv4_conv_small_quant_edgetpu.tflite'
 ```
+
+Run the `scripts/run.sh` command in the root of the repository. What it runs on the board is the same as the command that the `run` target runs ([CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/mobilenetv4/CMakeLists.txt#L141-L142)).
+
+`run`, `deploy` and ctest build the `model` target. Therefore, they create the conversion environment and convert the model. To use only the prebuilt models, do not use them, and run the command above instead.
 
 | File | Content |
 |---|---|

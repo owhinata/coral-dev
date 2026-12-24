@@ -71,7 +71,7 @@ coral cmake -G Ninja -S apps/hello_world -B build/hello_world
 coral cmake --build build/hello_world                   # ビルド
 coral cmake --build build/hello_world --target deploy   # 内容が変わったファイルをボードへ転送
 coral cmake --build build/hello_world --target run      # deploy の後に、ボードで実行（Ctrl-C で停止）
-coral ctest --test-dir build/hello_world                # テスト。-LE board を付けると、ボードを使わないテストだけ
+coral ctest --test-dir build/hello_world                # テスト。-LE board を指定すると、ボードを使わないテストだけ
 ```
 
 `coral` は、引数に指定したコマンドをコンテナの中で実行します（[apps/coral.sh](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/coral.sh)）。
@@ -81,10 +81,10 @@ coral ctest --test-dir build/hello_world                # テスト。-LE board 
 - コンテナは、ホスト PC のネットワークを共有し、mdt の SSH 鍵のディレクトリ（`~/.config/mdt`）を読み取り専用でマウントします。`deploy`、`run`、ボードを使うテストは、この鍵でボードに SSH 接続します。接続先は mdt で検出します。環境変数 `CORAL_IP` を設定すると、そのアドレスに接続します。
 - 初回の実行では、イメージをビルドするので、数分かかります（インターネット接続が必要です）。`rootfs/Dockerfile` を変更すると、次の実行時にイメージがビルドし直されます。
 - `~/.bashrc` に `source` の行をフルパスで書くと、新しいシェルでもそのまま使えます。スクリプトからは、`apps/coral.sh cmake ...` の形で実行できます。
-- [MobileNetV4](../development/mobilenetv4.md) と [YOLO26](../development/yolo26.md) は、モデルの変換をホスト PC の Python で行います。そのため、この 2 つのアプリは、`coral` を付けずに、ホスト PC の `cmake` で設定してビルドします。`deploy`、`run`、テストがボードに接続する方法は、ほかのアプリと同じです。
+- [MobileNetV4](../development/mobilenetv4.md) と [YOLO26](../development/yolo26.md) は、モデルの変換をホスト PC の Python で行います。そのため、この 2 つのアプリは、`coral` を使わずに、ホスト PC の `cmake` で設定してビルドします。`deploy`、`run`、テストがボードに接続する方法は、ほかのアプリと同じです。
 
 !!! note "以前の方法で作成したビルドディレクトリ"
-    ホスト PC の `cmake` とツールチェーンファイル `cmake/toolchain-coral-aarch64.cmake` で作成したアプリのビルドディレクトリは、`--fresh` を付けて設定し直してください（例: `coral cmake --fresh -G Ninja -S apps/hello_world -B build/hello_world`）。Edge TPU ランタイムのビルドディレクトリ（`build/edgetpu`）は、`--fresh` では設定し直せません。設定がエラーで終了するので、ディレクトリを削除して（`rm -rf build/edgetpu`）、ビルドし直してください。
+    ホスト PC の `cmake` とツールチェーンファイル `cmake/toolchain-coral-aarch64.cmake` で作成したアプリのビルドディレクトリは、`--fresh` を指定して設定し直してください（例: `coral cmake --fresh -G Ninja -S apps/hello_world -B build/hello_world`）。Edge TPU ランタイムのビルドディレクトリ（`build/edgetpu`）は、`--fresh` では設定し直せません。設定がエラーで終了するので、ディレクトリを削除して（`rm -rf build/edgetpu`）、ビルドし直してください。
 
 ## 次のステップ
 

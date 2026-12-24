@@ -40,7 +40,7 @@ coral cmake --build build/edgetpu-classify
 
 The first `coral cmake` run does the following two things automatically.
 
-- It builds libedgetpu and LiteRT in `build/edgetpu/` and extracts the same `.deb` packages that are installed on the board into `build/edgetpu/sysroot/` (the first build takes ten minutes or more). The app links against the libraries in this sysroot.
+- It builds libedgetpu and LiteRT in `build/edgetpu/` and extracts the same `.deb` packages that are installed on the board into `build/edgetpu/sysroot/` (measured on 2026-12-24, this build took 3 minutes 52 seconds on a PC with 16 threads, with the sources already fetched; the time including fetching the sources and creating the Docker image has not been measured). The app links against the libraries in this sysroot.
 - It downloads the models (`mobilenet_v2_1.0_224_quant_edgetpu.tflite`, and `mobilenet_v2_1.0_224_quant.tflite` for the CPU), the labels and a sample image from [google-coral/test_data](https://github.com/google-coral/test_data).
 
 ## Deploy and Run
@@ -128,13 +128,13 @@ TfLiteModelDelete(model);
 
 libedgetpu exports only the Edge TPU device management and delegate functions (15 functions). It does not contain the interpreter, which loads models and runs the CPU operations. On the board, LiteRT was available only inside the Python wheel (`ai-edge-litert`). For this reason, the LiteRT C API is built as a shared library for C/C++ and installed system-wide as a `.deb`.
 
-- **Use the C API**: the C++ API has no stable ABI, so it cannot be combined with a library of a different version. The C API stays compatible within 2.x. The SONAME is `libtensorflowlite_c.so.2`. The upstream build puts no version number in the SONAME, so this repository's build adds one ([edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/edgetpu/CMakeLists.txt#L281-L296)).
+- **Use the C API**: the C++ API has no stable ABI, so it cannot be combined with a library of a different version. The C API stays compatible within 2.x. The SONAME is `libtensorflowlite_c.so.2`. The upstream build puts no version number in the SONAME, so this repository's build adds one ([edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/c4ca47cfc46c3f35dfa4c1209274c806321c1fc0/edgetpu/CMakeLists.txt#L291-L306)).
 - **Use the same version**: the C API library is built from the same LiteRT v2.4.2 sources that were used to build libedgetpu.
 - **Headers**: the C API headers include each other with `tflite/...` paths. `edgetpu_c.h` includes `tensorflow/lite/c/common.h`. `libtensorflowlite-c-dev` installs the 16 required headers into `/usr/include/tflite/` and makes `/usr/include/tensorflow/lite` a symbolic link to `tflite`.
 
 ### The Sysroot
 
-[coral-edgetpu.cmake](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/cmake/coral-edgetpu.cmake) defines the libraries and headers in `build/edgetpu/sysroot/` as the imported targets `coral::edgetpu` / `coral::litert`. The sysroot contains the board's `.deb` packages, extracted by [edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/edgetpu/CMakeLists.txt#L298-L311). The app therefore links against the same libraries that are installed on the board.
+[coral-edgetpu.cmake](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/cmake/coral-edgetpu.cmake) defines the libraries and headers in `build/edgetpu/sysroot/` as the imported targets `coral::edgetpu` / `coral::litert`. The sysroot contains the board's `.deb` packages, extracted by [edgetpu/CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/c4ca47cfc46c3f35dfa4c1209274c806321c1fc0/edgetpu/CMakeLists.txt#L308-L321). The app therefore links against the same libraries that are installed on the board.
 
 When `coral cmake` configures the app, this module configures `build/edgetpu` (the first time only) and builds it, in the same container. This build does nothing when `build/edgetpu` is up to date. When `edgetpu/versions.env` or the patches have changed, the sources are also fetched again and built at this point.
 

@@ -71,7 +71,7 @@ The script ([rootfs/build.sh](https://github.com/owhinata/coral-dev/blob/06a894d
 
 | Step | Action |
 |---|---|
-| Get the files of Mendel Linux | Downloads the official flash package (586 MB) into `rootfs/dl/` (the first time only) and checks its SHA-256. From the rootfs image in it, takes the mdt services (`mdt-keymaster`, `usb-gadget`) and the Wi-Fi firmware |
+| Get the files of Mendel Linux | Downloads the official flash package (586 MB) into `rootfs/dl/` (the first time only) and checks its SHA-256. From the rootfs image in it, extracts the mdt services (`mdt-keymaster`, `usb-gadget`) and the Wi-Fi firmware |
 | Build the Edge TPU runtime | Builds `build/edgetpu` ([PyCoral on LiteRT and Python 3.13](litert_pycoral.md#build)). It does nothing when the build exists and nothing has changed |
 | Install the packages | Runs mmdebstrap in a Docker container and installs the packages of [rootfs/packages](https://github.com/owhinata/coral-dev/blob/06a894ddb7d2391c8b8126f0ff432c9a953c03ac/rootfs/packages) from the Debian 13 repositories (including the updates and security updates). The arm64 programs run in QEMU inside the container |
 | Configure | Places the kernel modules and the files of [rootfs/files/](https://github.com/owhinata/coral-dev/blob/06a894ddb7d2391c8b8126f0ff432c9a953c03ac/rootfs/files), and creates the `mendel` user (the password you entered, the public key of the PC's mdt). Installs the `.deb` packages of libedgetpu and LiteRT's C API, creates the PyCoral venv (`/home/mendel/.litert`), and enables the services ([rootfs/in-container.sh](https://github.com/owhinata/coral-dev/blob/06a894ddb7d2391c8b8126f0ff432c9a953c03ac/rootfs/in-container.sh)) |

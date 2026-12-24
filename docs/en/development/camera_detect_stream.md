@@ -34,7 +34,7 @@ As described in [Porting to mainline Linux 7.3](../technical/linux_mainline_port
 ## Prerequisites
 
 - Docker usable on the PC. CMake and Ninja are in the container (see [App Build Environment](../setup/getting_started.md#cross-compiler))
-- Internet access (only for the first download of the model and the label file)
+- Internet access (used the first time, when the model and the label file are downloaded and when the Docker image is created)
 - The board booted with a kernel and device tree that support the camera (`/dev/video0` is `csi capture`)
 - `~/.litert` (PyCoral, OpenCV) and `v4l-utils` on the board, and the user in the `video` group (already set up in a rootfs created by `rootfs/build.sh` or by the earlier `prepare-rootfs.sh`)
 

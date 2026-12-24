@@ -26,8 +26,13 @@
 ```bash
 cmake -B build/mobilenetv4 -S apps/mobilenetv4
 cmake --build build/mobilenetv4 --target deploy-prebuilt   # モデルとスクリプトをボードへ転送
-cmake --build build/mobilenetv4 --target run               # サンプル画像を Edge TPU で分類
+# サンプル画像を Edge TPU で分類
+scripts/run.sh 'cd ~/work/mobilenetv4 && ~/.litert/bin/python classify.py --labels imagenet_labels_1000.txt --input parrot.jpg --model mobilenetv4_conv_small_quant_edgetpu.tflite'
 ```
+
+`scripts/run.sh` のコマンドは、リポジトリのルートで実行します。ボード上で実行する内容は、`run` ターゲットが実行するコマンド（[CMakeLists.txt](https://github.com/owhinata/coral-dev/blob/f2d5780e97d7a6d7abb2e51d1cfdb856cda01356/apps/mobilenetv4/CMakeLists.txt#L141-L142)）と同じです。
+
+`run`、`deploy`、ctest は、`model` ターゲットをビルドします。そのため、変換環境の作成とモデルの変換を実行します。ビルド済みモデルだけを使う場合は、これらを使わずに、上のコマンドで実行します。
 
 | ファイル | 内容 |
 |---|---|

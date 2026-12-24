@@ -34,7 +34,7 @@ Coral 公式の [examples-camera](https://github.com/google-coral/examples-camer
 ## 前提条件
 
 - PC で Docker を使えること。CMake と Ninja は、コンテナに含まれています（[アプリのビルド環境](../setup/getting_started.md#cross-compiler) を参照）
-- インターネット接続（初回の、モデルとラベルファイルのダウンロード時のみ）
+- インターネット接続（初回に、モデルとラベルファイルをダウンロードするときと、Docker イメージを作成するときに使います）
 - ボードが、カメラに対応したカーネルとデバイスツリーで起動していること（`/dev/video0` が `csi capture`）
 - ボードに `~/.litert`（PyCoral、OpenCV）と `v4l-utils` があり、ユーザーが `video` グループに属していること（`rootfs/build.sh` または以前の `prepare-rootfs.sh` で作成した rootfs では設定済み）
 

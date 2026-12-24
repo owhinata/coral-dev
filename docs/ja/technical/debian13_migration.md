@@ -71,7 +71,7 @@ libedgetpu を max 版にする場合は、`rootfs/build.sh max --accept-max-war
 
 | 処理 | 内容 |
 |---|---|
-| Mendel Linux のファイルの取得 | 公式のフラッシュパッケージ（586 MB）を `rootfs/dl/` にダウンロードし（初回のみ）、SHA-256 を確認します。その中の rootfs のイメージから、mdt のサービス（`mdt-keymaster`、`usb-gadget`）と Wi-Fi のファームウェアを取り出します |
+| Mendel Linux のファイルの取得 | 公式のフラッシュパッケージ（586 MB）を `rootfs/dl/` にダウンロードし（初回のみ）、SHA-256 を確認します。その中の rootfs のイメージから、mdt のサービス（`mdt-keymaster`、`usb-gadget`）と Wi-Fi のファームウェアを抽出します |
 | Edge TPU ランタイムのビルド | `build/edgetpu` をビルドします（[LiteRT + Python 3.13 で PyCoral を使う](litert_pycoral.md#build)）。ビルド済みで変更がなければ、何も行いません |
 | パッケージのインストール | Docker のコンテナの中で mmdebstrap を実行し、[rootfs/packages](https://github.com/owhinata/coral-dev/blob/06a894ddb7d2391c8b8126f0ff432c9a953c03ac/rootfs/packages) のパッケージを Debian 13 のリポジトリ（更新とセキュリティ更新を含む）からインストールします。arm64 のプログラムは、コンテナの中の QEMU で実行されます |
 | 設定 | カーネルモジュールと [rootfs/files/](https://github.com/owhinata/coral-dev/blob/06a894ddb7d2391c8b8126f0ff432c9a953c03ac/rootfs/files) のファイルを配置し、`mendel` ユーザー（入力したパスワード、PC の mdt の公開鍵）を作成します。libedgetpu と LiteRT の C API の `.deb` をインストールし、PyCoral の venv（`/home/mendel/.litert`）を作成して、サービスを有効にします（[rootfs/in-container.sh](https://github.com/owhinata/coral-dev/blob/06a894ddb7d2391c8b8126f0ff432c9a953c03ac/rootfs/in-container.sh)） |
@@ -94,7 +94,7 @@ libedgetpu を max 版にする場合は、`rootfs/build.sh max --accept-max-war
     `rootfs/build.sh` で作成した rootfs でのボードの起動は、未確認です。起動時の SSH のホスト鍵の生成も、ボードでは未確認です。確認した範囲は、次のとおりです。
 
     - PC（AMD Ryzen 7 8840U、16 スレッド、メモリー 16 GB）で、std 版と max 版を 1 回ずつ作成しました。所要時間は、7 分 19 秒と 7 分 24 秒でした。フラッシュパッケージのダウンロード、Docker イメージの作成、`build/edgetpu` のビルドは、済んだ状態で測定しました。
-    - 作成したアーカイブは、どちらも、`write-sd.sh` が書き込みの前に確かめる 4 個のファイル（venv、PyCoral、mdt のサービス、カーネルモジュール）を含んでいました。`write-sd.sh` での書き込みは、行っていません。
+    - 作成したアーカイブは、どちらも、`write-sd.sh` が書き込みの前に確認する 4 個のファイル（venv、PyCoral、mdt のサービス、カーネルモジュール）を含んでいました。`write-sd.sh` での書き込みは、行っていません。
     - max 版の rootfs のパッケージは 587 個で、動作中のボード（以前の方法で作成した rootfs。libedgetpu は max 版）と、名前がすべて一致しました。13 個のパッケージは、Debian の更新により、ボードより新しいバージョンでした（Debian 13.8）。
     - mdt のサービスと設定の 11 ファイル、Wi-Fi のファームウェアの 4 ファイル、`modules.dep` は、SHA-256 がボードのものと一致しました。`/etc/passwd` と `/etc/group` も、ボードと同じ内容でした。
     - max 版の rootfs を PC の QEMU で実行しました。`ssh-keygen -A` がホスト鍵を 3 種類生成し、`sshd -t` が成功しました。`~/.litert` の Python で、`ai_edge_litert`、PyCoral、OpenCV を import できました。

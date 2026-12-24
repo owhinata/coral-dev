@@ -4,10 +4,10 @@ This is a self-contained app that runs the [pycoral](https://github.com/google-c
 
 ## Prerequisites
 
-- CMake 3.16 or later
-- Internet access (only for the first model download)
+- Docker usable on the PC. CMake and Ninja are in the container (see [App Build Environment](../setup/getting_started.md#cross-compiler))
+- Internet access (used the first time, to download the models and to create the Docker image)
 - To run on the board: `ai-edge-litert` and PyCoral installed in the venv `~/.litert` on the board (see [LiteRT + PyCoral](../technical/litert_pycoral.md))
-- To run on the development PC: a Python 3 venv with `ai-edge-litert` (the successor to `tflite-runtime`) and `numpy` installed
+- To run the script directly on the development PC: a Python 3 venv with `ai-edge-litert` and `numpy` installed. The test `inference-cpu-local` uses the venv in the container (`/opt/litert`), so it does not need a venv on the PC
 
 ## Design
 
